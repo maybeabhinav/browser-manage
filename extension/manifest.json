@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tab Manager for LLM",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Expose browser tab management as LLM-callable tools",
   "permissions": [
     "tabs",
