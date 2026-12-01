@@ -69,7 +69,18 @@ export function domAction(p) {
   if (!el) return 'no element';
   if (p.action === 'focus') { el.focus?.(); return 'ok'; }
   if (p.action === 'click') {
-    el.scrollIntoView({block:'center'}); el.focus?.(); el.click(); if (p.double) el.dispatchEvent(new MouseEvent('dblclick', {bubbles:true}));
+    el.scrollIntoView({block:'center'});
+    // The sequence a mouse sends, not a bare click(): widgets that act on press never see click() alone
+    // (react-select opens its menu on mousedown). Untrusted, but React and most libraries don't check
+    const r = el.getBoundingClientRect();
+    const base = { bubbles: true, cancelable: true, composed: true, view: window, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0 };
+    const fire = (type, buttons) => el.dispatchEvent(type.startsWith('pointer')
+      ? new PointerEvent(type, { ...base, buttons, pointerType: 'mouse', isPrimary: true, pointerId: 1 })
+      : new MouseEvent(type, { ...base, buttons }));
+    fire('pointerover', 0); fire('mouseover', 0); fire('pointerdown', 1); fire('mousedown', 1);
+    el.focus?.();
+    fire('pointerup', 0); fire('mouseup', 0);
+    el.click(); if (p.double) el.dispatchEvent(new MouseEvent('dblclick', {bubbles:true}));
     // Which element took the click, so a caller can tell when a selector matched something else
     const tid = el.getAttribute('data-testid');
     return { ok: true, hit: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (tid ? `[data-testid="${tid}"]` : '') + (el.closest('[role=dialog],[aria-modal=true]') ? ' (in dialog)' : '') };
