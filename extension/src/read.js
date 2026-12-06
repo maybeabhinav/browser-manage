@@ -3,7 +3,7 @@
 // tabs, on tabs where another extension's frame blocks the debugger, and never flashes the infobar.
 import { withDebugger, inPage } from './cdp.js';
 import { snapshotPage, pageText, waitProbe, uploadTarget, describeUploadTarget, setInputFiles } from './page.js';
-import { withTimeout, sleep, isForeignFrameError, CDP_TIMEOUT_MS } from './util.js';
+import { withTimeout, sleep, isDebuggerUnavailable, CDP_TIMEOUT_MS } from './util.js';
 
 const WAIT_POLL_MS = 200;
 const WAIT_MAX_MS = 60000;
@@ -91,7 +91,7 @@ export async function uploadFiles(tabId, p = {}) {
       return { ok: true, uploaded: p.paths.length, mode: 'debugger', ...which };
     });
   } catch (e) {
-    if (!isForeignFrameError(e)) return { error: e.message };
+    if (!isDebuggerUnavailable(e)) return { error: e.message };
   }
   if (!Array.isArray(p.files) || !p.files.length) {
     return { error: "Debugger blocked by another extension's frame, and the files are too large for the in-page fallback (700KB total)" };

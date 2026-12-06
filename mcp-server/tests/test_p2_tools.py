@@ -11,6 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from PIL import Image  # noqa: E402
 
+import ipc  # noqa: E402
+from profiles_meta import entry_id  # noqa: E402
 import tools.capture as capture  # noqa: E402
 import tools.actions as actions  # noqa: E402
 import tools.debug as debug  # noqa: E402
@@ -61,6 +63,9 @@ def fake_send(action, payload, timeout=10, profile=None):
 
 for mod in (capture, actions, debug):
     mod.send_extension_command = fake_send
+# screenshots go to a resolved registry entry: a fake registry with the profiles the tests name
+ipc.get_active_profiles = lambda: [{"browser": "edge", "profile": p, "last_seen": 1, "sock": f"/x/{p}.sock"} for p in ("aaa", "zzz", "other")]
+capture.send_to_entry = lambda entry, action, payload, timeout=10: fake_send(action, payload, timeout, entry_id(entry))
 
 run = lambda name, args: asyncio.run(dispatch(name, args))
 texts = lambda out: [c.text for c in out if getattr(c, "type", "") == "text"]
@@ -81,7 +86,7 @@ def test_batch():
     assert "[2] browser_screenshot FAILED" in t and t[-1].startswith("Stopped at step 2; 1 step(s) not run"), t
     assert len(CALLS) == 4  # step 3 never ran
 
-    out = run("browser_batch", {"stop_on_error": False, "actions": [
+    out = run("browser_batch", {"profile": "edge-aaa", "stop_on_error": False, "actions": [
         {"tool": "browser_screenshot", "args": {"tab_id": 404}}, {"tool": "browser_batch", "args": {}},
         {"tool": "nope"}, {"tool": "browser_screenshot", "args": {"tab_id": 1}}]})
     t = texts(out)

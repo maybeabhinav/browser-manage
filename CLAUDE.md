@@ -27,7 +27,9 @@ You are Shivansh's browser manager assistant. You manage his tabs and develop th
 - `edge-54f24d93` = **Emergent work** (100-180 tabs, GCP grouped)
 - `edge-59a2f80d` = **Personal**
 - Chrome: not set up on this laptop yet
-- IDs are per-profile UUIDs in `chrome.storage.local`; they change if the extension is removed/re-added. Live list: `browser_list_profiles`
+- IDs are per-profile UUIDs in `chrome.storage.local`; they change if the extension is removed/re-added. Live list: `browser_list_profiles` (also shows the display name and aliases; `--profile` accepts id, name or alias)
+- URL -> profile rules live in `~/.config/browser-manage/routing.toml`; `browser_open_tabs` without `--profile` follows them, `browser_route_urls` previews
+- No `--profile` means the only active profile; with several active, every extension tool needs one
 
 ### Cleanup Workflow
 1. Run `browser_smart_cleanup --profile=<id>` — auto-categorizes + checks PRs
@@ -57,6 +59,8 @@ browser-manage/
 └── mcp-server/
     ├── server.py              # thin: lists/dispatches from the tool registry
     ├── ipc.py                 # profile registry + socket transport (file IPC fallback)
+    ├── browser_dirs.py        # where each browser keeps its profiles (shared with native-host/install.sh)
+    ├── profiles_meta.py       # profile display names, aliases.json, routing.toml
     ├── tools/                 # @tool modules: tabs, profiles, learning, script, capture, actions
     ├── analysis.py            # cleanup categories, PR status, dispose classifier
     └── tests/test_host_ipc.py
@@ -65,7 +69,7 @@ browser-manage/
 ### Adding New Features
 1. Add the handler to the right `extension/src/*.js` module and register it in `ACTIONS` (`src/main.js`)
 2. Add a `@tool` in the matching `mcp-server/tools/*.py` (schema + handler in one place)
-3. Run `node extension/registry.test.mjs`, `node extension/cdp.test.mjs`, `uv run python3 mcp-server/tests/test_host_ipc.py`
+3. Run `node extension/registry.test.mjs`, `node extension/cdp.test.mjs`, `node extension/util.test.mjs`, `uv run python3 mcp-server/tests/test_host_ipc.py`, `uv run python3 mcp-server/tests/test_profiles_meta.py`
 4. Load new code with `browser_reload_extension`, test live in **background tabs of the personal profile only** (never activate)
 5. Focus-changing actions require `allow_focus=true`; don't add new ones without that gate
 

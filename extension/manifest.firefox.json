@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Manager for LLM",
+  "version": "2.0.1",
+  "description": "Expose browser tab management as LLM-callable tools",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tab-manager@browser-manage",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "browsingActivity",
+          "websiteContent"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "nativeMessaging",
+    "storage",
+    "alarms",
+    "scripting"
+  ],
+  "background": {
+    "scripts": [
+      "src/main.js"
+    ],
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "preview.html",
+    "default_title": "Tab Manager"
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}

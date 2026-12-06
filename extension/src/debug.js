@@ -1,7 +1,7 @@
 // Console + network capture for a tab over a pinned debugger session. CDP events are folded into
 // per-tab ring buffers; the "debugging this browser" infobar stays visible while a capture is on
 import { withDebugger, pin, unpin } from './cdp.js';
-import { isForeignFrameError, sleep } from './util.js';
+import { isDebuggerUnavailable, sleep } from './util.js';
 
 export const DEBUG_BUFFER_CAP = 500;
 const BODY_CAP = 20000;
@@ -113,13 +113,13 @@ export function reduceEvent(cap, method, params, now = Date.now()) {
   return false;
 }
 
-chrome.debugger.onEvent.addListener(({ tabId }, method, params) => {
+chrome.debugger?.onEvent.addListener(({ tabId }, method, params) => {
   const cap = captures.get(tabId);
   if (cap?.active) reduceEvent(cap, method, params || {});
 });
 
 // User hit Cancel on the infobar or the session dropped: capture ends, what it recorded stays readable
-chrome.debugger.onDetach.addListener(({ tabId }) => {
+chrome.debugger?.onDetach.addListener(({ tabId }) => {
   const cap = captures.get(tabId);
   if (cap?.active) { cap.active = false; cap.endedAt = Date.now(); }
 });
@@ -148,7 +148,7 @@ async function start(tabId, reload, durationMs) {
   try {
     await pin(tabId);
   } catch (e) {
-    return { error: isForeignFrameError(e) ? BLOCKED : e.message };
+    return { error: isDebuggerUnavailable(e) ? BLOCKED : e.message };
   }
   // Buffer before enabling: Runtime.enable replays console messages logged so far, Log.enable its entries
   captures.set(tabId, newCapture());
@@ -162,7 +162,7 @@ async function start(tabId, reload, durationMs) {
   } catch (e) {
     captures.delete(tabId);
     unpin(tabId);
-    return { error: isForeignFrameError(e) ? BLOCKED : e.message };
+    return { error: isDebuggerUnavailable(e) ? BLOCKED : e.message };
   }
   if (reload) { await sleep(300); await waitComplete(tabId); }
   if (!durationMs) return { ...status(tabId), started: true, reloaded: !!reload };

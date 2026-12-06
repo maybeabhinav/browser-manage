@@ -15,7 +15,10 @@ class Rpc:
 
     def __init__(self):
         # Empty registry dir: tools that need an extension fail fast instead of finding a live profile
-        env = {**os.environ, "TAB_MANAGER_DIR": tempfile.mkdtemp(prefix="tm-proto-")}
+        tmp = tempfile.mkdtemp(prefix="tm-proto-")
+        # and never the developer's live config or browser profiles
+        env = {**os.environ, "TAB_MANAGER_DIR": tmp, "BROWSER_MANAGE_CONFIG_DIR": os.path.join(tmp, "config"),
+               "BROWSER_MANAGE_USER_DATA_DIRS": os.path.join(tmp, "no-browsers")}
         self.proc = subprocess.Popen([sys.executable, os.path.join(SERVER_DIR, "server.py")], cwd=SERVER_DIR, env=env,
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.n = 0
@@ -47,9 +50,9 @@ def main():
     print("PASS initialize negotiates 2025-11-25 (mcp-call's version)")
 
     tools = rpc.send("tools/list")["result"]["tools"]
-    assert len(tools) == 33, len(tools)
+    assert len(tools) == 34, len(tools)
     assert all("inputSchema" in t for t in tools), "wire format must stay camelCase"
-    print("PASS tools/list: 33 tools, camelCase inputSchema on the wire")
+    print("PASS tools/list: 34 tools, camelCase inputSchema on the wire")
 
     r = rpc.call("browser_list_profiles", {})
     assert not r.get("isError") and r["content"][0]["type"] == "text", r

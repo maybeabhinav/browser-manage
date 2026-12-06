@@ -1,5 +1,5 @@
 // Service worker entry: native port, one action registry shared by the native host and the popup, alarms
-import { focusBlocked, isBrowserPage } from './util.js';
+import { focusBlocked, isBrowserPage, browserBrand, HAS_DEBUGGER, debuggerUnsupported } from './util.js';
 import { doAction } from './actions.js';
 import { screenshotTab } from './capture.js';
 import { runScript, getScriptInfo } from './script.js';
@@ -78,6 +78,7 @@ export const ACTIONS = {
 // Actions that work inside the page; on a browser page they'd only hit the browser's refusal (or hang)
 const IN_PAGE = new Set(['screenshot', 'action', 'runScript', 'readPage', 'findInPage', 'getPageText', 'waitFor', 'uploadFiles',
   'debugCapture', 'readConsole', 'readNetwork', 'setViewport']);
+const DEBUGGER_ONLY = new Set(['debugCapture', 'readConsole', 'readNetwork', 'setViewport', 'getTabMetrics']);
 const TAB_LEVEL_ACTIONS = new Set(['navigate', 'back', 'forward', 'activate', 'reload', 'dialog', 'paint']);
 
 async function browserPageError(action, payload) {
@@ -92,6 +93,9 @@ async function browserPageError(action, payload) {
 export async function dispatch(action, payload = {}, ctx = { source: 'native' }) {
   const handler = ACTIONS[action];
   if (!handler) return { error: `Unknown action: ${action}` };
+  if (!HAS_DEBUGGER && DEBUGGER_ONLY.has(action)) {
+    return debuggerUnsupported(action, await browserBrand());
+  }
   try {
     const blocked = await browserPageError(action, payload);
     if (blocked) return blocked;
@@ -103,9 +107,7 @@ export async function dispatch(action, payload = {}, ctx = { source: 'native' })
 
 // Detect browser type and generate unique profile ID per browser profile
 async function getBrowserInfo() {
-  const ua = navigator.userAgent;
-  let browser = 'chrome';
-  if (ua.includes('Edg/')) browser = 'edge';
+  const browser = await browserBrand();
   // chrome.runtime.id is same across profiles for unpacked extensions, so use a persistent UUID
   const data = await chrome.storage.local.get(['profileId', 'profileName']);
   let profileId = data.profileId;
@@ -113,8 +115,9 @@ async function getBrowserInfo() {
     profileId = crypto.randomUUID().slice(0, 8);
     await chrome.storage.local.set({ profileId });
   }
-  // name: what the user called this profile in the popup ("work"); MCP callers can pass it as --profile
-  return { browser, profile: profileId, name: data.profileName || null };
+  // name: what the user called this profile in the popup ("work"), which overrides the browser's own profile name;
+  // extensionId lets the server read only this extension's storage when it maps the id to that browser profile name
+  return { browser, profile: profileId, name: data.profileName || null, extensionId: chrome.runtime.id };
 }
 
 // Connect to native host on startup
@@ -124,7 +127,9 @@ function connectNative() {
     console.log('Connected to native host');
 
     // Identify browser+profile on connect
-    getBrowserInfo().then(info => port.postMessage({ action: 'identify', payload: info }));
+    getBrowserInfo()
+      .then(info => port.postMessage({ action: 'identify', payload: info }))
+      .catch(err => console.error('identify failed:', err));
 
     port.onMessage.addListener(async (message) => {
       console.log('Received from native:', message);

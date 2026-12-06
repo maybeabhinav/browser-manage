@@ -1,7 +1,7 @@
 // --- Screenshots via the debugger, so background tabs work without activating them ---
 import { withDebugger, inPage } from './cdp.js';
 import { saveScroll, restoreScroll } from './page.js';
-import { isForeignFrameError, sleep } from './util.js';
+import { isDebuggerUnavailable, sleep } from './util.js';
 import { refSelector } from './read.js';
 import { getViewportOverride } from './viewport.js';
 
@@ -112,17 +112,23 @@ export async function screenshotTab(tabId, p = {}) {
       }
     });
   } catch (e) {
-    if (!isForeignFrameError(e)) return { error: e.message };
-    // Debugger refused: capture what the window shows. Only works for the visible active tab, viewport only
+    if (!isDebuggerUnavailable(e)) return { error: e.message };
+    const unsupported = fullPage ? ' (full_page unsupported here, viewport only)' : crop ? ' (crop unsupported here, whole viewport)' : '';
+    const shotOpts = { format, ...(format === 'jpeg' ? { quality } : {}) };
+    const shot = async (dataUrl, mode) => {
+      const dpr = await inPage(tabId, () => devicePixelRatio).catch(() => undefined);
+      return { data: dataUrl.split(',')[1], format, fullPage: false, dpr, mode: `${mode}${unsupported}` };
+    };
+    if (chrome.tabs.captureTab) {
+      const dataUrl = await chrome.tabs.captureTab(tabId, shotOpts).catch(() => chrome.tabs.captureTab(tabId, { ...shotOpts, scale: 1 }));
+      return shot(dataUrl, 'captureTab');
+    }
     const tab = await chrome.tabs.get(tabId);
     const win = await chrome.windows.get(tab.windowId);
     if (!tab.active || win.state === 'minimized') {
       return { error: "Debugger blocked by another extension's frame in this tab, so the only capture path is the visible window. The tab must be visible; bringing it to front takes focus of the user's window and needs browser_action action=activate with allow_focus=true." };
     }
-    const url = await chrome.tabs.captureVisibleTab(tab.windowId, { format, ...(format === 'jpeg' ? { quality } : {}) });
-    const dpr = await inPage(tabId, () => devicePixelRatio).catch(() => undefined);
-    const unsupported = fullPage ? ' (full_page unsupported here, viewport only)' : crop ? ' (crop unsupported here, whole viewport)' : '';
-    return { data: url.split(',')[1], format, fullPage: false, dpr, mode: `captureVisibleTab${unsupported}` };
+    return shot(await chrome.tabs.captureVisibleTab(tab.windowId, shotOpts), 'captureVisibleTab');
   }
 }
 

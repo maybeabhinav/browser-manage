@@ -1,7 +1,7 @@
 // --- Browser actions via CDP Input events (real mouse/keyboard, works on React-style apps) ---
 import { withDebugger, inPage, getDialog } from './cdp.js';
 import { domAction, selectorCenter, focusForTyping } from './page.js';
-import { sleep, isForeignFrameError, focusBlocked } from './util.js';
+import { sleep, isDebuggerUnavailable, focusBlocked, HAS_DEBUGGER } from './util.js';
 import { refSelector } from './read.js';
 
 const KEY_CODES = { Enter: 13, Tab: 9, Escape: 27, Backspace: 8, Delete: 46, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Home: 36, End: 35, PageUp: 33, PageDown: 34, ' ': 32 };
@@ -52,7 +52,7 @@ const IS_MAC = /Mac/.test(navigator.userAgent);
 // Tabs whose debugger session has focus emulation on (see cdpAction); the session ending resets it. Only saves
 // re-sending it: a worker restart forgets this set, and turning emulation on again is harmless
 const focusEmulated = new Set();
-chrome.debugger.onDetach.addListener(({ tabId }) => focusEmulated.delete(tabId));
+chrome.debugger?.onDetach.addListener(({ tabId }) => focusEmulated.delete(tabId));
 
 // A hidden tab renders no frames, so requestAnimationFrame never runs and apps that apply input on the next
 // frame (Google Sheets) never do. An offscreen capture makes the renderer produce a few frames
@@ -361,11 +361,11 @@ export async function doAction(tabId, p, ctx) {
   try {
     return await withDebugger(tabId, cmd => cdpAction(tabId, p, cmd));
   } catch (e) {
-    if (!isForeignFrameError(e)) return { error: e.message };
+    if (!isDebuggerUnavailable(e)) return { error: e.message };
   }
-  // Debugger refused by another extension's frame: DOM fallback through chrome.scripting
-  if (!INPUT_ACTIONS.includes(p.action)) return { error: `${p.action} needs the debugger, which is blocked by another extension's frame in this tab` };
-  const mode = "dom-fallback (debugger blocked by another extension's frame)";
+  const why = HAS_DEBUGGER ? "blocked by another extension's frame in this tab" : 'not available in this browser';
+  if (!INPUT_ACTIONS.includes(p.action)) return { error: `${p.action} needs the debugger, which is ${why}` };
+  const mode = `dom-fallback (debugger ${why})`;
   try {
     const r = await inPage(tabId, domAction, [p]);
     if (r !== 'ok' && !r?.ok) return { error: r === 'no element' && p.selector ? notFound(p) : `${p.action} (${mode}): ${r}` };

@@ -7,20 +7,21 @@ import time
 
 from mcp.types import ImageContent
 
-from ipc import send_extension_command
+from ipc import send_extension_command, send_to_entry, lookup_profile
+from profiles_meta import entry_id
 from tools import tool, schema, text, ext_error, tab_id_error
 from tools.page import REF_PROP
 
 
-# Called after every successful capture as fn(tab_id, profile, result, label, at); recording subscribes here
+# Called after every successful capture as fn(tab_id, profile_id, result, label, at); recording subscribes here
 FRAME_LISTENERS = []
 # Full-page tiles per call: 10 × 8000px covers 80k CSS px; anything taller is a feed, not a page
 MAX_TILES = 10
 
 
-def _capture(tab_id: int, profile: str, payload: dict) -> dict:
-    """One screenshot call to the extension; returns its result dict (error included)."""
-    result = send_extension_command("screenshot", {"tabId": tab_id, **payload}, timeout=30, profile=profile)
+def _capture(tab_id: int, entry: dict, payload: dict) -> dict:
+    """One screenshot call to the extension of a resolved registry entry; returns its result dict (error included)."""
+    result = send_to_entry(entry, "screenshot", {"tabId": tab_id, **payload}, timeout=30)
     if not isinstance(result, dict):
         return {"error": str(result)}
     if "error" not in result and not result.get("data"):
@@ -74,11 +75,14 @@ def screenshot(tab_id: int, profile: str, full_page: bool = False, fmt: str = "j
     payload = {"fullPage": full_page, "format": fmt}
     if not full_page:
         payload.update({k: v for k, v in (("selector", selector), ("ref", ref), ("clip", clip)) if v is not None})
-    result = _capture(tab_id, profile, payload)
+    entry, why = lookup_profile(profile)
+    if entry is None:
+        return [text(f"Screenshot error: {why}")]
+    result = _capture(tab_id, entry, payload)
     if "error" in result:
         return [text(f"Screenshot error: {result['error']}")]
     for listener in FRAME_LISTENERS:
-        listener(tab_id, profile, result, label, at)
+        listener(tab_id, entry_id(entry), result, label, at)
 
     if not (full_page and tile and result.get("truncated")):
         kb = _save(result, path)
@@ -106,7 +110,7 @@ def screenshot(tab_id: int, profile: str, full_page: bool = False, fmt: str = "j
         if n >= MAX_TILES:
             lines.append(f"stopped at {MAX_TILES} tiles ({next_y} of {page_height}px); use clip/selector for the rest")
             break
-        result = _capture(tab_id, profile, {**payload, "tileY": next_y})
+        result = _capture(tab_id, entry, {**payload, "tileY": next_y})
         if "error" in result:
             lines.append(f"tile {n + 1} failed at y={next_y}: {result['error']}")
             break
