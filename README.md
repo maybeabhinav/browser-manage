@@ -32,6 +32,7 @@ Control browser tabs across Chrome and Edge profiles from terminal/CLI via MCP.
 | `browser_get_stale_tabs` | Find tabs idle longer than threshold | Extension |
 | **Multi-Profile** | | |
 | `browser_list_profiles` | List all connected browser profiles with display name | Registry |
+| `browser_route_urls` | Dry run: which profile `routing.toml` sends each URL to | Server |
 | `browser_search_all_tabs` | Search tabs across all profiles | Extension |
 | **Page automation** (background tabs, no focus) | | |
 | `browser_read_page` | Role/name tree with stable `[ref=N]` | Extension |
@@ -98,6 +99,8 @@ The same sources run in Firefox 140+ (tab groups and the built-in data consent n
 The profile registers as `firefox-<id>` or `mullvad-<id>`, with the display name `Firefox` or `Mullvad`. Firefox has no `chrome.debugger`, so tools use debugger-free paths: screenshots use `tabs.captureTab` (visible viewport, works on background tabs), input uses DOM events, and scripts run through `scripting.executeScript`. Console and network capture, viewport emulation, and per-tab memory return `unsupported`.
 
 ### 3. Configure MCP Server
+
+The server needs Python 3.11 or later (`routing.toml` is read with `tomllib`); the native host runs on 3.8+.
 Add to Claude settings:
 ```bash
 mcp-call --add browser-manage uv run --directory /path/to/browser-manage/mcp-server server.py
@@ -129,6 +132,36 @@ Each browser profile generates a unique ID (stored in `chrome.storage.local`) an
 
 A tool called without `profile` returns an error that lists the active profiles. `bm.py` resolves its profile argument through the same rules (it used to carry its own table): `bm status work` needs a profile named Work. A `profile` that matches several entries (Chrome and Edge both with a profile named `Personal`, say) is an error that lists the candidates; use `browser/name` or the id then.
 
+### URL routing: which profile opens what
+
+`browser_open_tabs` without `profile` consults `~/.config/browser-manage/routing.toml` (`$BROWSER_MANAGE_CONFIG_DIR` or `$XDG_CONFIG_HOME` override the dir) and opens each URL in the profile its first matching rule names, else in `default`. Without the file, and without `profile`, it returns an error that lists the active profiles. `browser_route_urls` shows the decision without opening anything.
+
+```toml
+default = "chrome/Personal"       # profile name, browser/name or id
+
+guidance = """
+- chrome/Personal: sites that need my personal logins.
+- edge/Work: sites that need the work login.
+- Firefox: public research that needs no login.
+"""                               # optional; added to the server instructions every MCP client reads
+
+[[rules]]
+host = "github.com"               # the host and its subdomains
+target = "Work"
+
+[[rules]]
+host = "*.corp.example"           # subdomains only; one of host / prefix / pattern per rule
+target = "Work"
+
+[[rules]]
+prefix = "https://mail.example.com/u/1/"
+target = "Work"
+
+[[rules]]
+pattern = "https://*.notion.site/*"   # shell-style globs: the host part on the host, the path part on the path (query and fragment ignored)
+target = "Personal"
+```
+
 ## Memory Hog Detection
 
 Tabs are flagged as memory hogs via two methods:
@@ -154,7 +187,7 @@ browser-manage/
 └── mcp-server/
     ├── server.py              # thin: lists/dispatches from the tool registry
     ├── ipc.py                 # profile registry + socket transport (file IPC fallback)
-    ├── profiles_meta.py       # profile lookup over the registry
+    ├── profiles_meta.py       # profile lookup over the registry, URL routing
     ├── tools/                 # @tool modules: tabs, profiles, learning, script, capture, actions
     ├── analysis.py            # cleanup categories, PR status, dispose classifier
     └── tests/test_host_ipc.py

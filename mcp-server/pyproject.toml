@@ -2,7 +2,7 @@
 name = "browser-tabs-mcp"
 version = "2.0.1"
 description = "MCP server for browser tab management"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "jsonschema>=4.26.0",
     "mcp>=2.3.0,<3",

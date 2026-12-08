@@ -80,6 +80,13 @@ def ext_error(result, expect: type = object) -> str | None:
     return None
 
 
+def urls_error(args: dict) -> str | None:
+    """'Error: ...' text when args has no non-empty list of non-empty URL strings, else None."""
+    urls = args.get("urls")
+    if isinstance(urls, list) and urls and all(isinstance(u, str) and u for u in urls):
+        return None
+    return "Error: urls must be a non-empty list of URL strings"
+
 
 def tab_id_error(args: dict) -> str | None:
     """'Error: ...' text when args has no integer tab_id, else None."""

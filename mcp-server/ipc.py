@@ -28,14 +28,23 @@ def get_active_profiles() -> list:
         return []
 
 
-def lookup_profile(profile: str = None) -> tuple:
-    """(registry entry, None) or (None, error text). `profile` is an id, display name or a part of an id; unset is an error that lists the active profiles."""
+def lookup_profile(profile: str = None, partial: bool = True) -> tuple:
+    """(registry entry, None) or (None, error text). `profile` is an id, display name or (if partial) a part of an id; unset is an error that lists the active profiles."""
+    return _resolve(get_active_profiles(), profile, partial)
+
+
+def lookup_profiles(profiles: list, partial: bool = True) -> dict:
+    """profile -> what lookup_profile would return, from one read of the registry."""
     active = get_active_profiles()
+    return {p: _resolve(active, p, partial) for p in profiles}
+
+
+def _resolve(active: list, profile: str, partial: bool) -> tuple:
     if not active:
         return None, NO_PROFILE_MSG
     if not profile:
         return None, f"no profile given: pass profile (--profile=...), one of {active_list(describe(active))}"
-    return lookup(active, profile)
+    return lookup(active, profile, partial)
 
 
 def send_to_entry(entry: dict, action: str, payload: dict, timeout: int = 10) -> dict:

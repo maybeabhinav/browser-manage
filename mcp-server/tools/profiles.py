@@ -2,14 +2,36 @@
 
 import json
 
-from ipc import get_active_profiles, send_extension_command, send_to_entry
-from profiles_meta import describe, entry_id
-from tools import tool, schema, text, as_json
+from ipc import get_active_profiles, lookup_profiles, send_extension_command, send_to_entry
+from profiles_meta import describe, entry_id, routing_or_error, route_url, config_dir
+from tools import tool, schema, text, as_json, urls_error
 
 
 @tool("browser_list_profiles", "List all active browser profiles connected via extension: id, browser (chrome/brave/edge), and display name (set in the extension popup, else as the browser shows it). Either id or name works as `profile` in other tools.", schema(profile=False))
 async def list_profiles(args):
     return as_json(describe(get_active_profiles()))
+
+
+@tool("browser_route_urls", "Dry run of the URL routing rules (routing.toml in the config dir): which profile each URL would open in, which rule decided, and whether that target resolves to an active profile. No tab is opened.", schema({
+    "urls": {"type": "array", "description": "URLs to route", "items": {"type": "string"}},
+}, ["urls"], profile=False))
+async def route_urls(args):
+    if (err := urls_error(args)):
+        return [text(err)]
+    routing, err = routing_or_error()
+    if err:
+        return [text(err)]
+    if routing is None:
+        return [text(f"No routing config: create {config_dir()}/routing.toml (default = \"<profile>\" plus [[rules]] with host/prefix/pattern and target)")]
+    routes = [{"url": u, **route_url(u, routing)} for u in args["urls"]]
+    # the same resolution open_tabs will do, so a typo'd or offline target shows up here first
+    resolved = lookup_profiles(sorted({r["target"] for r in routes}, key=str), partial=False)
+    for r in routes:
+        entry, why = resolved[r["target"]]
+        r["profile"] = entry_id(entry) if entry else None
+        if why:
+            r["error"] = why
+    return as_json(routes)
 
 
 @tool("browser_search_all_tabs", "Search tabs across all browsers and profiles by title or URL pattern.", schema({

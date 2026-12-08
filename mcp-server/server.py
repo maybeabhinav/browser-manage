@@ -22,6 +22,7 @@ import tools.batch  # noqa: F401
 import tools.record  # noqa: F401
 import tools.sheets  # noqa: F401
 from tools import REGISTRY, dispatch, text
+from profiles_meta import routing_or_error
 # Re-exported for bm.py and ad-hoc scripts that `import server`
 from ipc import send_extension_command, get_active_profiles  # noqa: F401
 from analysis import categorize_tabs, check_pr_status, predict_dispose_probability, extract_features_server_side  # noqa: F401
@@ -56,7 +57,26 @@ async def _on_call_tool(ctx, params):
         return CallToolResult(content=[text(str(e))], is_error=True)
 
 
-server = Server("browser-tabs", on_list_tools=_on_list_tools, on_call_tool=_on_call_tool)
+INSTRUCTIONS = """Controls the user's real browsers: Chromium-family profiles (Chrome, Edge, Brave) and Firefox-family browsers (Firefox, Mullvad), each connected through the extension.
+
+Choosing the profile:
+1. The user named a browser or profile: pass it as `profile`. It accepts an id, a display name, or browser/name (edge/Work).
+2. Otherwise call browser_open_tabs without `profile`: routing.toml picks the profile per URL. Preview with browser_route_urls.
+3. With no routing config and several profiles connected, call browser_list_profiles and ask the user which one.
+
+Rules:
+- Tabs open in the background. Pass allow_focus=true only when the user asks to see the tab.
+- Never log in or enter personal data in a profile the user did not choose for it."""
+
+
+def instructions() -> str:
+    """Server instructions, plus the user's own routing guidance from routing.toml."""
+    routing, _ = routing_or_error()
+    guidance = (routing or {}).get("guidance")
+    return f"{INSTRUCTIONS}\n\nThe user's routing guidance:\n{guidance}" if guidance else INSTRUCTIONS
+
+
+server = Server("browser-tabs", instructions=instructions(), on_list_tools=_on_list_tools, on_call_tool=_on_call_tool)
 
 
 async def main():

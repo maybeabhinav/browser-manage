@@ -15,7 +15,8 @@ import threading
 import time
 
 TMP = tempfile.mkdtemp(prefix="tm-ipc-")
-# Never the developer's live browser profiles (test_profiles_meta.py covers those paths)
+# Never the developer's live config or browser profiles (test_profiles_meta.py covers those paths)
+os.environ["BROWSER_MANAGE_CONFIG_DIR"] = os.path.join(TMP, "config")
 os.environ["BROWSER_MANAGE_USER_DATA_DIRS"] = os.path.join(TMP, "no-browsers")
 # Must be set before ipc/tools import: they read it once
 os.environ["TAB_MANAGER_DIR"] = TMP
@@ -174,11 +175,11 @@ def main():
     print("PASS file-IPC fallback (no sock, and sock path missing)")
 
     names = [t.name for t in asyncio.run(server.list_tools())]
-    assert len(names) == 33, len(names)  # 20 from P0 + 5 page (P1) + 5 debug/batch/record (P2) + set_viewport + close_group (feedback) + sheets_write
+    assert len(names) == 34, len(names)  # 20 from P0 + 5 page (P1) + 5 debug/batch/record (P2) + set_viewport + close_group (feedback) + sheets_write + route_urls (profiles)
     shot = os.path.join(TMP, "shot.jpg")
     args = {
         "browser_create_group": {"name": "G", "tab_ids": [1]},
-        "browser_search_all_tabs": {"query": "example"}, "browser_smart_cleanup": {"check_prs": False},
+        "browser_search_all_tabs": {"query": "example"}, "browser_route_urls": {"urls": ["https://example.com/"]}, "browser_smart_cleanup": {"check_prs": False},
         "browser_close_by_ids": {"tab_ids": [1]}, "browser_open_tabs": {"urls": ["https://example.com/"], "group": "G"},
         "browser_run_script": {"tab_id": 1, "code": "1"}, "browser_screenshot": {"tab_id": 1, "path": shot},
         "browser_action": {"tab_id": 1, "action": "scroll", "screenshot": False},

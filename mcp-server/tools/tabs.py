@@ -2,8 +2,9 @@
 
 import json
 
-from ipc import send_extension_command
-from tools import tool, schema, dispatch, text, as_json, ext_result, ext_error, TAB_IDS
+from ipc import send_extension_command, send_to_entry, lookup_profile, lookup_profiles
+from profiles_meta import routing_or_error, route_url, entry_id
+from tools import tool, schema, dispatch, text, as_json, ext_result, ext_error, urls_error, TAB_IDS
 
 
 def _close_timeout(n: int) -> float:
@@ -129,7 +130,7 @@ async def close_by_ids(args):
     return [text(f"Closed {len(tab_ids)} tabs")]
 
 
-@tool("browser_open_tabs", "Open URLs as new background tabs (any URL the browser accepts, incl. edge://, chrome:// and extension pages; the browser lets no extension read or click its own pages). Optionally add them to a named group (reuses an existing group with that name). Returns the new tabs as JSON [{tab_id, url, group_id}] after the summary line.", schema({
+@tool("browser_open_tabs", "Open URLs as new background tabs (any URL the browser accepts, incl. edge://, chrome:// and extension pages; the browser lets no extension read or click its own pages). Optionally add them to a named group (reuses an existing group with that name). Without `profile`, routing.toml decides the profile per URL (see browser_route_urls); each profile gets its own summary. Returns the new tabs as JSON [{tab_id, url, group_id, profile}] after the summary line.", schema({
     "urls": {"type": "array", "description": "URLs to open", "items": {"type": "string"}},
     "group": {"type": "string", "description": "Optional group name to put the new tabs in"},
     "color": {"type": "string", "description": "Group color if a new group is created", "default": "blue"},
@@ -137,23 +138,70 @@ async def close_by_ids(args):
     "allow_focus": {"type": "boolean", "description": "Permit stealing the user's window focus; refused by the extension otherwise", "default": False},
 }, ["urls"]))
 async def open_tabs(args):
-    profile, urls = args.get("profile"), args.get("urls", [])
-    # Any scheme: an agent with a shell can open edge:// anyway (stealing focus, wrong profile); the browser rejects what it can't open
-    if not urls or not all(isinstance(u, str) and u for u in urls):
-        return [text("Error: urls must be a non-empty list of URL strings")]
-    payload = {"urls": urls, "active": args.get("active", False), "allowFocus": args.get("allow_focus", False)}
-    result = send_extension_command("openTabs", payload, profile=profile)
-    if (err := ext_error(result)):
+    if (err := urls_error(args)):
         return [text(err)]
+    profile, urls = args.get("profile"), args["urls"]
+    if not profile:
+        routing, err = routing_or_error()
+        if err:
+            return [text(err)]
+        if routing:
+            return await open_routed(args, urls, routing)
+    entry, why = lookup_profile(profile)
+    if entry is None:
+        return [text(f"Error: {why}")]
+    msg, tabs = await open_in_profile(args, urls, entry)
+    return [text(msg)] if tabs is None else [text(msg), text(json.dumps(tabs))]
+
+
+async def open_in_profile(args: dict, urls: list, entry: dict) -> tuple:
+    """Open `urls` in one resolved profile: (summary, tabs) on success, (error text, None) on failure."""
+    profile_id = entry_id(entry)
+    payload = {"urls": urls, "active": args.get("active", False), "allowFocus": args.get("allow_focus", False)}
+    result = send_to_entry(entry, "openTabs", payload)
+    if (err := ext_error(result, dict)):
+        return err, None
     msg = f"Opened {result.get('opened', 0)} tabs"
     opened = result.get("tabs") or [{"tabId": i, "url": u} for i, u in zip(result.get("tabIds", []), urls)]
     group_ids = {}
     group = args.get("group")
     if group and result.get("tabIds"):
-        grouped = await dispatch("browser_create_group", {"name": group, "color": args.get("color", "blue"), "tab_ids": result["tabIds"], "profile": profile})
+        grouped = await dispatch("browser_create_group", {"name": group, "color": args.get("color", "blue"), "tab_ids": result["tabIds"], "profile": profile_id})
         msg += f"; {grouped[0].text}"
-        listed = send_extension_command("getTabs", {}, profile=profile)
+        listed = send_to_entry(entry, "getTabs", {})
         if isinstance(listed, list):
             group_ids = {t["id"]: t.get("groupId", -1) for t in listed}
-    tabs = [{"tab_id": t["tabId"], "url": t["url"], "group_id": group_ids.get(t["tabId"], -1)} for t in opened]
-    return [text(msg), text(json.dumps(tabs))]
+    # profile is the canonical registry id, so it can go straight back into another tool's `profile`
+    tabs = [{"tab_id": t["tabId"], "url": t["url"], "group_id": group_ids.get(t["tabId"], -1), "profile": profile_id} for t in opened]
+    return msg, tabs
+
+
+async def open_routed(args: dict, urls: list, routing: dict) -> list:
+    """open_in_profile once per routed profile, URLs in input order; every target must name one active profile before any tab opens."""
+    targets = [route_url(u, routing)["target"] for u in urls]
+    # Names and ids only: a part of an id is fine when typed, but a routing file must be exact.
+    # URLs no rule and no default cover (target None) get the no-profile error
+    resolved = lookup_profiles(sorted(set(targets), key=lambda t: t or ""), partial=False)
+    uncovered = [u for u, t in zip(urls, targets) if t is None]
+    problems = []
+    for target, (entry, why) in resolved.items():
+        if entry is None:
+            problems.append(why if target is not None else f"{why} (URLs no rule covers: {uncovered})")
+    if problems:
+        return [text("Error: routing targets: " + " | ".join(dict.fromkeys(problems)))]
+    # Two targets may name one profile ('Work' and its id): one batch per profile
+    batches = {}
+    for url, target in zip(urls, targets):
+        entry, _ = resolved[target]
+        _, _, batch_urls = batches.setdefault(entry_id(entry), (target, entry, []))
+        batch_urls.append(url)
+    summaries, tabs = [], []
+    for i, (label, entry, batch) in enumerate(batches.values()):
+        # One request focuses at most one tab: only the first profile keeps `active`
+        msg, opened = await open_in_profile({**args, "active": args.get("active", False) and i == 0}, batch, entry)
+        if opened is None:
+            # The tabs already opened in earlier profiles stay reported so the caller can still find or close them
+            return [text(f"{msg} (profile {label}; {len(tabs)} tabs already opened in earlier profiles)"), text(json.dumps(tabs))]
+        summaries.append(f"[{label}] {msg}")
+        tabs.extend(opened)
+    return [text("; ".join(summaries)), text(json.dumps(tabs))]

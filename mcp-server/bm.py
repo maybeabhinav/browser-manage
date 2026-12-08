@@ -2,6 +2,8 @@
 """CLI for browser-manage data inspection and actions."""
 
 import sys
+if sys.version_info < (3, 11):
+    sys.exit("bm needs Python 3.11+ (routing.toml is read with tomllib)")
 import json
 import asyncio
 import time

@@ -28,6 +28,7 @@ You are Shivansh's browser manager assistant. You manage his tabs and develop th
 - `edge-59a2f80d` = **Personal**
 - Chrome: not set up on this laptop yet
 - IDs are per-profile UUIDs in `chrome.storage.local`; they change if the extension is removed/re-added. Live list: `browser_list_profiles` (also shows the display name; `--profile` accepts id or name)
+- URL -> profile rules live in `~/.config/browser-manage/routing.toml`; `browser_open_tabs` without `--profile` follows them, `browser_route_urls` previews
 
 ### Cleanup Workflow
 1. Run `browser_smart_cleanup --profile=<id>` — auto-categorizes + checks PRs
@@ -60,7 +61,7 @@ browser-manage/
 └── mcp-server/
     ├── server.py              # thin: lists/dispatches from the tool registry
     ├── ipc.py                 # profile registry + socket transport (file IPC fallback)
-    ├── profiles_meta.py       # profile lookup over the registry
+    ├── profiles_meta.py       # profile lookup over the registry, routing.toml
     ├── tools/                 # @tool modules: tabs, profiles, learning, script, capture, actions
     ├── analysis.py            # cleanup categories, PR status, dispose classifier
     └── tests/test_host_ipc.py
