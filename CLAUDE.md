@@ -57,6 +57,7 @@ browser-manage/
 └── mcp-server/
     ├── server.py              # thin: lists/dispatches from the tool registry
     ├── ipc.py                 # profile registry + socket transport (file IPC fallback)
+    ├── browser_dirs.py        # where each browser keeps its profiles (shared with native-host/install.sh)
     ├── tools/                 # @tool modules: tabs, profiles, learning, script, capture, actions
     ├── analysis.py            # cleanup categories, PR status, dispose classifier
     └── tests/test_host_ipc.py
@@ -65,7 +66,7 @@ browser-manage/
 ### Adding New Features
 1. Add the handler to the right `extension/src/*.js` module and register it in `ACTIONS` (`src/main.js`)
 2. Add a `@tool` in the matching `mcp-server/tools/*.py` (schema + handler in one place)
-3. Run `node extension/registry.test.mjs`, `node extension/cdp.test.mjs`, `uv run python3 mcp-server/tests/test_host_ipc.py`
+3. Run `node extension/registry.test.mjs`, `node extension/cdp.test.mjs`, `node extension/util.test.mjs`, `uv run python3 mcp-server/tests/test_host_ipc.py`
 4. Load new code with `browser_reload_extension`, test live in **background tabs of the personal profile only** (never activate)
 5. Focus-changing actions require `allow_focus=true`; don't add new ones without that gate
 

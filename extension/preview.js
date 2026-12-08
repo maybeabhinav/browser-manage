@@ -1,4 +1,5 @@
 // Popup (preview.html): loads tabs + derived views from the worker's ACTIONS registry (src/main.js) and storage
+import { browserBrand } from './src/util.js';
 let allTabs = [];
 let memoryData = null;
 let staleData = [];
@@ -31,10 +32,9 @@ async function init() {
     allTabs = tabs || [];
     pendingChanges = pending;
 
-    // Set profile badge
+    // The badge spells the registry id: browser brand and profile id
     const data = await chrome.storage.local.get(['profileId', 'profileName']);
-    const browser = navigator.userAgent.includes('Edg/') ? 'Edge' : 'Chrome';
-    $('profile-badge').textContent = `${browser} · ${data.profileId || 'unknown'}`;
+    $('profile-badge').textContent = `${await browserBrand()} · ${data.profileId || 'unknown'}`;
     $('profile-name').value = data.profileName || '';
 
     renderStats();

@@ -1,5 +1,5 @@
 // Ways to run things in a tab: a shared chrome.debugger session manager, and a chrome.scripting runner
-import { withTimeout, CDP_TIMEOUT_MS } from './util.js';
+import { withTimeout, CDP_TIMEOUT_MS, HAS_DEBUGGER, NO_DEBUGGER } from './util.js';
 
 // One debugger attachment per tab, shared by every caller. Sessions stay attached between calls (no
 // infobar flicker, no re-attach cost) and detach after IDLE_DETACH_MS without use, unless pinned
@@ -12,12 +12,13 @@ const dialogs = new Map(); // tabId -> { type, message, url }
 export const getDialog = tabId => dialogs.get(tabId) || null;
 const dialogError = d => `the page is showing a ${d.type} dialog ("${(d.message || '').slice(0, 120)}"), which blocks it; close it with browser_action action=dialog accept=true|false`;
 
-chrome.debugger.onEvent.addListener(({ tabId }, method, params) => {
+chrome.debugger?.onEvent.addListener(({ tabId }, method, params) => {
   if (method === 'Page.javascriptDialogOpening') dialogs.set(tabId, { type: params.type, message: params.message, url: params.url });
   else if (method === 'Page.javascriptDialogClosed') dialogs.delete(tabId);
 });
 
 async function acquire(tabId) {
+  if (!HAS_DEBUGGER) throw new Error(NO_DEBUGGER);
   let s = sessions.get(tabId);
   if (!s) {
     s = { tabId, refs: 0, pins: 0, attached: false, attaching: null, idleTimer: null, dropAfter: false };
@@ -62,7 +63,7 @@ function detachNow(s) {
 }
 
 // Tab closed, navigated to a non-debuggable page, or the user hit Cancel on the infobar
-chrome.debugger.onDetach.addListener(({ tabId }) => {
+chrome.debugger?.onDetach.addListener(({ tabId }) => {
   const s = sessions.get(tabId);
   if (!s) return;
   clearTimeout(s.idleTimer);

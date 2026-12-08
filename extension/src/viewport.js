@@ -2,14 +2,14 @@
 // Emulation lives in the debugger session: the override disappears the moment it detaches, so a tab
 // with an override keeps its session pinned until reset (the debugging infobar stays up meanwhile)
 import { withDebugger, pin, unpin } from './cdp.js';
-import { isForeignFrameError } from './util.js';
+import { isDebuggerUnavailable } from './util.js';
 
 const overrides = new Map(); // tabId -> { width, height, dpr, mobile }
 
 export const getViewportOverride = tabId => overrides.get(tabId) || null;
 
 // Detach (tab closed, user cancelled the infobar) took the override with it
-chrome.debugger.onDetach.addListener(({ tabId }) => overrides.delete(tabId));
+chrome.debugger?.onDetach.addListener(({ tabId }) => overrides.delete(tabId));
 
 const MEASURE = '({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio, touch: navigator.maxTouchPoints > 0 })';
 
@@ -54,7 +54,7 @@ export async function setViewport(tabId, p = {}) {
       throw e;
     }
   } catch (e) {
-    if (isForeignFrameError(e)) return { error: "Viewport emulation needs the debugger, which is blocked by another extension's frame in this tab" };
+    if (isDebuggerUnavailable(e)) return { error: "Viewport emulation needs the debugger, which is blocked by another extension's frame in this tab" };
     return { error: e.message };
   }
 }

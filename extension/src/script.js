@@ -3,7 +3,7 @@
 // the list is only editable from the popup, so the MCP side cannot widen it again.
 import { withDebugger, inPage } from './cdp.js';
 import { pageEval } from './page.js';
-import { isForeignFrameError, withTimeout } from './util.js';
+import { isDebuggerUnavailable, withTimeout } from './util.js';
 
 const SCRIPT_TIMEOUT_MS = 8000;
 const SCRIPT_TIMEOUT_MAX_MS = 60000;
@@ -126,7 +126,7 @@ export async function runScript(tabId, code, timeoutMs) {
   try {
     out = await evalWithDebugger(tabId, code, timeoutMs, h => hostAllowed(h, scriptAllowlist));
   } catch (e) {
-    out = isForeignFrameError(e) ? await evalInPage(tabId, code, timeoutMs) : { error: e.message };
+    out = isDebuggerUnavailable(e) ? await evalInPage(tabId, code, timeoutMs) : { error: e.message };
   }
   await logScript({ tabId, url: tab.url, code, ok: !out.error, error: out.error });
   return out;

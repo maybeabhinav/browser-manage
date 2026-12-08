@@ -1,5 +1,6 @@
 // --- Tab listing, open/close/group, memory, and the popup's pending-changes preview ---
 import { withDebugger } from './cdp.js';
+import { HAS_DEBUGGER, debuggerUnsupported } from './util.js';
 import { markExtensionClosing } from './tracking.js';
 
 // Known memory-heavy URL patterns
@@ -73,6 +74,7 @@ export async function getTabMemoryViaDebugger(tabId, returnAllMetrics = false) {
 }
 
 export async function getTabsWithMemory() {
+  if (!HAS_DEBUGGER) return debuggerUnsupported('Per-tab memory');
   const tabs = await getTabs();
   let totalMemory = 0;
 

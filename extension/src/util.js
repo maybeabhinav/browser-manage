@@ -11,13 +11,40 @@ export function withTimeout(p, ms, label) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${label} timed out after ${ms}ms`)), ms))]);
 }
 
-// debugger.attach refuses any tab holding another extension's frame (e.g. an injected overlay iframe),
-// which kills every CDP tool on that tab; callers fall back to debugger-free APIs
-export const isForeignFrameError = e => /URL of different extension/.test(e?.message || '');
+export const NO_DEBUGGER = 'this browser has no debugger API';
+export const HAS_DEBUGGER = !!globalThis.chrome?.debugger;
+export const isDebuggerUnavailable = e => /URL of different extension/.test(e?.message || '') || (e?.message || '').includes(NO_DEBUGGER);
+export const debuggerUnsupported = (what, browser) => ({
+  error: `${what} needs the Chromium debugger API, which this browser${browser ? ` (${browser})` : ''} does not have. Use a Chrome, Edge or Brave profile for it.`,
+  unsupported: true,
+});
 
 // Pages the browser keeps every extension out of (no debugger, no scripts): its own pages and the web stores
-const BROWSER_PAGE_RE = /^(chrome|edge|devtools|view-source|chrome-untrusted|about):|^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)/;
-export const isBrowserPage = url => !!url && url !== 'about:blank' && BROWSER_PAGE_RE.test(url);
+const BROWSER_PAGE_RE = /^(chrome|edge|devtools|view-source|chrome-untrusted|about|resource):|^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|microsoftedge\.microsoft\.com\/addons)(?:[/:?#]|$)/;
+// Firefox keeps extensions out of its own add-on store pages as well
+const GECKO_PAGE_RE = /^https:\/\/(addons\.mozilla\.org|accounts-static\.cdn\.mozilla\.net)(?:[/:?#]|$)/;
+export const isBrowserPage = url => !!url && url !== 'about:blank' && (BROWSER_PAGE_RE.test(url) || (!HAS_DEBUGGER && GECKO_PAGE_RE.test(url)));
+
+// Which browser runs this extension. Brave's user agent says Chrome, but its UA client hints carry a
+// 'Brave' brand (a secure context, which an extension is) and it exposes navigator.brave in workers too
+export function detectBrowser(ua, brands = [], brave = false, gecko = '') {
+  if (/mullvad/i.test(gecko)) return 'mullvad';
+  if (/tor/i.test(gecko)) return 'tor';
+  if (gecko) return 'firefox';
+  if (brave || brands.includes('Brave')) return 'brave';
+  if (brands.includes('Microsoft Edge') || /\bEdg\//.test(ua)) return 'edge';
+  return 'chrome';
+}
+
+// detectBrowser's inputs from this context's navigator
+export async function browserBrand() {
+  const brands = navigator.userAgentData?.brands?.map(b => b.brand) ?? [];
+  let brave = false;
+  try { brave = (await navigator.brave?.isBrave?.()) === true; } catch { brave = false; }
+  let gecko = '';
+  try { gecko = (await globalThis.browser?.runtime?.getBrowserInfo?.())?.name || ''; } catch { gecko = ''; }
+  return detectBrowser(navigator.userAgent, brands, brave, gecko);
+}
 
 export function getDomainFromUrl(url) {
   try { return new URL(url).hostname.replace('www.', ''); } catch { return ''; }
