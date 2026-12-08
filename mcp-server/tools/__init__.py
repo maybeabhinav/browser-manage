@@ -6,11 +6,14 @@ from typing import Awaitable, Callable
 
 from mcp.types import Tool, TextContent
 
+from ipc import lookup_profile
+from profiles_meta import entry_id
+
 # Optional profile param added to extension-based tools
 PROFILE_PROP = {
     "profile": {
         "type": "string",
-        "description": "Target browser profile, e.g. 'edge-54f24d93' (browser_list_profiles lists them). Required: there is no default",
+        "description": "Target browser profile: id ('brave-3f9c2a1b'), display name or profile directory ('Work'). The name set in the extension popup overrides the browser's own profile name. See browser_list_profiles. Required: there is no default.",
     }
 }
 # List-of-tab-IDs schema shared by tab tools
@@ -44,11 +47,18 @@ def schema(properties: dict = None, required: list = None, profile: bool = True)
 
 
 async def dispatch(name: str, arguments: dict) -> list:
-    """Run a registered tool (also used by tools that compose others)."""
+    """Run a registered tool (also used by tools that compose others); its `profile` is resolved to the registry id first."""
     entry = REGISTRY.get(name)
     if not entry:
         return [text(f"Unknown tool: {name}")]
-    return await entry.handler(arguments or {})
+    arguments = dict(arguments or {})
+    # A tool sends several commands: with the id pinned here, a name that changes meaning
+    # midway (a profile renamed) cannot make the second command hit another profile
+    if arguments.get("profile") and "profile" in entry.tool.input_schema.get("properties", {}):
+        resolved, _ = lookup_profile(arguments["profile"])
+        if resolved:
+            arguments["profile"] = entry_id(resolved)
+    return await entry.handler(arguments)
 
 
 def text(s: str) -> TextContent:
@@ -68,6 +78,7 @@ def ext_error(result, expect: type = object) -> str | None:
     if not isinstance(result, expect):
         return f"Error: unexpected result: {result}"
     return None
+
 
 
 def tab_id_error(args: dict) -> str | None:

@@ -15,7 +15,9 @@ class Rpc:
 
     def __init__(self):
         # Empty registry dir: tools that need an extension fail fast instead of finding a live profile
-        env = {**os.environ, "TAB_MANAGER_DIR": tempfile.mkdtemp(prefix="tm-proto-")}
+        tmp = tempfile.mkdtemp(prefix="tm-proto-")
+        # and never the developer's live browser profiles
+        env = {**os.environ, "TAB_MANAGER_DIR": tmp, "BROWSER_MANAGE_USER_DATA_DIRS": os.path.join(tmp, "no-browsers")}
         self.proc = subprocess.Popen([sys.executable, os.path.join(SERVER_DIR, "server.py")], cwd=SERVER_DIR, env=env,
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.n = 0

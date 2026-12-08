@@ -83,6 +83,10 @@ installed=0
 while IFS=$'\t' read -r browser user_data; do
     # Only browsers that exist here (their user data dir is present); never create one
     [ -d "$user_data" ] || continue
+    if [ "$browser" = "*" ]; then
+        echo "Skipping $user_data: name its browser in BROWSER_MANAGE_USER_DATA_DIRS (brave=$user_data) to install a host for it"
+        continue
+    fi
     install_manifest "$user_data/NativeMessagingHosts" "$browser" allowed_origins "chrome-extension://$EXT_ID/"
 done <<< "$dirs"
 

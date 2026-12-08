@@ -8,23 +8,13 @@ import time
 import server
 
 
-PROFILES = {
-    'work': 'edge-54f24d93',
-    'personal': 'edge-59a2f80d',
-}
-
-
-def resolve_profile(name=None):
-    """Resolve profile alias to ID."""
-    if not name:
-        name = 'work'
-    return PROFILES.get(name, name)
-
-
 async def call(tool, args=None):
-    """Call an MCP tool and return parsed JSON."""
+    """Call an MCP tool and return parsed JSON; a tool error ends the command with that text."""
     result = await server.call_tool(tool, args or {})
-    data = json.loads(result[0].text)
+    try:
+        data = json.loads(result[0].text)
+    except ValueError:  # an error line, not a payload
+        sys.exit(f"bm: {tool}: {result[0].text}")
     if isinstance(data, dict) and 'data' in data:
         return data['data']
     return data
@@ -243,19 +233,18 @@ def main():
     args = sys.argv[1:]
     if not args or args[0] in ('-h', '--help', 'help'):
         print('Usage: bm <command> [profile]')
-        print(f'Profiles: {", ".join(f"{k}={v}" for k, v in PROFILES.items())}')
+        print('Profile: an id or a display name (Work)')
         print('\nCommands:')
         for name, (desc, _) in COMMANDS.items():
             print(f'  {name:<15} {desc}')
         return
 
     cmd = args[0]
-    profile = resolve_profile(args[1] if len(args) > 1 else None)
-
     if cmd not in COMMANDS:
         print(f'Unknown command: {cmd}')
         print(f'Available: {", ".join(COMMANDS.keys())}')
         sys.exit(1)
+    profile = args[1] if len(args) > 1 else None  # id or display name; the tools resolve it
 
     _, fn = COMMANDS[cmd]
     fn(profile)

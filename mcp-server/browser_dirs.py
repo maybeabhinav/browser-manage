@@ -27,6 +27,7 @@ GECKO_HOSTS = {
                ["Library/Application Support/Firefox", "Library/Application Support/MullvadBrowser"]),
 }
 # $BROWSER_MANAGE_USER_DATA_DIRS replaces the table: os.pathsep-separated entries, each `browser=path`
+# (a bare path counts for every browser in discovery but gets no native-host manifest)
 OVERRIDE_ENV = "BROWSER_MANAGE_USER_DATA_DIRS"
 
 
@@ -46,13 +47,13 @@ def config_base() -> str:
 
 
 def _override_entries(env: str) -> list:
-    """(browser, path) for each `browser=path` in the override."""
+    """(browser or '*', path) for each `browser=path` or bare path in the override."""
     out = []
     for item in env.split(os.pathsep):
         browser, sep, path = item.partition("=")
-        if not sep or not browser.isalnum():
-            raise ValueError(f"{OVERRIDE_ENV}: '{item}' is not browser=path (e.g. brave=/path/to/user-data)")
-        out.append((browser.lower(), path))
+        if sep and not browser.isalnum():
+            raise ValueError(f"{OVERRIDE_ENV}: '{browser}' is not a browser name (letters and digits, e.g. brave={path})")
+        out.append((browser.lower(), path) if sep else ("*", item))
     return out
 
 
@@ -63,6 +64,11 @@ def known_user_data_dirs() -> list:
         return _override_entries(env)
     base = config_base()
     return [(b, os.path.join(base, d)) for b, dirs in USER_DATA_DIRS[platform()].items() for d in dirs]
+
+
+def user_data_dirs(browser: str) -> list:
+    """Existing user data dirs where `browser` keeps its profiles."""
+    return [d for b, d in known_user_data_dirs() if b in (browser, "*") and os.path.isdir(d)]
 
 
 def gecko_native_host_dir() -> str | None:

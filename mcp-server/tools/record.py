@@ -24,16 +24,18 @@ BAR_H = 28
 RECORDINGS = {}
 
 
-def _same_profile(a, b) -> bool:
-    """Profile args are substrings of the registry key; treat unset or overlapping ones as the same."""
-    return not a or not b or a in b or b in a
+def _same_profile(rec: dict, key) -> bool:
+    """True when a frame's profile id is the recording's, or either is unset."""
+    return not rec["profile"] or not key or rec["profile"] == key
 
 
-def on_capture(tab_id, profile, result, label, at):
-    """capture.screenshot listener: append the frame to an active recording of this tab."""
+def on_capture(tab_id, key, result, label, at):
+    """capture.screenshot listener: append the frame to an active recording of this tab; the first frame fixes the recording's profile."""
     rec = RECORDINGS.get(tab_id)
-    if not rec or not rec["active"] or not _same_profile(rec["profile"], profile):
+    if not rec or not rec["active"] or not _same_profile(rec, key):
         return
+    if rec["profile"] is None:
+        rec["profile"] = key
     if len(rec["frames"]) >= MAX_FRAMES:
         rec["capped"] = True
         return
@@ -100,9 +102,15 @@ async def browser_record(args):
         return [text(err)]
     if action == "start":
         _discard(tab_id)
-        RECORDINGS[tab_id] = {"profile": profile, "active": True, "started": time.time(), "frames": [], "capped": False,
+        RECORDINGS[tab_id] = {"profile": None, "active": True, "started": time.time(), "frames": [], "capped": False,
                               "dir": tempfile.mkdtemp(prefix=f"tab-manager-rec-{tab_id}-", dir="/tmp")}
         shot = capture.screenshot(tab_id, profile, label="start")
+        if not RECORDINGS[tab_id]["frames"]:
+            # No first frame means the profile or the tab is not reachable right now: no recording either,
+            # or its key would be frozen on a spelling later frames never match
+            _discard(tab_id)
+            why = getattr(shot[0], "text", "the frame was not filed under this recording's profile")
+            return [text(f"Error: recording not started, the first screenshot failed: {why}")]
         return [text(f"Recording tab {tab_id}: {len(RECORDINGS[tab_id]['frames'])} frame(s); every screenshot of it now adds a frame")] + shot
     rec = RECORDINGS.get(tab_id)
     if not rec:

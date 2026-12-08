@@ -115,8 +115,9 @@ async function getBrowserInfo() {
     profileId = crypto.randomUUID().slice(0, 8);
     await chrome.storage.local.set({ profileId });
   }
-  // name: what the user called this profile in the popup ("work"); MCP callers can pass it as --profile
-  return { browser, profile: profileId, name: data.profileName || null };
+  // name: what the user called this profile in the popup ("work"), which overrides the browser's own profile name;
+  // extensionId lets the server read only this extension's storage when it maps the id to that browser profile name
+  return { browser, profile: profileId, name: data.profileName || null, extensionId: chrome.runtime.id };
 }
 
 // Connect to native host on startup

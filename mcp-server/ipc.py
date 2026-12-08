@@ -1,10 +1,12 @@
-"""Transport to the extension: per-profile Unix socket to the native host, file IPC as fallback."""
+"""Transport to the extension: per-profile Unix socket to the native host, per-profile file IPC as fallback."""
 
 import json
 import os
 import socket
 import time
 import uuid
+
+from profiles_meta import NO_PROFILE_MSG, active_list, describe, lookup
 
 # TAB_MANAGER_DIR is only overridden by tests so they never touch the live hosts
 BASE_DIR = os.environ.get("TAB_MANAGER_DIR", "/tmp")
@@ -26,26 +28,26 @@ def get_active_profiles() -> list:
         return []
 
 
-def resolve_profile(profile: str):
-    """Registry entry named `profile` (set in the popup, e.g. 'work'), else one whose 'browser-profile' key contains it, or None."""
+def lookup_profile(profile: str = None) -> tuple:
+    """(registry entry, None) or (None, error text). `profile` is an id, display name or a part of an id; unset is an error that lists the active profiles."""
     active = get_active_profiles()
-    for p in active:
-        if p.get('name') and p['name'] == profile.strip().lower():
-            return p
-    for p in active:
-        if profile in f"{p['browser']}-{p['profile']}":
-            return p
-    return None
-
-
-def profile_label(p: dict) -> str:
-    """'work (edge-54f24d93)' for a named profile, else 'edge-54f24d93'."""
-    key = f"{p['browser']}-{p['profile']}"
-    return f"{p['name']} ({key})" if p.get('name') else key
+    if not active:
+        return None, NO_PROFILE_MSG
+    if not profile:
+        return None, f"no profile given: pass profile (--profile=...), one of {active_list(describe(active))}"
+    return lookup(active, profile)
 
 
 def send_to_entry(entry: dict, action: str, payload: dict, timeout: int = 10) -> dict:
-    """Send to one registry entry: socket when the host offers one, else file IPC."""
+    """Send to one registry entry: socket when the host offers one, else file IPC; a timeout names the host."""
+    result = _transport(entry, action, payload, timeout)
+    if isinstance(result, dict) and result.get('error') == TIMEOUT_ERROR:
+        age = time.time() - entry.get('last_seen', 0)
+        result['error'] = f"extension unresponsive (last pong {age:.0f}s ago, host pid {entry.get('pid')})"
+    return result
+
+
+def _transport(entry: dict, action: str, payload: dict, timeout: int) -> dict:
     sock = entry.get('sock')
     if sock:
         try:
@@ -57,18 +59,10 @@ def send_to_entry(entry: dict, action: str, payload: dict, timeout: int = 10) ->
 
 def send_extension_command(action: str, payload: dict, timeout: int = 10, profile: str = None) -> dict:
     """Send a command to the extension of `profile` and return its result."""
-    active = [profile_label(p) for p in get_active_profiles()]
-    # No default: with several profiles a guess acts on the wrong browser, and the old default IPC files had no reader
-    if not profile:
-        return {"error": f"no profile given: pass profile (--profile=...), one of {active}"}
-    match = resolve_profile(profile)
+    match, why = lookup_profile(profile)
     if not match:
-        return {"error": f"Profile '{profile}' not found. Active: {active}"}
-    result = send_to_entry(match, action, payload, timeout)
-    if isinstance(result, dict) and result.get('error') == TIMEOUT_ERROR:
-        age = time.time() - match.get('last_seen', 0)
-        result['error'] = f"extension unresponsive (last pong {age:.0f}s ago, host pid {match.get('pid')})"
-    return result
+        return {"error": why}
+    return send_to_entry(match, action, payload, timeout)
 
 
 def _send_to_socket(path: str, action: str, payload: dict, timeout: int) -> dict:

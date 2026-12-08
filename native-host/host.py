@@ -49,6 +49,11 @@ def safe_name(value, default):
     value = str(value or "").lower()
     return value if value.isalnum() else default
 
+def safe_extension_id(value):
+    """`value` when it is a Chromium extension id (32 letters a-p), else None: the server joins it into a path."""
+    value = str(value or "")
+    return value if len(value) == 32 and set(value) <= set("abcdefghijklmnop") else None
+
 def _edit_registry(fn):
     """Read-modify-write the registry under an exclusive lock (one host per profile runs concurrently)."""
     with open(REGISTRY_FILE + '.lock', 'w') as lock:
@@ -73,6 +78,7 @@ class Host:
         self.result_file = None
         self.sock_path = None
         self.identity = None
+        self.extension_id = None
 
         self.sel = selectors.DefaultSelector()
         self.listener = None
@@ -184,6 +190,7 @@ class Host:
             "result_file": self.result_file,
             "sock": self.sock_path,
             "pid": os.getpid(),
+            "extension_id": self.extension_id,
             "last_seen": time.time()
         }))
 
@@ -293,6 +300,7 @@ class Host:
         if message.get('action') == 'identify':
             payload = message.get('payload', {})
             self.name = profile_name(payload.get('name'))
+            self.extension_id = safe_extension_id(payload.get('extensionId'))
             self.set_ipc_paths(safe_name(payload.get('browser'), 'unknown'), payload.get('profile', 'default'))
         elif message.get('action') == 'rename':
             # The popup renamed this profile: only the registry entry changes, the socket stays up
