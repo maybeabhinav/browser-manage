@@ -53,12 +53,14 @@ browser-manage/
 │   ├── src/{actions,capture,script,tabs,tracking,util}.js
 │   ├── preview.html/js        # popup
 │   └── *.test.js / *.test.mjs # node tests, no deps
-├── native-host/host.py        # native messaging <-> Unix socket (/tmp/tab-manager-<profile>.sock)
+├── native-host/
+│   ├── host.py                # native messaging <-> Unix socket (/tmp/tab-manager-<profile>.sock)
+│   ├── profile_dir.py         # the host's profile directory and display name (Local State + extension storage)
+│   └── browser_dirs.py        # where each browser keeps its profiles (shared with install.sh)
 └── mcp-server/
     ├── server.py              # thin: lists/dispatches from the tool registry
     ├── ipc.py                 # profile registry + socket transport (file IPC fallback)
-    ├── browser_dirs.py        # where each browser keeps its profiles (shared with native-host/install.sh)
-    ├── profiles_meta.py       # profile display names
+    ├── profiles_meta.py       # profile lookup over the registry
     ├── tools/                 # @tool modules: tabs, profiles, learning, script, capture, actions
     ├── analysis.py            # cleanup categories, PR status, dispose classifier
     └── tests/test_host_ipc.py

@@ -62,9 +62,9 @@ install_manifest() {
     installed=$((installed + 1))
 }
 
-# The browser list lives in one place: mcp-server/browser_dirs.py (also used for profile-name discovery)
+# The browser list lives in one place: native-host/browser_dirs.py (the host also uses it to find its profile)
 user_data_dirs() {
-    "$PYTHON" - "$SCRIPT_DIR/../mcp-server" <<'PY'
+    "$PYTHON" - "$SCRIPT_DIR" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
 import browser_dirs
@@ -90,7 +90,7 @@ while IFS=$'\t' read -r browser user_data; do
     install_manifest "$user_data/NativeMessagingHosts" "$browser" allowed_origins "chrome-extension://$EXT_ID/"
 done <<< "$dirs"
 
-gecko_dir="$("$PYTHON" -c 'import sys; sys.path.insert(0, sys.argv[1]); import browser_dirs; print(browser_dirs.gecko_native_host_dir() or "")' "$SCRIPT_DIR/../mcp-server")"
+gecko_dir="$("$PYTHON" -c 'import sys; sys.path.insert(0, sys.argv[1]); import browser_dirs; print(browser_dirs.gecko_native_host_dir() or "")' "$SCRIPT_DIR")"
 if [ -n "$gecko_dir" ]; then
     install_manifest "$gecko_dir" firefox/mullvad allowed_extensions tab-manager@browser-manage
 fi

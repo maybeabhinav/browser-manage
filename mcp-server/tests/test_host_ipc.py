@@ -22,6 +22,7 @@ os.environ["TAB_MANAGER_DIR"] = TMP
 HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER_DIR = os.path.dirname(HERE)
 HOST = os.path.join(os.path.dirname(SERVER_DIR), "native-host", "host.py")
+sys.path.insert(0, os.path.dirname(HOST))
 # host.py as a module (its main() only runs under __main__), for its pure helpers
 _spec = importlib.util.spec_from_file_location("host", HOST)
 host = importlib.util.module_from_spec(_spec)

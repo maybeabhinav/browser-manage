@@ -7,7 +7,9 @@ import shutil
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, SERVER_DIR)
+sys.path.insert(0, os.path.join(os.path.dirname(SERVER_DIR), "native-host"))
 
 TMP = tempfile.mkdtemp()
 UDD = os.path.join(TMP, "Brave-Origin")
@@ -16,6 +18,7 @@ os.environ["TAB_MANAGER_DIR"] = os.path.join(TMP, "ipc")
 os.makedirs(os.environ["TAB_MANAGER_DIR"])
 
 import browser_dirs  # noqa: E402
+import profile_dir as pd  # noqa: E402
 import profiles_meta as pm  # noqa: E402
 
 
@@ -61,7 +64,7 @@ def write_table(path, records, key=b"profileId"):
     table = data + b"\x00" * 5 + index + b"\x00" * 5
     footer = varint(len(table)) + varint(0) + varint(len(data) + 5) + varint(len(index))
     with open(path, "wb") as f:
-        f.write(table + footer.ljust(40, b"\x00") + pm.leveldb.TABLE_MAGIC.to_bytes(8, "little"))
+        f.write(table + footer.ljust(40, b"\x00") + pd.leveldb.TABLE_MAGIC.to_bytes(8, "little"))
 
 
 def write_log(path, sequence, records, key=b"profileId"):
@@ -75,7 +78,7 @@ def write_log(path, sequence, records, key=b"profileId"):
 
 def make_profile(directory, storage_id, ext_id=EXT_ID, history=()):
     """A profile dir with extension storage holding `storage_id` like chrome.storage.local does, plus older `history` values."""
-    ext = os.path.join(UDD, directory, pm.STORAGE_SUBDIR, ext_id)
+    ext = os.path.join(UDD, directory, pd.STORAGE_SUBDIR, ext_id)
     os.makedirs(ext)
     write_table(os.path.join(ext, "000005.ldb"), [(100, storage_id)] + [(100 - i, old) for i, old in enumerate(history, 1)])
     with open(os.path.join(ext, "LOG"), "w") as f:
@@ -112,68 +115,64 @@ except ValueError as e:
 os.environ["BROWSER_MANAGE_USER_DATA_DIRS"] = saved
 
 # the name the profile menu shows: GAIA name while the local name is still the default
-assert pm._display_name("Profile 2", {"name": "Person 2", "gaia_name": "Abhinav Gupta", "is_using_default_name": True}) == "Abhinav Gupta"
-assert pm._display_name("Profile 2", {"name": "Work", "gaia_name": "Abhinav Gupta", "is_using_default_name": False}) == "Work"
-assert pm._display_name("Profile 2", {}) == "Profile 2"
+assert pd._display_name("Profile 2", {"name": "Person 2", "gaia_name": "Abhinav Gupta", "is_using_default_name": True}) == "Abhinav Gupta"
+assert pd._display_name("Profile 2", {"name": "Work", "gaia_name": "Abhinav Gupta", "is_using_default_name": False}) == "Work"
+assert pd._display_name("Profile 2", {}) == "Profile 2"
 
-# --- discovery --------------------------------------------------------------
-found = pm.discover_profile("brave", WORK_ID, EXT_ID)
-assert found == {"name": "Work", "directory": "Work", "user_data_dir": UDD}, found
-assert pm.discover_profile("brave", PERSONAL_ID, EXT_ID)["name"] == "Personal"
-assert pm.discover_profile("brave", LOST_ID, EXT_ID) is None, "with the extension id known, other extensions' storage does not count"
-assert pm.discover_profile("brave", LOST_ID)["name"] == "Person 3", "without it (older extension) every storage dir is searched"
-assert pm.discover_profile("brave", "3f9c", EXT_ID) is None, "a partial id is not a hit (the stored value is quoted)"
-assert pm._storage_dirs(os.path.join(UDD, "Default"), "../../..") == [], "a registry extension id that is not one is never joined into a path"
+# --- discovery (native host) ----------------------------------------------------
+def name_of(browser, profile_id, ext_id=EXT_ID):
+    return pd.display_name(browser, pd.find_profile(browser, profile_id, ext_id))
+
+
+assert pd.find_profile("brave", WORK_ID, EXT_ID) == {"directory": "Work", "user_data_dir": UDD}
+assert name_of("brave", WORK_ID) == "Work" and name_of("brave", PERSONAL_ID) == "Personal"
+assert pd.find_profile("brave", LOST_ID, EXT_ID) is None, "other extensions' storage is never read"
+assert pd.find_profile("brave", LOST_ID, None) is None, "without our extension id nothing is scanned"
+assert pd.find_profile("brave", "3f9c", EXT_ID) is None, "a partial id is not a hit (the stored value is quoted)"
+assert pd.stored_profile_id(os.path.join(UDD, "Default"), "../../..") is None, "an extension id that is not one is never joined into a path"
+assert pd.display_name("mullvad", None) == "Mullvad" and pd.display_name("brave", None) is None
 DEFAULT = os.path.join(UDD, "Default")
-assert pm._stored_ids(DEFAULT, EXT_ID) == {PERSONAL_ID}, "the highest sequence number is current; the copied history does not count"
-storage = os.path.join(DEFAULT, pm.STORAGE_SUBDIR, EXT_ID)
+assert pd.stored_profile_id(DEFAULT, EXT_ID) == PERSONAL_ID, "the highest sequence number is current; the copied history does not count"
+storage = os.path.join(DEFAULT, pd.STORAGE_SUBDIR, EXT_ID)
 write_table(os.path.join(storage, "000016.ldb"), [(50, WORK_ID)])
-assert pm._stored_ids(DEFAULT, EXT_ID) == {PERSONAL_ID}, "a higher file number with an older sequence does not win"
+assert pd.stored_profile_id(DEFAULT, EXT_ID) == PERSONAL_ID, "a higher file number with an older sequence does not win"
 write_table(os.path.join(storage, "000018.ldb"), [(300, None), (40, WORK_ID)])
-assert pm._stored_ids(DEFAULT, EXT_ID) == set(), "the newest record is a deletion: no current id, not the older value"
+assert pd.stored_profile_id(DEFAULT, EXT_ID) is None, "the newest record is a deletion: no current id, not the older value"
 os.remove(os.path.join(storage, "000018.ldb"))
 write_log(os.path.join(storage, "000019.log"), 400, [WORK_ID, None])
-assert pm._stored_ids(DEFAULT, EXT_ID) == set(), "a deletion as the last log record also means no current id"
+assert pd.stored_profile_id(DEFAULT, EXT_ID) is None, "a deletion as the last log record also means no current id"
 write_log(os.path.join(storage, "000019.log"), 400, [PERSONAL_ID, "feed0011"])
-assert pm._stored_ids(DEFAULT, EXT_ID) == {"feed0011"}, "a log record with a higher sequence is current"
+assert pd.stored_profile_id(DEFAULT, EXT_ID) == "feed0011", "a log record with a higher sequence is current"
 os.remove(os.path.join(storage, "000019.log"))
 os.remove(os.path.join(storage, "000016.ldb"))
 other_key = os.path.join(storage, "000009.ldb")
 write_table(other_key, [(600, "deadbeef")], key=b"sessionId")
-assert pm._stored_ids(DEFAULT, EXT_ID) == {PERSONAL_ID}, "another key is not ours"
+assert pd.stored_profile_id(DEFAULT, EXT_ID) == PERSONAL_ID, "another key is not ours"
 with open(other_key, "wb") as f:
     f.write(os.urandom(3000))
-assert pm._stored_ids(DEFAULT, EXT_ID) == {PERSONAL_ID}, "a corrupt file is skipped"
+assert pd.stored_profile_id(DEFAULT, EXT_ID) == PERSONAL_ID, "a corrupt file is skipped"
+with open(other_key, "wb") as f:
+    f.truncate(pd.leveldb.MAX_FILE_SIZE + 1)
+assert pd.stored_profile_id(DEFAULT, EXT_ID) == PERSONAL_ID, "an oversized file is not read"
 os.remove(other_key)
-assert pm.leveldb.snappy_decompress(b"\x0b\x08abc\x11\x03") == b"abcabcabcab", "an overlapping snappy copy repeats the output"
-assert pm.discover_profile("brave", WORK_ID, EXT_ID)["name"] == "Work", "so Work's id is never placed in Personal"
-assert pm.discover_profile("chrome", WORK_ID, EXT_ID)["name"] == "Work", "the override env applies to every browser"
-assert len(pm._local_state) == 1, "Local State is parsed once per user data dir until it changes"
-# the user renames a profile: the next lookup shows the new name without a restart
+assert pd.leveldb.snappy_decompress(b"\x0b\x08abc\x11\x03") == b"abcabcabcab", "an overlapping snappy copy repeats the output"
+assert name_of("chrome", WORK_ID) == "Work", "the override env applies to every browser"
+assert len(pd._local_state) == 1, "Local State is parsed once per user data dir until it changes"
+work = pd.find_profile("brave", WORK_ID, EXT_ID)
 with open(os.path.join(UDD, "Local State"), "w") as f:
     json.dump({"profile": {"info_cache": {d: {"name": n} for d, n in {**names, "Work": "Emergent"}.items()}}}, f)
-assert pm.discover_profile("brave", WORK_ID, EXT_ID)["name"] == "Emergent", "display name is read fresh, only the directory is cached"
+assert pd.display_name("brave", work) == "Emergent", "a rename is picked up from the known directory without a rescan"
+os.rename(os.path.join(UDD, "Local State"), os.path.join(UDD, "Local State.off"))
+pd._local_state.clear()
+assert pd.find_profile("brave", WORK_ID, EXT_ID) is None, "no Local State: no profile found"
+os.rename(os.path.join(UDD, "Local State.off"), os.path.join(UDD, "Local State"))
 with open(os.path.join(UDD, "Local State"), "w") as f:
     json.dump({"profile": {"info_cache": {d: {"name": n} for d, n in names.items()}}}, f)
-pm._discovered.clear()
-
-# hits are cached for the process; a miss only for MISS_TTL_S (the profile may register a moment later)
-pm.discover_profile("brave", WORK_ID, EXT_ID)
-shutil.rmtree(os.path.join(UDD, "Work", pm.STORAGE_SUBDIR))
-assert pm.discover_profile("brave", WORK_ID, EXT_ID)["name"] == "Work", "cached hit survives the storage going away"
-assert pm.discover_profile("brave", LOST_ID, EXT_ID) is None
-make_profile("Work", LOST_ID)  # new profile data appears
-assert pm.discover_profile("brave", LOST_ID, EXT_ID) is None, "a fresh miss is served from cache"
-pm._discovered[("brave", LOST_ID, EXT_ID)] = (None, 0.0)  # MISS_TTL_S elapsed
-assert pm.discover_profile("brave", LOST_ID, EXT_ID)["name"] == "Work", "an expired miss is rescanned"
-pm._discovered.clear()
-shutil.rmtree(os.path.join(UDD, "Work", pm.STORAGE_SUBDIR))
-make_profile("Work", WORK_ID)
 
 ACTIVE = [
-    {"browser": "brave", "profile": WORK_ID, "last_seen": 1, "sock": "/x/work.sock", "extension_id": EXT_ID},
-    {"browser": "brave", "profile": PERSONAL_ID, "last_seen": 1, "sock": "/x/personal.sock", "extension_id": EXT_ID},
-    {"browser": "brave", "profile": LOST_ID, "last_seen": 1, "sock": "/x/lost.sock", "extension_id": EXT_ID},
+    {"browser": "brave", "profile": WORK_ID, "last_seen": 1, "sock": "/x/work.sock", "browser_name": "Work", "directory": "Work"},
+    {"browser": "brave", "profile": PERSONAL_ID, "last_seen": 1, "sock": "/x/personal.sock", "browser_name": "Personal", "directory": "Default"},
+    {"browser": "brave", "profile": LOST_ID, "last_seen": 1, "sock": "/x/lost.sock"},
 ]
 described = pm.describe(ACTIVE)
 assert [e["name"] for e in described] == ["Work", "Personal", None]
@@ -186,7 +185,7 @@ assert match(ACTIVE, f"chrome-{WORK_ID}") is None, "an id with the wrong browser
 assert match(ACTIVE, "Work")["profile"] == WORK_ID, "display name"
 assert match(ACTIVE, "Work") is ACTIVE[0], "the name tier returns the registry entry itself, not a described copy"
 assert match(ACTIVE, "Default")["profile"] == PERSONAL_ID, "the profile directory works when no display name matches (Brave keeps 'Person 2' until the user renames)"
-COPIED = ACTIVE + [{"browser": "chrome", "profile": WORK_ID, "last_seen": 1, "sock": "/x/copy.sock", "extension_id": EXT_ID}]
+COPIED = ACTIVE + [{"browser": "chrome", "profile": WORK_ID, "last_seen": 1, "sock": "/x/copy.sock"}]
 assert match(COPIED, WORK_ID) is None and pm.lookup(COPIED, WORK_ID)[1].startswith(f"Profile '{WORK_ID}' is ambiguous"), "a bare id two browsers share is ambiguous, not first-wins"
 assert match(COPIED, f"brave-{WORK_ID}") is ACTIVE[0], "the full id still picks one"
 assert match(ACTIVE, "personal")["profile"] == PERSONAL_ID, "display name, any case"
@@ -194,19 +193,12 @@ assert match(ACTIVE, "Writing") is None, "a profile the extension never ran in i
 assert match(ACTIVE, "") is None and match(ACTIVE, None) is None
 assert match(ACTIVE, f"BRAVE-{WORK_ID.upper()}")["profile"] == WORK_ID, "ids match in any case"
 # precedence: an exact display name beats an id that merely contains the text
-TRAP = ACTIVE + [{"browser": "brave", "profile": "0badcafe", "last_seen": 1, "sock": "/x/t.sock", "extension_id": EXT_ID},
-                 {"browser": "brave", "profile": "11112222", "last_seen": 1, "sock": "/x/n.sock", "extension_id": EXT_ID}]
-make_profile("Media", "0badcafe")       # its id contains 'cafe'
-make_profile("Named", "11112222")        # its name is 'cafe'
-with open(os.path.join(UDD, "Local State"), "w") as f:
-    json.dump({"profile": {"info_cache": {d: {"name": n} for d, n in {**names, "Media": "Media", "Named": "cafe"}.items()}}}, f)
+TRAP = ACTIVE + [{"browser": "brave", "profile": "0badcafe", "last_seen": 1, "sock": "/x/t.sock", "browser_name": "Media"},
+                 {"browser": "brave", "profile": "11112222", "last_seen": 1, "sock": "/x/n.sock", "browser_name": "cafe"}]
 assert match(TRAP, "cafe")["profile"] == "11112222", "the profile named cafe wins over the one whose id contains cafe"
 assert match(TRAP, "badc")["profile"] == "0badcafe", "a part of an id still works when nothing else matches"
 # two profiles with the same display name: ambiguous, never a silent first-wins
-TWIN = TRAP + [{"browser": "chrome", "profile": "feedf00d", "last_seen": 1, "sock": "/x/c.sock", "extension_id": EXT_ID}]
-make_profile("Twin", "feedf00d")
-with open(os.path.join(UDD, "Local State"), "w") as f:
-    json.dump({"profile": {"info_cache": {d: {"name": n} for d, n in {**names, "Media": "Media", "Named": "cafe", "Twin": "cafe"}.items()}}}, f)
+TWIN = TRAP + [{"browser": "chrome", "profile": "feedf00d", "last_seen": 1, "sock": "/x/c.sock", "browser_name": "cafe"}]
 assert match(TWIN, "cafe") is None, "ambiguous name resolves to nothing"
 assert pm.lookup(TWIN, "cafe")[1] == "Profile 'cafe' is ambiguous: ['brave-11112222', 'chrome-feedf00d']. Use browser/name or the id."
 assert match(TWIN, "brave-11112222")["profile"] == "11112222", "the id still disambiguates"
@@ -240,13 +232,6 @@ assert not record._same_profile(rec("gone-1"), key("gone-12")), "unresolvable: o
 assert not record._same_profile(rec("brave"), key(f"brave-{WORK_ID}")), "an ambiguous side never matches a resolved one"
 
 assert pm.lookup(ACTIVE, "") == (None, "Profile is required")
-
-# an unreadable Local State is not remembered as a miss
-pm._discovered.clear()
-os.rename(os.path.join(UDD, "Local State"), os.path.join(UDD, "Local State.off"))
-assert pm.discover_profile("brave", WORK_ID, EXT_ID) is None and ("brave", WORK_ID, EXT_ID) not in pm._discovered
-os.rename(os.path.join(UDD, "Local State.off"), os.path.join(UDD, "Local State"))
-assert pm.discover_profile("brave", WORK_ID, EXT_ID)["name"] == "Work"
 
 shutil.rmtree(TMP)
 print("PASS profile names from Local State + extension storage, popup names, name/id resolution")

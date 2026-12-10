@@ -1,5 +1,7 @@
 """Read the current value of one key from a LevelDB directory (Chromium's tables with Snappy blocks, and logs); standard library only."""
 
+from __future__ import annotations
+
 import os
 
 TABLE_MAGIC = 0xDB4775248B80FB57
@@ -10,6 +12,7 @@ LOG_BLOCK_SIZE = 32768
 LOG_HEADER_SIZE = 7
 LOG_FULL, LOG_FIRST, LOG_MIDDLE, LOG_LAST = 1, 2, 3, 4
 TYPE_DELETION, TYPE_VALUE = 0, 1
+MAX_FILE_SIZE = 1 << 20
 
 
 class Corrupt(ValueError):
@@ -184,8 +187,10 @@ def log_records(log: bytes, user_key: bytes):
 
 def _file_records(path: str, user_key: bytes):
     try:
+        if os.path.getsize(path) > MAX_FILE_SIZE:
+            return []
         with open(path, "rb") as f:
-            data = f.read()
+            data = f.read(MAX_FILE_SIZE + 1)
     except OSError:
         return []
     reader = log_records if path.endswith(".log") else table_records

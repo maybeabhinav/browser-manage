@@ -12,6 +12,8 @@ import selectors
 import traceback
 import atexit
 
+import profile_dir
+
 # All paths live under one dir; TAB_MANAGER_DIR is only overridden by tests so they never touch the live hosts
 BASE_DIR = os.environ.get("TAB_MANAGER_DIR", "/tmp")
 LOG_FILE = os.path.join(BASE_DIR, "tab-manager-host.log")
@@ -89,6 +91,7 @@ class Host:
         self._next_id = 0
         # Name the user gave this profile in the popup ("work"); MCP callers can pass it as --profile
         self.name = None
+        self.location = None
 
         # Bytes read from the extension but not yet a complete frame; large messages (screenshots)
         # arrive across many reads, and dropping a partial read would desync the whole stream
@@ -141,6 +144,7 @@ class Host:
         self.cmd_file = os.path.join(BASE_DIR, f"tab-manager-{browser}-{safe_profile}-cmd.json")
         self.result_file = os.path.join(BASE_DIR, f"tab-manager-{browser}-{safe_profile}-result.json")
         self.identity = {"browser": browser, "profile": safe_profile}
+        self.location = None
         log(f"Identity set: {browser}/{safe_profile}")
         self.open_listener(os.path.join(BASE_DIR, f"tab-manager-{browser}-{safe_profile}.sock"))
         self.update_registry(browser, safe_profile)
@@ -181,11 +185,17 @@ class Host:
             self.sock_path = None
 
     def update_registry(self, browser, profile):
-        """Register this profile in the shared registry."""
+        """Register this profile in the shared registry, with the name and directory the browser gives it."""
+        if self.location is None:
+            self.location = profile_dir.find_profile(browser, profile, self.extension_id)
+        browser_name = profile_dir.display_name(browser, self.location)
+        directory = self.location and self.location["directory"]
         _edit_registry(lambda r: r.__setitem__(f"{browser}-{profile}", {
             "browser": browser,
             "profile": profile,
             "name": self.name,
+            "browser_name": browser_name,
+            "directory": directory,
             "cmd_file": self.cmd_file,
             "result_file": self.result_file,
             "sock": self.sock_path,

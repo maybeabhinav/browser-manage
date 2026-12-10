@@ -125,7 +125,7 @@ Each browser profile generates a unique ID (stored in `chrome.storage.local`) an
 
 ### Profile names
 
-`browser_list_profiles` adds the display name the browser shows for each profile (`Work`, `Personal`, or the account name of a signed-in profile that kept its default local name). The server reads the extension's `profileId` from each profile's extension storage with a small built-in LevelDB reader (Snappy tables and logs; the record with the highest sequence number wins, so a copied profile is not confused with the original), then takes the name from the browser's `Local State`. A name set in the extension popup overrides it. It scans the usual user data dirs for Chrome, Chromium, Brave, Brave Origin and Edge on Linux (`$XDG_CONFIG_HOME` honoured) and macOS. `BROWSER_MANAGE_USER_DATA_DIRS` (`os.pathsep`-separated `browser=path` entries) replaces the list for discovery and for `install.sh`; a bare path counts for every browser. Firefox-family browsers are named after the browser (`Firefox`, `Mullvad`). The `profile` argument of every tool accepts the id, a part of it, the display name, `browser/name` (`edge/Work`, for a name two browsers share), or the profile directory name (`Default`, `Work`).
+`browser_list_profiles` adds the display name the browser shows for each profile (`Work`, `Personal`, or the account name of a signed-in profile that kept its default local name). Each native host finds its own profile once, when the extension connects: it reads the extension's `profileId` from its own extension storage in each profile with a small built-in LevelDB reader (Snappy tables and logs; the record with the highest sequence number wins, so a copied profile is not confused with the original), then takes the name from the browser's `Local State` and writes both into the registry. It re-reads `Local State` on each heartbeat when the file has changed, so a rename shows up without a restart. The server only reads the registry. It never reads other extensions' storage. A name set in the extension popup overrides it. It scans the usual user data dirs for Chrome, Chromium, Brave, Brave Origin and Edge on Linux (`$XDG_CONFIG_HOME` honoured) and macOS. `BROWSER_MANAGE_USER_DATA_DIRS` (`os.pathsep`-separated `browser=path` entries) replaces the list for discovery and for `install.sh`; a bare path counts for every browser. Firefox-family browsers are named after the browser (`Firefox`, `Mullvad`). The `profile` argument of every tool accepts the id, a part of it, the display name, `browser/name` (`edge/Work`, for a name two browsers share), or the profile directory name (`Default`, `Work`).
 
 A tool called without `profile` returns an error that lists the active profiles. `bm.py` resolves its profile argument through the same rules (it used to carry its own table): `bm status work` needs a profile named Work. A `profile` that matches several entries (Chrome and Edge both with a profile named `Personal`, say) is an error that lists the candidates; use `browser/name` or the id then.
 
@@ -147,12 +147,14 @@ browser-manage/
 │   ├── src/{actions,capture,script,tabs,tracking,util}.js
 │   ├── preview.html/js        # popup
 │   └── *.test.js / *.test.mjs # node tests, no deps
-├── native-host/host.py        # native messaging <-> Unix socket (/tmp/tab-manager-<profile>.sock)
+├── native-host/
+│   ├── host.py                # native messaging <-> Unix socket (/tmp/tab-manager-<profile>.sock)
+│   ├── profile_dir.py         # the host's profile directory and display name (Local State + extension storage)
+│   └── browser_dirs.py        # where each browser keeps its profiles (shared with install.sh)
 └── mcp-server/
     ├── server.py              # thin: lists/dispatches from the tool registry
     ├── ipc.py                 # profile registry + socket transport (file IPC fallback)
-    ├── browser_dirs.py        # where each browser keeps its profiles (shared with native-host/install.sh)
-    ├── profiles_meta.py       # profile display names (Local State + extension storage)
+    ├── profiles_meta.py       # profile lookup over the registry
     ├── tools/                 # @tool modules: tabs, profiles, learning, script, capture, actions
     ├── analysis.py            # cleanup categories, PR status, dispose classifier
     └── tests/test_host_ipc.py
