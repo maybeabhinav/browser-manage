@@ -3,7 +3,7 @@
 // page), and click text=... found by its visible text and marked for the selector path.
 import { fail, isFailure, messageOf } from '../core/errors.js';
 import { runInPageMaybe } from '../platform/scripting.js';
-import { markByText, unmarkText } from '../page.js';
+import { markByText, unmarkText } from '../gen/page.js';
 
 /** @typedef {import('../core/errors.js').Failure} Failure */
 /** @typedef {Record<string, any>} Query */

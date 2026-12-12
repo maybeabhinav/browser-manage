@@ -30,30 +30,37 @@ export function cropBox(sel, clip, scroll) {
   const deepQuery = (sel, root = document) => {
     const hit = root.querySelector(sel);
     if (hit) return hit;
-    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    for (const e of root.querySelectorAll('*')) {
+      if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    }
     return null;
   };
-  // end of shared helpers
-  let r;
-  if (sel) {
+  // Whether a scrolling (or clipping) ancestor of e hides part of it
+  const scrollClipped = e => {
+    const b = e.getBoundingClientRect();
+    for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (!/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) continue;
+      const pb = p.getBoundingClientRect();
+      if (b.top < pb.top || b.bottom > pb.bottom || b.left < pb.left || b.right > pb.right) return true;
+    }
+    return false;
+  };
+  // The box of sel's element in viewport CSS px ({ error } when there is none). With scroll=true an element hidden by a
+  // scrolling ancestor (app-shell containers) is scrolled into view first; window-level offscreen positions don't need
+  // it, captureBeyondViewport reaches them
+  const elementBox = (sel, scroll) => {
     const e = deepQuery(sel);
     if (!e) return { error: 'not found' };
-    const clipped = () => {
-      const b = e.getBoundingClientRect();
-      for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-        const cs = getComputedStyle(p);
-        if (!/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) continue;
-        const pb = p.getBoundingClientRect();
-        if (b.top < pb.top || b.bottom > pb.bottom || b.left < pb.left || b.right > pb.right) return true;
-      }
-      return false;
-    };
-    if (scroll && clipped()) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (scroll && scrollClipped(e)) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const b = e.getBoundingClientRect();
-    r = { x: b.x, y: b.y, width: b.width, height: b.height };
-  } else {
-    r = { x: +clip.x || 0, y: +clip.y || 0, width: +clip.width, height: +clip.height };
-  }
+    return { x: b.x, y: b.y, width: b.width, height: b.height };
+  };
+  // A caller's clip as a box, x and y defaulting to 0
+  const clipBox = clip => ({ x: +clip.x || 0, y: +clip.y || 0, width: +clip.width, height: +clip.height });
+  // end of shared helpers
+  const r = sel ? elementBox(sel, scroll) : clipBox(clip);
+  if (r.error) return r;
   if (!(r.width > 0 && r.height > 0)) return { error: 'empty box' };
   const inView = r.x >= 0 && r.y >= 0 && r.x + r.width <= innerWidth && r.y + r.height <= innerHeight;
   return { ...r, sx: scrollX, sy: scrollY, inView };
@@ -125,10 +132,14 @@ export function domAction(p) {
     };
     return all.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0][1];
   };
-  // end of shared helpers
-  const dx = p.deltaX || 0, dy = p.deltaY ?? 600;
-  const el = p.selector ? pick(p.selector) : (p.x != null ? document.elementFromPoint(p.x, p.y) : document.activeElement);
-  if (p.action === 'scroll') {
+  // domAction's element: the selector's best match, else the element at x,y, else the focused one
+  const domTarget = p => {
+    if (p.selector) return pick(p.selector);
+    return p.x != null ? document.elementFromPoint(p.x, p.y) : document.activeElement;
+  };
+  // scroll: the element (selector), else the window, else the page's largest scrollable box
+  const domScroll = (p, el) => {
+    const dx = p.deltaX || 0, dy = p.deltaY ?? 600;
     if (p.selector && el) { el.scrollBy(dx, dy); return 'ok'; }
     const se = document.scrollingElement, before = se.scrollTop;
     se.scrollBy(dx, dy);
@@ -140,21 +151,29 @@ export function domAction(p) {
     // Page fits the viewport: a no-op, same as a wheel event would be
     if (box) box.scrollBy(dx, dy);
     return 'ok';
-  }
-  if (!el) return 'no element';
+  };
   // No target (activeElement is <body>) or a point over nothing: a click there does nothing, so say so instead of ok
-  if (p.action === 'click' && (el === document.body || el === document.documentElement) && !/^\s*(body|html)\s*$/i.test(p.selector || '')) {
+  // (null: the click has a target, or the caller aimed at body/html on purpose)
+  const missedClick = (p, el) => {
+    if (p.action !== 'click' || (el !== document.body && el !== document.documentElement)) return null;
+    if (/^\s*(body|html)\s*$/i.test(p.selector || '')) return null;
     return `nothing clickable there: the click would land on <${el.tagName.toLowerCase()}> `
       + '(pass a selector, ref, text or x/y on the element itself)';
-  }
-  if (p.action === 'focus') { el.focus?.(); return 'ok'; }
-  if (p.action === 'click') {
+  };
+  // Which element took a click, so a caller can tell when a selector matched something else
+  const clickedName = el => {
+    const tid = el.getAttribute('data-testid');
+    const inDialog = el.closest(DIALOG_SEL) ? ' (in dialog)' : '';
+    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (tid ? `[data-testid="${tid}"]` : '') + inDialog;
+  };
+  // click: the sequence a mouse sends, not a bare click(): widgets that act on press never see click() alone
+  // (react-select opens its menu on mousedown). Untrusted, but React and most libraries don't check
+  const domClick = (el, double) => {
     el.scrollIntoView({block:'center'});
-    // The sequence a mouse sends, not a bare click(): widgets that act on press never see click() alone
-    // (react-select opens its menu on mousedown). Untrusted, but React and most libraries don't check
     const r = el.getBoundingClientRect();
     const base = {
-      bubbles: true, cancelable: true, composed: true, view: window, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0,
+      bubbles: true, cancelable: true, composed: true, view: window, clientX: r.x + r.width / 2,
+      clientY: r.y + r.height / 2, button: 0,
     };
     const fire = (type, buttons) => el.dispatchEvent(type.startsWith('pointer')
       ? new PointerEvent(type, { ...base, buttons, pointerType: 'mouse', isPrimary: true, pointerId: 1 })
@@ -162,13 +181,11 @@ export function domAction(p) {
     fire('pointerover', 0); fire('mouseover', 0); fire('pointerdown', 1); fire('mousedown', 1);
     el.focus?.();
     fire('pointerup', 0); fire('mouseup', 0);
-    el.click(); if (p.double) el.dispatchEvent(new MouseEvent('dblclick', {bubbles:true}));
-    // Which element took the click, so a caller can tell when a selector matched something else
-    const tid = el.getAttribute('data-testid');
-    const inDialog = el.closest(DIALOG_SEL) ? ' (in dialog)' : '';
-    return { ok: true, hit: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (tid ? `[data-testid="${tid}"]` : '') + inDialog };
-  }
-  if (p.action === 'type') {
+    el.click(); if (double) el.dispatchEvent(new MouseEvent('dblclick', {bubbles:true}));
+    return { ok: true, hit: clickedName(el) };
+  };
+  // type: insertText into the focused element
+  const domType = (el, p) => {
     el.focus?.();
     // clear=true: what the field holds is selected first, so the text replaces it (the CDP path sends Cmd/Ctrl+A)
     if (p.clear) {
@@ -176,13 +193,94 @@ export function domAction(p) {
       else el.select?.();
     }
     return document.execCommand('insertText', false, p.text) ? 'ok' : 'insertText failed';
-  }
-  if (p.action === 'key') {
-    const o = { key: p.key, code: p.key, bubbles: true, cancelable: true };
-    const go = el.dispatchEvent(new KeyboardEvent('keydown', o)); el.dispatchEvent(new KeyboardEvent('keyup', o));
-    if (go && p.key === 'Enter' && el.form) el.form.requestSubmit();
+  };
+  // A key chord's modifier names (core/keys.js MODIFIER_BITS), as the KeyboardEvent flag each sets
+  const KEY_MODIFIERS = {
+    alt: 'altKey', option: 'altKey', control: 'ctrlKey', ctrl: 'ctrlKey', meta: 'metaKey', cmd: 'metaKey',
+    command: 'metaKey', shift: 'shiftKey',
+  };
+  // A bare modifier pressed on its own ("Shift"): the key and code of its left key, by its flag
+  const MODIFIER_KEYS = {
+    altKey: ['Alt', 'AltLeft'], ctrlKey: ['Control', 'ControlLeft'], metaKey: ['Meta', 'MetaLeft'],
+    shiftKey: ['Shift', 'ShiftLeft'],
+  };
+  // Common short names for keys, as the DOM key values events need
+  const KEY_ALIASES = { Esc: 'Escape', Space: ' ', Spacebar: ' ', Del: 'Delete', Return: 'Enter' };
+  // US-layout punctuation: character -> [code, the character Shift gives on that key]
+  const PUNCT_KEYS = {
+    '-': ['Minus', '_'], '=': ['Equal', '+'], '[': ['BracketLeft', '{'], ']': ['BracketRight', '}'],
+    '\\': ['Backslash', '|'], ';': ['Semicolon', ':'], "'": ['Quote', '"'], ',': ['Comma', '<'], '.': ['Period', '>'],
+    '/': ['Slash', '?'], '`': ['Backquote', '~'],
+  };
+  // A printable character's US-layout code and whether it takes Shift ([code, shift]), as core/keys.js charKey; null for
+  // one no key types
+  const charKeyCode = ch => {
+    if (/^[a-z]$/i.test(ch)) return [`Key${ch.toUpperCase()}`, ch !== ch.toLowerCase()];
+    if (/^[0-9]$/.test(ch)) return [`Digit${ch}`, false];
+    const shiftedDigit = ')!@#$%^&*('.indexOf(ch);
+    if (shiftedDigit >= 0) return [`Digit${shiftedDigit}`, true];
+    if (ch === ' ') return ['Space', false];
+    for (const [base, [code, shifted]] of Object.entries(PUNCT_KEYS)) {
+      if (ch === base || ch === shifted) return [code, ch === shifted];
+    }
+    return null;
+  };
+  // The modifier flags a chord's modifier names set ({ shiftKey: true, ... }), or { error } naming unknown ones in the
+  // CDP path's words (core/keys.js keyEvent); empty names are the "+" key itself
+  const chordFlags = (parts, spec) => {
+    const flagOf = x => (Object.hasOwn(KEY_MODIFIERS, x.toLowerCase()) ? KEY_MODIFIERS[x.toLowerCase()] : null);
+    const bad = parts.filter(x => x && !flagOf(x));
+    if (bad.length) {
+      return { error: `unknown modifier ${bad.map(x => `"${x}"`).join(', ')} in key "${spec}": `
+        + 'use Shift, Control (Ctrl), Alt (Option) or Meta (Cmd)' };
+    }
+    return { flags: Object.fromEntries(parts.filter(Boolean).map(x => [flagOf(x), true])) };
+  };
+  // A chord's key ({ key, code, own, shift }): a bare modifier's own key (own: its flag), a chord's capital letter as the
+  // letter key, else the named key (short names resolved); shift: a printable character that takes Shift
+  const chordKey = (named, chord) => {
+    const own = Object.hasOwn(KEY_MODIFIERS, named.toLowerCase()) ? KEY_MODIFIERS[named.toLowerCase()] : null;
+    if (own) return { key: MODIFIER_KEYS[own][0], code: MODIFIER_KEYS[own][1], own, shift: false };
+    const alias = Object.hasOwn(KEY_ALIASES, named) ? KEY_ALIASES[named] : named;
+    const key = chord && /^[A-Z]$/.test(named) ? named.toLowerCase() : alias;
+    const ch = key.length === 1 ? charKeyCode(key) : null;
+    return { key, code: ch ? ch[0] : key, own: null, shift: !!(ch && ch[1]) };
+  };
+  // action=key's spec as DOM key event fields, parsed as core/keys.js keyEvent parses it: "Enter", "Shift+Tab",
+  // "Control+a" (everything before the last + is a modifier). { key, code, flags, own } (own: a bare modifier's flag,
+  // set on its keydown only, as a keyboard does), or { error } for an unknown modifier
+  const keyChord = spec => {
+    const parts = String(spec).split('+');
+    const named = parts.pop() || '+';
+    const { flags, error } = chordFlags(parts, spec);
+    if (error) return { error };
+    // A chord's capital letter names the letter key: "Control+A" is Ctrl+A (select all), not Ctrl+Shift+A. Shift
+    // counts only when it's written out
+    const k = chordKey(named, parts.some(Boolean) && !flags.shiftKey);
+    return { key: k.key, code: k.code, flags: k.shift ? { ...flags, shiftKey: true } : flags, own: k.own };
+  };
+  // key: keydown + keyup with the chord's key, code and modifier flags (Shift+Tab is Tab with shiftKey, as CDP sends
+  // it); an unmodified Enter submits the element's form unless keydown was cancelled. No focus moves: these are
+  // synthetic events, which the browser doesn't act on (plain Tab never moved focus here either)
+  const domKey = (el, spec) => {
+    const k = keyChord(spec);
+    if (k.error) return k.error;
+    const o = { key: k.key, code: k.code, bubbles: true, cancelable: true, ...k.flags };
+    const go = el.dispatchEvent(new KeyboardEvent('keydown', k.own ? { ...o, [k.own]: true } : o));
+    el.dispatchEvent(new KeyboardEvent('keyup', o));
+    if (go && k.key === 'Enter' && !Object.keys(k.flags).length && el.form) el.form.requestSubmit();
     return 'ok';
-  }
+  };
+  // end of shared helpers
+  const el = domTarget(p);
+  if (p.action === 'scroll') return domScroll(p, el);
+  if (!el) return 'no element';
+  const missed = missedClick(p, el);
+  if (missed) return missed;
+  if (p.action === 'focus') { el.focus?.(); return 'ok'; }
+  if (p.action === 'click') return domClick(el, p.double);
+  if (p.action === 'type') return domType(el, p);
+  if (p.action === 'key') return domKey(el, p.key);
   return 'unsupported';
 }
 
@@ -190,28 +288,50 @@ export function domAction(p) {
 // match (Angular/React put the handler on a div around a <p>), marked with the calling click's own attribute `mark`
 // (so concurrent text clicks never touch each other's marks, even on one element) for the normal selector path to
 // click; unmarkText removes it afterwards. textContent, not innerText: a background tab that never painted can
-// report empty innerText
+// report empty innerText. The exact text wins over a longer one holding it, and a shown match over a hidden one
 export function markByText(text, mark) {
   // shared helpers (generated from page-src/lib)
   // Elements that take a click: what markByText clicks, and what snapshotPage's find fallback lists
-  const CLICKABLE = 'a[href],button,summary,label,select,input[type=button],input[type=submit],input[type=reset],' +
-    'input[type=checkbox],input[type=radio],[role=button],[role=link],[role=menuitem],[role=menuitemcheckbox],' +
-    '[role=menuitemradio],[role=tab],[role=option],[role=checkbox],[role=radio],' +
-    '[role=switch],[role=treeitem],[onclick],[tabindex]:not([tabindex="-1"])';
+  const CLICKABLE = 'a[href],button,summary,label,select,input[type=button],input[type=submit],'
+    + 'input[type=reset],input[type=checkbox],input[type=radio],[role=button],[role=link],[role=menuitem],'
+    + '[role=menuitemcheckbox],[role=menuitemradio],[role=tab],[role=option],[role=checkbox],[role=radio],'
+    + '[role=switch],[role=treeitem],[onclick],[tabindex]:not([tabindex="-1"])';
   // Whitespace runs collapsed to one space, trimmed
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  // Whether e is rendered (checkVisibility, where the browser has it): display, visibility and content-visibility
+  const isRendered = e => !e.checkVisibility || e.checkVisibility({ visibilityProperty: true });
+  // The outermost element from e up (e included, below <body>, at most maxUp of them) with a pointer cursor: the
+  // div/span "button" a handler sits on; null when none has one
+  const pointerAncestor = (e, maxUp) => {
+    let best = null;
+    for (let x = e, up = 0; x && x !== document.body && up < maxUp; x = x.parentElement, up++) {
+      if (getComputedStyle(x).cursor === 'pointer') best = x;
+    }
+    return best;
+  };
+  // What a click on e's text means: its nearest clickable ancestor (Angular/React put the handler on a div around a
+  // <p>), else the outermost pointer-cursor one within maxUp levels, else e itself
+  const clickTarget = (e, maxUp) => e.closest(CLICKABLE) || pointerAncestor(e, maxUp) || e;
   // Text as click text= compares it: whitespace runs collapsed, case ignored (wait_for text and expect_text: waitProbe)
   const normText = s => clean(s).toLowerCase();
-  // end of shared helpers
-  const want = normText(text);
-  if (!want) return { error: 'text is empty' };
-  const shown = e => !e.closest('[hidden],[aria-hidden=true]') && (!e.checkVisibility || e.checkVisibility({ visibilityProperty: true }));
-  const label = e => normText([e.getAttribute('aria-label'), e.getAttribute('title'), e.tagName === 'INPUT' ? e.value : '']
-    .filter(Boolean).join(' '));
-  // An element's cleaned text, or null once it passes 200 chars. Read node by node so it stops there: this runs for
-  // every text node holding the first word, and a big ancestor's whole textContent costs its whole subtree
-  const MAX_TEXT = 200;
+  // Whether hay holds needle, whitespace runs collapsed in both: 'exact' (hay is the needle), 'partial' (hay holds it) or
+  // null. Case is ignored, except in "smart case" (smartCase, and a capital in the needle): then case counts, so
+  // "Saved" isn't met by "Unsaved changes" and "Error" is gone from "0 errors found"
+  const textMatch = (hay, needle, smartCase = false) => {
+    const fold = smartCase && needle !== needle.toLowerCase() ? clean : normText;
+    const h = fold(hay), n = fold(needle);
+    if (h === n) return 'exact';
+    return h.includes(n) ? 'partial' : null;
+  };
+  // Whether a text click may pick e: rendered, and not inside [hidden] or aria-hidden
+  const clickShown = e => !e.closest('[hidden],[aria-hidden=true]') && isRendered(e);
+  // The text an element's label attributes give it: aria-label, title, an input's value
+  const labelText = e => normText([e.getAttribute('aria-label'), e.getAttribute('title'),
+    e.tagName === 'INPUT' ? e.value : ''].filter(Boolean).join(' '));
+  // An element's text as normText gives it, or null once it passes 200 chars. Read node by node so it stops there: this
+  // runs for every text node holding the first word, and a big ancestor's whole textContent costs its whole subtree
   const shortText = e => {
+    const MAX_TEXT = 200;
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     let s = '';
     for (let n; (n = w.nextNode());) {
@@ -220,41 +340,50 @@ export function markByText(text, mark) {
     }
     return normText(s);
   };
-  // Text nodes holding the first word, climbed (a few levels, short texts only) to the element whose whole text
-  // has the wanted text: "View <b>Statement</b>" splits across nodes. Labels (aria-label, title, button value) too.
-  // Depth-first through shadow roots (not shadowRoots()'s breadth-first order): the order decides which match is clicked
-  const first = want.split(' ')[0];
-  const exact = [], partial = [];
-  const add = (e, t) => { if (t === want) exact.push(e); else if (t.includes(want)) partial.push(e); };
-  const scan = root => {
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode());) {
-      if (!n.textContent.toLowerCase().includes(first)) continue;
-      let e = n.parentElement;
-      for (let up = 0; e && up < 4 && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BODY|HTML)$/.test(e.tagName); up++, e = e.parentElement) {
-        const t = shortText(e);
-        if (t === null) break;
-        if (t.includes(want)) { add(e, t); break; }
-      }
+  // From a text node's element up (a few levels, short texts only) to the first element whose whole text holds want:
+  // add(element, 'exact' | 'partial')
+  const climbToText = (start, want, add) => {
+    for (let e = start, up = 0; e && up < 4 && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|BODY|HTML)$/.test(e.tagName);
+      up++, e = e.parentElement) {
+      const t = shortText(e);
+      if (t === null) return;
+      const how = textMatch(t, want);
+      if (how) { add(e, how); return; }
     }
-    for (const e of root.querySelectorAll('[aria-label],[title],input[value]')) add(e, label(e));
-    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) scan(e.shadowRoot);
   };
-  scan(document);
-  const found = exact.length ? exact : partial;
-  if (!found.length) return { error: `no element with text "${text}"` };
-  const clickableOf = e => {
-    const c = e.closest(CLICKABLE);
-    if (c) return c;
-    // div/span "buttons": the outermost ancestor with a pointer cursor (the handler sits on it)
-    let best = null;
-    for (let x = e; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).cursor === 'pointer') best = x;
-    return best || e;
+  // click text='s candidates for want (normText'd): { exact, partial }. Text nodes holding its first word, climbed to the
+  // element whose whole text has it ("View <b>Statement</b>" splits across nodes); labels (aria-label, title, button
+  // value) too. Depth-first through shadow roots (not shadowRoots()'s breadth-first order): the order decides which
+  // match is clicked
+  const textCandidates = want => {
+    const found = { exact: [], partial: [] };
+    const add = (e, how) => { if (how) found[how].push(e); };
+    const first = want.split(' ')[0];
+    const scan = root => {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) {
+        if (n.textContent.toLowerCase().includes(first)) climbToText(n.parentElement, want, add);
+      }
+      for (const e of root.querySelectorAll('[aria-label],[title],input[value]')) add(e, textMatch(labelText(e), want));
+      for (const e of root.querySelectorAll('*')) if (e.shadowRoot) scan(e.shadowRoot);
+    };
+    scan(document);
+    return found;
   };
-  const targets = [...new Set(found.map(clickableOf))];
-  const target = targets.find(shown) || targets[0];
+  // What click text= clicks: the exact matches (else the partial ones), each as the element a user means by it
+  // (clickTarget), the first shown one of those (else the first); null when nothing matched. matches: how many
+  const textClickTarget = want => {
+    const { exact, partial } = textCandidates(want);
+    const targets = [...new Set((exact.length ? exact : partial).map(e => clickTarget(e, Infinity)))];
+    return { target: targets.find(clickShown) || targets[0] || null, matches: targets.length };
+  };
+  // end of shared helpers
+  const want = normText(text);
+  if (!want) return { error: 'text is empty' };
+  const { target, matches } = textClickTarget(want);
+  if (!target) return { error: `no element with text "${text}"` };
   target.setAttribute(mark, '');
-  return { selector: `[${mark}]`, matches: targets.length };
+  return { selector: `[${mark}]`, matches };
 }
 
 // Remove a text click's mark, wherever it sits (it can be inside a shadow root, where the click found it)
@@ -263,7 +392,9 @@ export function unmarkText(mark) {
   // The document and every open shadow root in it, breadth-first
   const shadowRoots = () => {
     const roots = [document];
-    for (let i = 0; i < roots.length; i++) for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+    for (let i = 0; i < roots.length; i++) {
+      for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+    }
     return roots;
   };
   // end of shared helpers
@@ -294,6 +425,22 @@ export function selectorCenter(sel) {
     };
     return all.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0][1];
   };
+  // The element at x,y, followed into open shadow roots
+  const deepPoint = (x, y) => {
+    let top = document.elementFromPoint(x, y);
+    while (top && top.shadowRoot) {
+      const inner = top.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === top) break;
+      top = inner;
+    }
+    return top;
+  };
+  // An element as selectorCenter names what covers its target: tag, data-testid and the start of its text
+  const topName = n => {
+    const tid = n.getAttribute('data-testid');
+    const text = (n.innerText || '').trim();
+    return n.tagName.toLowerCase() + (tid ? `[data-testid="${tid}"]` : '') + (text ? ` "${text.slice(0, 30)}"` : '');
+  };
   // end of shared helpers
   const e = pick(sel);
   if (!e) return null;
@@ -302,11 +449,8 @@ export function selectorCenter(sel) {
   const x = r.x + r.width / 2, y = r.y + r.height / 2;
   // What a real click at that point would hit (through open shadow roots): the caller refuses to click when it's
   // something else covering the target, or nothing because the target is off-screen
-  let top = document.elementFromPoint(x, y);
-  while (top && top.shadowRoot) { const inner = top.shadowRoot.elementFromPoint(x, y); if (!inner || inner === top) break; top = inner; }
-  const name = n => n.tagName.toLowerCase() + (n.getAttribute('data-testid') ? `[data-testid="${n.getAttribute('data-testid')}"]` : '')
-    + ((n.innerText || '').trim() ? ` "${n.innerText.trim().slice(0, 30)}"` : '');
-  return {x, y, onTop: !!top && (top === e || e.contains(top)), top: top ? name(top) : 'nothing (off-screen)'};
+  const top = deepPoint(x, y);
+  return {x, y, onTop: !!top && (top === e || e.contains(top)), top: top ? topName(top) : 'nothing (off-screen)'};
 }
 
 // What a real click at x,y will hit in this tab's own layout (the hidden-tab click's `hit`): tag, data-testid and
@@ -314,7 +458,8 @@ export function selectorCenter(sel) {
 export function describePoint(x, y) {
   const e = document.elementFromPoint(x, y);
   if (!e) return null;
-  const t = (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 40), tid = e.getAttribute('data-testid');
+  const t = (e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 40);
+  const tid = e.getAttribute('data-testid');
   return e.tagName.toLowerCase() + (tid ? '[data-testid="' + tid + '"]' : '') + (t ? ' "' + t + '"' : '');
 }
 
@@ -415,71 +560,100 @@ export function pageState(targetSel) {
   // The document and every open shadow root in it, breadth-first
   const shadowRoots = () => {
     const roots = [document];
-    for (let i = 0; i < roots.length; i++) for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+    for (let i = 0; i < roots.length; i++) {
+      for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+    }
     return roots;
   };
   // Whitespace runs collapsed to one space, trimmed
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  // Whether e is rendered (checkVisibility, where the browser has it): display, visibility and content-visibility
+  const isRendered = e => !e.checkVisibility || e.checkVisibility({ visibilityProperty: true });
+  // The text of the elements an attribute's id list names (aria-labelledby, aria-describedby), each looked up in e's own
+  // shadow root first, whitespace collapsed
+  const idsText = (e, attr) => {
+    const root = e.getRootNode();
+    const textOfId = id => {
+      const x = (root.getElementById && root.getElementById(id)) || document.getElementById(id);
+      return x ? x.textContent : '';
+    };
+    return clean((e.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map(textOfId).join(' '));
+  };
+  // The interactive elements the snapshot counts (shown ones)
+  const INTERACTIVE_SEL = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],'
+    + '[role=link],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=tab],[role=option],[role=checkbox],'
+    + '[role=radio],[role=switch],[role=textbox],[role=combobox],[contenteditable=""],[contenteditable=true]';
+  // The headings worth a notice (h1-h3)
+  const HEADING_SEL = 'h1,h2,h3,[role=heading][aria-level="1"],[role=heading][aria-level="2"],'
+    + '[role=heading][aria-level="3"]';
+  // An element's text, rendered where it can be, whitespace collapsed
+  const elText = e => clean(e.innerText || e.textContent);
+  // A dialog's name: its label, the text its aria-labelledby names, its heading, the start of its text, else its tag
+  const dialogName = e => {
+    const h = e.querySelector('h1,h2,h3,h4,h5,h6,[role=heading]');
+    return clean(e.getAttribute('aria-label')) || idsText(e, 'aria-labelledby') || (h ? elText(h) : '')
+      || elText(e).slice(0, 80) || e.tagName.toLowerCase();
+  };
+  // The open dialogs' names (all(q): every match in the document and its open shadow roots)
+  const openDialogs = all => all('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]')
+    .filter(isRendered).map(dialogName);
+  // An invalid field's name: its label, placeholder or name attribute, else its tag
+  const fieldName = e => clean(e.getAttribute('aria-label'))
+    || (e.labels && e.labels[0] ? clean(e.labels[0].textContent) : '')
+    || clean(e.getAttribute('placeholder')) || e.getAttribute('name') || e.tagName.toLowerCase();
+  // An invalid field's notice: its name and the message its aria-errormessage (or aria-describedby) names
+  const invalidNote = e => [fieldName(e), idsText(e, 'aria-errormessage') || idsText(e, 'aria-describedby')]
+    .filter(Boolean).join(': ');
+  // Notices most worth hearing first: alerts and status messages, invalid fields, then headings (capped: a feed
+  // can have hundreds of h3)
+  const pageNotes = all => {
+    const notes = [];
+    const add = (kind, t) => { t = clean(t); if (t && notes.length < 100) notes.push(`${kind} "${t.slice(0, 200)}"`); };
+    for (const e of all('[role=alert],[role=status],[aria-live]:not([aria-live=off])')) {
+      if (isRendered(e)) add(e.getAttribute('role') === 'alert' ? 'alert' : 'status', elText(e));
+    }
+    for (const e of all('[aria-invalid=true]')) if (isRendered(e)) add('invalid', invalidNote(e));
+    for (const e of all(HEADING_SEL)) if (isRendered(e)) add('heading', elText(e));
+    return notes;
+  };
+  // The first element matching sel in roots (null when none, or when sel is no valid selector)
+  const firstIn = (roots, sel) => {
+    let el = null;
+    try { for (const r of roots) if ((el = r.querySelector(sel))) break; } catch { el = null; }
+    return el;
+  };
+  // The target's state worth reporting: its aria states, checked for a checkbox/radio, else a field's value length
+  const targetState = el => {
+    const target = {};
+    for (const a of ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected']) {
+      if (el.hasAttribute(a)) target[a] = el.getAttribute(a);
+    }
+    if (/^(checkbox|radio)$/.test(el.type) && typeof el.checked === 'boolean') target.checked = el.checked;
+    else if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) target.value_length = String(el.value).length;
+    return target;
+  };
+  // The focused element as the report names it: tag, id and the start of its label, placeholder or text
+  const focusName = e => {
+    const n = clean(e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.innerText || '').slice(0, 40);
+    return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (n ? ` "${n}"` : '');
+  };
+  // The focused element worth reporting, by focusName: none when it is the target itself (the clicked button, the field
+  // typed into: no news), <body> or <html>
+  const focusNews = targetEl => {
+    const a = deepActive();
+    if (!a || a === targetEl || a === document.body || a === document.documentElement) return null;
+    return focusName(a);
+  };
   // end of shared helpers
   try {
     const roots = shadowRoots();
     const all = q => roots.flatMap(r => [...r.querySelectorAll(q)]);
-    const shown = e => !e.checkVisibility || e.checkVisibility({ visibilityProperty: true });
-    const textOf = e => clean(e.innerText || e.textContent);
-    const byIds = (e, attr) => clean((e.getAttribute(attr) || '').split(/\s+/).filter(Boolean)
-      .map(id => {
-        const root = e.getRootNode();
-        const x = (root.getElementById && root.getElementById(id)) || document.getElementById(id);
-        return x ? x.textContent : '';
-      }).join(' '));
-    const fieldName = e => clean(e.getAttribute('aria-label')) || (e.labels && e.labels[0] ? clean(e.labels[0].textContent) : '')
-      || clean(e.getAttribute('placeholder')) || e.getAttribute('name') || e.tagName.toLowerCase();
-    const describe = e => {
-      const n = clean(e.getAttribute('aria-label') || e.getAttribute('placeholder') || e.innerText || '').slice(0, 40);
-      return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (n ? ` "${n}"` : '');
-    };
-    const heading = e => e.querySelector('h1,h2,h3,h4,h5,h6,[role=heading]');
-    const dialogs = all('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]').filter(shown)
-      .map(e => clean(e.getAttribute('aria-label')) || byIds(e, 'aria-labelledby') || (heading(e) ? textOf(heading(e)) : '')
-        || textOf(e).slice(0, 80) || e.tagName.toLowerCase());
-    // Notices most worth hearing first: alerts and status messages, invalid fields, then headings (capped: a feed
-    // can have hundreds of h3)
-    const notes = [];
-    const add = (kind, t) => { t = clean(t); if (t && notes.length < 100) notes.push(`${kind} "${t.slice(0, 200)}"`); };
-    for (const e of all('[role=alert],[role=status],[aria-live]:not([aria-live=off])')) {
-      if (shown(e)) add(e.getAttribute('role') === 'alert' ? 'alert' : 'status', textOf(e));
-    }
-    for (const e of all('[aria-invalid=true]')) {
-      if (!shown(e)) continue;
-      const message = byIds(e, 'aria-errormessage') || byIds(e, 'aria-describedby');
-      add('invalid', [fieldName(e), message].filter(Boolean).join(': '));
-    }
-    for (const e of all('h1,h2,h3,[role=heading][aria-level="1"],[role=heading][aria-level="2"],[role=heading][aria-level="3"]')) {
-      if (shown(e)) add('heading', textOf(e));
-    }
-    let target = null, targetEl = null;
-    if (targetSel) {
-      try { for (const r of roots) if ((targetEl = r.querySelector(targetSel))) break; } catch { targetEl = null; }
-      const el = targetEl;
-      if (el) {
-        target = {};
-        for (const a of ['aria-expanded', 'aria-pressed', 'aria-checked', 'aria-selected']) {
-          if (el.hasAttribute(a)) target[a] = el.getAttribute(a);
-        }
-        if (/^(checkbox|radio)$/.test(el.type) && typeof el.checked === 'boolean') target.checked = el.checked;
-        else if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) target.value_length = String(el.value).length;
-      }
-    }
-    // Focus on the target itself (the clicked button, the field typed into) is no news
-    let a = deepActive();
-    if (a && a === targetEl) a = null;
-    const INTERACTIVE = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button],[role=link],[role=menuitem],'
-      + '[role=menuitemcheckbox],[role=menuitemradio],[role=tab],[role=option],[role=checkbox],[role=radio],[role=switch],[role=textbox],'
-      + '[role=combobox],[contenteditable=""],[contenteditable=true]';
+    const targetEl = targetSel ? firstIn(roots, targetSel) : null;
     return {
-      url: location.href, title: document.title, dialogs, notes, target,
-      focus: a && a !== document.body && a !== document.documentElement ? describe(a) : null,
-      elements: all(INTERACTIVE).filter(shown).length, text: document.body ? document.body.innerText.length : 0,
+      url: location.href, title: document.title, dialogs: openDialogs(all), notes: pageNotes(all),
+      target: targetEl ? targetState(targetEl) : null, focus: focusNews(targetEl),
+      elements: all(INTERACTIVE_SEL).filter(isRendered).length,
+      text: document.body ? document.body.innerText.length : 0,
     };
   } catch (e) {
     return { error: `page snapshot failed: ${e && e.message}` };
@@ -496,37 +670,64 @@ export function domSize() {
 export function snapshotPage(opts) {
   // shared helpers (generated from page-src/lib)
   // Elements that take a click: what markByText clicks, and what snapshotPage's find fallback lists
-  const CLICKABLE = 'a[href],button,summary,label,select,input[type=button],input[type=submit],input[type=reset],' +
-    'input[type=checkbox],input[type=radio],[role=button],[role=link],[role=menuitem],[role=menuitemcheckbox],' +
-    '[role=menuitemradio],[role=tab],[role=option],[role=checkbox],[role=radio],' +
-    '[role=switch],[role=treeitem],[onclick],[tabindex]:not([tabindex="-1"])';
+  const CLICKABLE = 'a[href],button,summary,label,select,input[type=button],input[type=submit],'
+    + 'input[type=reset],input[type=checkbox],input[type=radio],[role=button],[role=link],[role=menuitem],'
+    + '[role=menuitemcheckbox],[role=menuitemradio],[role=tab],[role=option],[role=checkbox],[role=radio],'
+    + '[role=switch],[role=treeitem],[onclick],[tabindex]:not([tabindex="-1"])';
   // The first match, open shadow roots included (depth-first), or null
   const deepQuery = (sel, root = document) => {
     const hit = root.querySelector(sel);
     if (hit) return hit;
-    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    for (const e of root.querySelectorAll('*')) {
+      if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    }
     return null;
   };
   // Whitespace runs collapsed to one space, trimmed
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  // The text of the elements an attribute's id list names (aria-labelledby, aria-describedby), each looked up in e's own
+  // shadow root first, whitespace collapsed
+  const idsText = (e, attr) => {
+    const root = e.getRootNode();
+    const textOfId = id => {
+      const x = (root.getElementById && root.getElementById(id)) || document.getElementById(id);
+      return x ? x.textContent : '';
+    };
+    return clean((e.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map(textOfId).join(' '));
+  };
+  // The outermost element from e up (e included, below <body>, at most maxUp of them) with a pointer cursor: the
+  // div/span "button" a handler sits on; null when none has one
+  const pointerAncestor = (e, maxUp) => {
+    let best = null;
+    for (let x = e, up = 0; x && x !== document.body && up < maxUp; x = x.parentElement, up++) {
+      if (getComputedStyle(x).cursor === 'pointer') best = x;
+    }
+    return best;
+  };
+  // What a click on e's text means: its nearest clickable ancestor (Angular/React put the handler on a div around a
+  // <p>), else the outermost pointer-cursor one within maxUp levels, else e itself
+  const clickTarget = (e, maxUp) => e.closest(CLICKABLE) || pointerAncestor(e, maxUp) || e;
   // The stable ref an element gets, and the next free ref number (on <html>, so refs stay unique across reads)
   const REF_ATTR = 'data-bm-ref';
   const REF_NEXT_ATTR = 'data-bm-ref-next';
-  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'META', 'LINK', 'HEAD', 'SLOT', 'BR', 'WBR']);
-  const INTERACTIVE_ROLES = new Set(['link', 'button', 'textbox', 'searchbox', 'checkbox', 'radio', 'combobox', 'listbox',
-    'option', 'slider', 'spinbutton', 'switch', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem', 'fileinput',
-    'clickable']);
-  const NAME_FROM_CONTENT = new Set(['link', 'button', 'heading', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option',
-    'treeitem', 'cell', 'columnheader', 'rowheader', 'clickable', 'switch', 'listitem', 'paragraph']);
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'META', 'LINK', 'HEAD', 'SLOT', 'BR',
+    'WBR']);
+  const INTERACTIVE_ROLES = new Set(['link', 'button', 'textbox', 'searchbox', 'checkbox', 'radio', 'combobox',
+    'listbox', 'option', 'slider', 'spinbutton', 'switch', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio',
+    'treeitem', 'fileinput', 'clickable']);
+  const NAME_FROM_CONTENT = new Set(['link', 'button', 'heading', 'tab', 'menuitem', 'menuitemcheckbox',
+    'menuitemradio', 'option', 'treeitem', 'cell', 'columnheader', 'rowheader', 'clickable', 'switch', 'listitem',
+    'paragraph']);
   const INPUT_ROLES = {
     checkbox: 'checkbox', radio: 'radio', range: 'slider', button: 'button', submit: 'button', reset: 'button',
     image: 'button', file: 'fileinput', search: 'searchbox', number: 'spinbutton'
   };
   const TAG_ROLES = {
     BUTTON: 'button', TEXTAREA: 'textbox', OPTION: 'option', NAV: 'navigation', MAIN: 'main', HEADER: 'banner',
-    FOOTER: 'contentinfo', ASIDE: 'complementary', FORM: 'form', DIALOG: 'dialog', TABLE: 'table', TR: 'row', TH: 'columnheader',
-    TD: 'cell', UL: 'list', OL: 'list', LI: 'listitem', SUMMARY: 'button', DETAILS: 'group', IFRAME: 'iframe', VIDEO: 'video',
-    P: 'paragraph', H1: 'heading', H2: 'heading', H3: 'heading', H4: 'heading', H5: 'heading', H6: 'heading'
+    FOOTER: 'contentinfo', ASIDE: 'complementary', FORM: 'form', DIALOG: 'dialog', TABLE: 'table', TR: 'row',
+    TH: 'columnheader', TD: 'cell', UL: 'list', OL: 'list', LI: 'listitem', SUMMARY: 'button', DETAILS: 'group',
+    IFRAME: 'iframe', VIDEO: 'video', P: 'paragraph', H1: 'heading', H2: 'heading', H3: 'heading', H4: 'heading',
+    H5: 'heading', H6: 'heading'
   };
   const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
   const isHidden = el => {
@@ -535,64 +736,86 @@ export function snapshotPage(opts) {
     const cs = getComputedStyle(el);
     return cs.display === 'none' || cs.visibility === 'hidden';
   };
-  const roleOf = el => {
-    const explicit = el.getAttribute('role');
-    if (explicit) return explicit.split(/\s+/)[0];
-    const tag = el.tagName;
-    if (tag === 'A') return el.hasAttribute('href') ? 'link' : null;
-    if (tag === 'INPUT') return INPUT_ROLES[(el.type || '').toLowerCase()] || 'textbox';
-    if (tag === 'SELECT') return el.multiple || el.size > 1 ? 'listbox' : 'combobox';
-    if (tag === 'IMG') return el.getAttribute('alt') === '' ? null : 'img';
-    if (tag === 'svg' || tag === 'SVG') return el.getAttribute('aria-label') || el.querySelector('title') ? 'img' : null;
-    if (TAG_ROLES[tag]) return TAG_ROLES[tag];
+  // The role of an <a>, <input> or <select> (null: an <a> without href); undefined for any other tag
+  const formRole = el => {
+    if (el.tagName === 'A') return el.hasAttribute('href') ? 'link' : null;
+    if (el.tagName === 'INPUT') return INPUT_ROLES[(el.type || '').toLowerCase()] || 'textbox';
+    if (el.tagName === 'SELECT') return el.multiple || el.size > 1 ? 'listbox' : 'combobox';
+    return undefined;
+  };
+  // The role of an <img> or <svg> (null: a decorative <img alt=""> or an unnamed <svg>); undefined for any other tag
+  const imageRole = el => {
+    if (el.tagName === 'IMG') return el.getAttribute('alt') === '' ? null : 'img';
+    if (el.tagName !== 'svg' && el.tagName !== 'SVG') return undefined;
+    return el.getAttribute('aria-label') || el.querySelector('title') ? 'img' : null;
+  };
+  // The role an element's behaviour gives it when its tag gives none: an editable region, or something clickable
+  const behaviourRole = el => {
     if (el.isContentEditable && el.hasAttribute('contenteditable')) return 'textbox';
     // div/span "buttons" in app UIs (Grafana, GCP): pointer cursor not inherited from a pointer parent
     if (el.hasAttribute('onclick') || (el.hasAttribute('tabindex') && el.tabIndex >= 0)) return 'clickable';
     const parent = el.parentElement;
-    if (getComputedStyle(el).cursor === 'pointer' && (!parent || getComputedStyle(parent).cursor !== 'pointer')) return 'clickable';
+    if (getComputedStyle(el).cursor === 'pointer' && (!parent || getComputedStyle(parent).cursor !== 'pointer')) {
+      return 'clickable';
+    }
     return null;
   };
-  const nameOf = (el, role) => {
-    const al = el.getAttribute('aria-label');
-    if (al && clean(al)) return clean(al);
-    const lb = el.getAttribute('aria-labelledby');
-    if (lb) {
-      const root = el.getRootNode();
-      const t = lb.split(/\s+/).map(id => (root.getElementById ? root.getElementById(id) : null) || document.getElementById(id))
-        .filter(Boolean).map(e => e.textContent).join(' ');
-      if (clean(t)) return clean(t);
-    }
-    if (el.labels && el.labels.length) {
-      const t = clean([...el.labels].map(l => l.innerText || l.textContent).join(' '));
-      if (t) return t;
-    }
-    if (el.tagName === 'IMG' && el.alt) return clean(el.alt);
-    if (role === 'img' && el.querySelector && el.querySelector('title')) return clean(el.querySelector('title').textContent);
-    if (role === 'button' && el.tagName === 'INPUT' && el.value) return clean(el.value);
-    if (NAME_FROM_CONTENT.has(role)) {
-      const t = clean(el.innerText || el.textContent);
-      if (t) return t;
-    }
-    return clean(el.getAttribute('title') || '');
+  const roleOf = el => {
+    const explicit = el.getAttribute('role');
+    if (explicit) return explicit.split(/\s+/)[0];
+    const form = formRole(el);
+    if (form !== undefined) return form;
+    const image = imageRole(el);
+    if (image !== undefined) return image;
+    return TAG_ROLES[el.tagName] || behaviourRole(el);
   };
-  const directText = el => clean([...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' '));
+  // The name aria-label, aria-labelledby or the element's <label>s give it ('' when none does)
+  const labelName = el => {
+    const label = clean(el.getAttribute('aria-label')) || idsText(el, 'aria-labelledby');
+    if (label) return label;
+    return el.labels && el.labels.length ? clean([...el.labels].map(l => l.innerText || l.textContent).join(' ')) : '';
+  };
+  // An image's name: an <img>'s alt, or the <title> of an img role ('' when that is empty); null when neither applies
+  const mediaName = (el, role) => {
+    if (el.tagName === 'IMG' && el.alt) return clean(el.alt);
+    const title = role === 'img' && el.querySelector ? el.querySelector('title') : null;
+    return title ? clean(title.textContent) : null;
+  };
+  const nameOf = (el, role) => {
+    const label = labelName(el);
+    if (label) return label;
+    const media = mediaName(el, role);
+    if (media !== null) return media;
+    if (role === 'button' && el.tagName === 'INPUT' && el.value) return clean(el.value);
+    const content = NAME_FROM_CONTENT.has(role) ? clean(el.innerText || el.textContent) : '';
+    return content || clean(el.getAttribute('title') || '');
+  };
+  const directText = el => clean([...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent)
+    .join(' '));
   const childrenOf = el => [...(el.shadowRoot ? el.shadowRoot.children : []), ...el.children];
+  // Elements the walk skips with everything under them
+  const walkSkips = el => !el || SKIP_TAGS.has(el.tagName) || isHidden(el);
+  // Whether the walk lists el (of role): interactive ones always; with all (find, or filter 'all') a role outside a node
+  // named by its content, or the plain text right in an element: { include, text }
+  const walkListing = (el, role, all, named) => {
+    if (INTERACTIVE_ROLES.has(role)) return { include: true, text: '' };
+    if (!all) return { include: false, text: '' };
+    if (role && !['list', 'row', 'group'].includes(role)) return { include: !named, text: '' };
+    if (named) return { include: false, text: '' };
+    const text = directText(el);
+    return { include: text.length > 0, text };
+  };
   // The candidate nodes under start in document order: {el, depth, role, interactive, text}; mode and filter as
   // snapshotPage's options
   const collectNodes = (start, mode, filter) => {
     const nodes = [];
+    const all = mode === 'find' || filter === 'all';
     // named: inside a node whose name comes from its content, so plain text below it is already shown
     const walk = (el, depth, named) => {
-      if (!el || SKIP_TAGS.has(el.tagName) || isHidden(el)) return;
+      if (walkSkips(el)) return;
       const role = roleOf(el);
-      const interactive = INTERACTIVE_ROLES.has(role);
-      let include = false, text = '';
-      if (interactive) include = true;
-      else if (mode === 'find' || filter === 'all') {
-        if (role && !['list', 'row', 'group'].includes(role)) include = !named;
-        else if (!named) { text = directText(el); include = text.length > 0; }
-      }
-      if (include) nodes.push({ el, depth, role, interactive, text });
+      const { include, text } = walkListing(el, role, all, named);
+      if (include) nodes.push({ el, depth, role, interactive: INTERACTIVE_ROLES.has(role), text });
       if (role === 'iframe' || role === 'img') return;
       const nowNamed = named || (include && NAME_FROM_CONTENT.has(role));
       for (const c of childrenOf(el)) walk(c, include ? depth + 1 : depth, nowNamed);
@@ -614,70 +837,82 @@ export function snapshotPage(opts) {
       save() { root.setAttribute(REF_NEXT_ATTR, String(next)); },
     };
   };
-  // One node's line: role, name, ref (from refOf) and the states worth knowing, after indent
-  const snapshotLine = (n, indent, refOf) => {
-    const el = n.el;
-    if (!n.role) return `${indent}text "${cut(n.text, 120)}"`;
-    const name = cut(n.name || nameOf(el, n.role), 100);
-    const bits = [`${indent}${n.role}${name ? ` "${name.replace(/"/g, "'")}"` : ''} [ref=${refOf(el)}]`];
+  // A line's field bits: a heading's level, a field's value and placeholder (shorter beside a name)
+  const fieldBits = (n, name) => {
+    const el = n.el, bits = [];
     if (n.role === 'heading') bits.push(`level=${el.getAttribute('aria-level') || el.tagName.slice(1)}`);
     const valued = ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'listbox'].includes(n.role);
     if ('value' in el && valued && el.value) bits.push(`value="${cut(String(el.value), 60)}"`);
     if (el.placeholder) bits.push(`placeholder="${cut(el.placeholder, name ? 40 : 60)}"`);
-    if (el.checked || el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true') bits.push('checked');
-    if (el.disabled || el.getAttribute('aria-disabled') === 'true') bits.push('disabled');
+    return bits;
+  };
+  // A line's state bits: checked (or selected), disabled, expanded
+  const stateBits = el => {
+    const bits = [];
+    const on = a => el.getAttribute(a) === 'true';
+    if (el.checked || on('aria-checked') || on('aria-selected')) bits.push('checked');
+    if (el.disabled || on('aria-disabled')) bits.push('disabled');
     if (el.getAttribute('aria-expanded')) bits.push(`expanded=${el.getAttribute('aria-expanded')}`);
-    if (n.role === 'link') {
-      const href = el.getAttribute('href') || '';
-      let h = href;
-      try { const u = new URL(href, location.href); h = u.origin === location.origin ? u.pathname + u.search : u.href; } catch {}
-      bits.push(`href="${cut(h, 80)}"`);
+    return bits;
+  };
+  // A link's href as a line shows it: path and query on this page's origin, else the whole URL
+  const shortHref = href => {
+    try {
+      const u = new URL(href, location.href);
+      return u.origin === location.origin ? u.pathname + u.search : u.href;
+    } catch {
+      return href;
     }
-    if (n.role === 'iframe' && el.src) bits.push(`src="${cut(el.src, 80)}"`);
-    return bits.join(' ');
+  };
+  // A line's target bits: a link's href, an iframe's src
+  const targetBits = n => {
+    if (n.role === 'link') return [`href="${cut(shortHref(n.el.getAttribute('href') || ''), 80)}"`];
+    return n.role === 'iframe' && n.el.src ? [`src="${cut(n.el.src, 80)}"`] : [];
+  };
+  // One node's line: role, name, ref (from refOf) and the states worth knowing, after indent
+  const snapshotLine = (n, indent, refOf) => {
+    if (!n.role) return `${indent}text "${cut(n.text, 120)}"`;
+    const name = cut(n.name || nameOf(n.el, n.role), 100);
+    const head = `${indent}${n.role}${name ? ` "${name.replace(/"/g, "'")}"` : ''} [ref=${refOf(n.el)}]`;
+    return [head, ...fieldBits(n, name), ...stateBits(n.el), ...targetBits(n)].join(' ');
+  };
+  // snapshotPage's options, defaults filled in
+  const snapshotOptions = opts => {
+    const { mode = 'tree', filter = 'interactive', maxChars = 30000, ref = null, query = '' } = opts || {};
+    return { mode, filter, maxChars, ref, query };
   };
   // find's query words (q: the cleaned, lower-cased query)
   const queryTokens = q => q.split(/[^\p{L}\p{N}]+/u).filter(t => t.length > 1);
-  // Nothing matched by role and name: plain text the walk skipped (inside a named node, or reported hidden in
-  // a tab that never painted), listed as its nearest clickable ancestor so the ref can be clicked
-  const textFallback = (q, tokens) => {
-    const found = [], seen = new Set();
-    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let t; (t = w.nextNode()) && found.length < 20;) {
-      const txt = clean(t.textContent), low = txt.toLowerCase();
-      const el = t.parentElement;
-      if (!el || SKIP_TAGS.has(el.tagName) || !(low.includes(q) || tokens.every(k => low.includes(k)))) continue;
-      let target = el.closest(CLICKABLE);
-      if (!target) {
-        for (let x = el, up = 0; x && x !== document.body && up < 6; x = x.parentElement, up++) {
-          if (getComputedStyle(x).cursor === 'pointer') target = x;
-        }
-      }
-      target ||= el;
-      if (seen.has(target)) continue;
-      seen.add(target);
-      found.push({ n: { el: target, role: roleOf(target) || 'text', name: txt, interactive: false }, score: 0, i: found.length });
-    }
-    return found;
+  // What find searches in a node: its role, name, placeholder, title, value and id, lower-cased
+  const findHay = n => {
+    const name = n.role ? nameOf(n.el, n.role) : n.text;
+    const attr = a => n.el.getAttribute && n.el.getAttribute(a);
+    const value = 'value' in n.el && typeof n.el.value === 'string' ? n.el.value : '';
+    const extra = [attr('placeholder'), attr('title'), value, n.el.id].filter(Boolean).join(' ');
+    return `${n.role || 'text'} ${name} ${extra}`.toLowerCase();
   };
-  // find: nodes scored by how many query words their role, name and attributes hold; the best 20, as lines (line(n, indent))
-  const findResult = (nodes, q, tokens, line) => {
+  // A node's find score: the share of query words it holds (spaces ignored too), +0.5 when it holds the whole query,
+  // +0.2 when interactive; 0 when it holds no query word
+  const findScore = (n, q, tokens) => {
+    const hay = findHay(n);
+    const squash = hay.replace(/\s+/g, '');
+    let hit = 0;
+    for (const t of tokens) if (hay.includes(t) || squash.includes(t)) hit++;
+    if (!hit) return 0;
+    let score = hit / tokens.length;
+    if (hay.includes(q) || squash.includes(q.replace(/\s+/g, ''))) score += 0.5;
+    if (n.interactive) score += 0.2;
+    return score;
+  };
+  // find: nodes scored by how many query words their role, name and attributes hold; the best 20, as lines
+  // (line(n, indent)). Nothing scored: fallback()'s entries (textFallback, the page's plain text)
+  const findResult = (nodes, q, tokens, line, fallback) => {
     const scored = [];
     nodes.forEach((n, i) => {
-      const name = n.role ? nameOf(n.el, n.role) : n.text;
-      const extra = [n.el.getAttribute && n.el.getAttribute('placeholder'), n.el.getAttribute && n.el.getAttribute('title'),
-        'value' in n.el && typeof n.el.value === 'string' ? n.el.value : '', n.el.id].filter(Boolean).join(' ');
-      const hay = `${n.role || 'text'} ${name} ${extra}`.toLowerCase();
-      const squash = hay.replace(/\s+/g, '');
-      let hit = 0;
-      for (const t of tokens) if (hay.includes(t) || squash.includes(t)) hit++;
-      if (!hit) return;
-      let score = hit / tokens.length;
-      if (hay.includes(q) || squash.includes(q.replace(/\s+/g, ''))) score += 0.5;
-      if (n.interactive) score += 0.2;
-      scored.push({ n, score, i });
+      const score = findScore(n, q, tokens);
+      if (score) scored.push({ n, score, i });
     });
-    if (!scored.length) scored.push(...textFallback(q, tokens));
+    if (!scored.length) scored.push(...fallback());
     scored.sort((a, b) => b.score - a.score || a.i - b.i);
     return { matches: scored.length, lines: scored.slice(0, 20).map(s => line(s.n, '')) };
   };
@@ -696,27 +931,55 @@ export function snapshotPage(opts) {
   };
   // The page's url, title and scroll position, in every read_page/find answer
   const pageMeta = () => {
-    return {
-      url: location.href, title: document.title,
-      scroll: {
-        y: Math.round(scrollY), height: document.scrollingElement ? document.scrollingElement.scrollHeight : 0, viewport: innerHeight,
-      },
-    };
+    const height = document.scrollingElement ? document.scrollingElement.scrollHeight : 0;
+    const scroll = { y: Math.round(scrollY), height, viewport: innerHeight };
+    return { url: location.href, title: document.title, scroll };
+  };
+  // Text as click text= compares it: whitespace runs collapsed, case ignored (wait_for text and expect_text: waitProbe)
+  const normText = s => clean(s).toLowerCase();
+  // Whether hay holds needle, whitespace runs collapsed in both: 'exact' (hay is the needle), 'partial' (hay holds it) or
+  // null. Case is ignored, except in "smart case" (smartCase, and a capital in the needle): then case counts, so
+  // "Saved" isn't met by "Unsaved changes" and "Error" is gone from "0 errors found"
+  const textMatch = (hay, needle, smartCase = false) => {
+    const fold = smartCase && needle !== needle.toLowerCase() ? clean : normText;
+    const h = fold(hay), n = fold(needle);
+    if (h === n) return 'exact';
+    return h.includes(n) ? 'partial' : null;
+  };
+  // find's text test: the cleaned text holds the whole query (q), or every query word (tokens)
+  const textHit = (text, q, tokens) => !!textMatch(text, q) || tokens.every(k => textMatch(text, k));
+  // Nothing matched by role and name: plain text the walk skipped (inside a named node, or reported hidden in
+  // a tab that never painted), listed as its nearest clickable ancestor so the ref can be clicked
+  const textFallback = (q, tokens) => {
+    const found = [], seen = new Set();
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t; (t = w.nextNode()) && found.length < 20;) {
+      const txt = clean(t.textContent);
+      const el = t.parentElement;
+      if (!el || SKIP_TAGS.has(el.tagName) || !textHit(txt, q, tokens)) continue;
+      const target = clickTarget(el, 6);
+      if (seen.has(target)) continue;
+      seen.add(target);
+      const n = { el: target, role: roleOf(target) || 'text', name: txt, interactive: false };
+      found.push({ n, score: 0, i: found.length });
+    }
+    return found;
   };
   // end of shared helpers
   try {
-    const { mode = 'tree', filter = 'interactive', maxChars = 30000, ref = null, query = '' } = opts || {};
+    const o = snapshotOptions(opts);
     const meta = pageMeta();
     // find's query words, checked before the walk: an empty query would walk the whole page for nothing
-    const q = mode === 'find' ? clean(query).toLowerCase() : '';
+    const q = o.mode === 'find' ? normText(o.query) : '';
     const tokens = queryTokens(q);
-    if (mode === 'find' && !tokens.length) return { ...meta, error: 'query is empty' };
-    const start = ref != null ? deepQuery(`[${REF_ATTR}="${String(ref).replace(/\D/g, '')}"]`) : document.body;
-    if (ref != null && !start) return { error: `ref ${ref} not found (page changed? read the page again)` };
+    if (o.mode === 'find' && !tokens.length) return { ...meta, error: 'query is empty' };
+    const start = o.ref != null ? deepQuery(`[${REF_ATTR}="${String(o.ref).replace(/\D/g, '')}"]`) : document.body;
+    if (o.ref != null && !start) return { error: `ref ${o.ref} not found (page changed? read the page again)` };
     const refs = refCounter();
-    const nodes = collectNodes(start, mode, filter);
+    const nodes = collectNodes(start, o.mode, o.filter);
     const line = (n, indent) => snapshotLine(n, indent, refs.of);
-    const out = mode === 'find' ? findResult(nodes, q, tokens, line) : treeResult(nodes, maxChars, line);
+    const out = o.mode === 'find'
+      ? findResult(nodes, q, tokens, line, () => textFallback(q, tokens)) : treeResult(nodes, o.maxChars, line);
     refs.save();
     return { ...meta, ...out };
   } catch (e) {
@@ -732,7 +995,9 @@ export function pageText(opts) {
   const deepQuery = (sel, root = document) => {
     const hit = root.querySelector(sel);
     if (hit) return hit;
-    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    for (const e of root.querySelectorAll('*')) {
+      if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    }
     return null;
   };
   // An element's rendered text (innerText), or, when that is empty (a tab that never painted can report it so while its
@@ -745,58 +1010,61 @@ export function pageText(opts) {
     for (let n; (n = w.nextNode());) if (!n.parentElement.closest('script,style,noscript,template')) s += n.data + ' ';
     return [s, !!s.trim()];
   };
-  // end of shared helpers
-  const { selector = null, scope = ' (selector)', offset = 0, maxChars = 8000 } = opts || {};
   // Keeps line breaks (unlike the whitespace-collapsing `clean` of the other in-page functions)
-  const tidy = t => (t || '').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const tidy = t => (t || '').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n')
+    .trim();
   // [text, fromTextContent]: the rendered text, tidied (text nodes in a tab that never painted: renderedText)
-  const textOf = e => {
+  const tidyText = e => {
     const [raw, fromContent] = renderedText(e);
     return [tidy(fromContent ? raw.replace(/[ \t]+/g, ' ') : raw), fromContent];
   };
-  const main = () => {
+  // The main content, article/main when substantial, else body: [element, text, fromTextContent, '']
+  const mainText = () => {
     const body = document.body;
-    const [bt, bf] = textOf(body);
-    const candidates = [document.querySelector('article'), document.querySelector('main'), document.querySelector('[role=main]')];
+    const [bt, bf] = tidyText(body);
+    const candidates = ['article', 'main', '[role=main]'].map(q => document.querySelector(q));
     for (const c of candidates.filter(Boolean)) {
-      const [t, f] = textOf(c);
+      const [t, f] = tidyText(c);
       if (t.length > 200 || t.length > bt.length * 0.25) return [c, t, f, ''];
     }
     return [body, bt, bf, ''];
   };
-  let picked;
-  if (selector) {
-    let el;
-    try { el = deepQuery(selector); } catch (e) { return { error: `bad selector: ${e.message}` }; }
-    if (!el) return { notFound: true, pageChars: main()[1].length };
-    picked = [el, ...textOf(el), scope];
-  } else picked = main();
-  const [el, text, fromContent, how] = picked;
-  const name = el ? `<${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}>` : '<body>';
-  const part = text.slice(offset, offset + maxChars);
-  return {
-    url: location.href, title: document.title, source: name + how + (fromContent ? ' (textContent)' : ''), chars: text.length, offset,
-    returned: part.length, more: Math.max(0, text.length - offset - part.length), truncated: offset + part.length < text.length, text: part,
+  // pageText's answer for a picked [element, text, fromTextContent, scope label]: maxChars of the text from offset
+  const textPart = ([el, text, fromContent, how], offset, maxChars) => {
+    const name = el ? `<${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}>` : '<body>';
+    const part = text.slice(offset, offset + maxChars);
+    return {
+      url: location.href, title: document.title, source: name + how + (fromContent ? ' (textContent)' : ''),
+      chars: text.length, offset, returned: part.length, more: Math.max(0, text.length - offset - part.length),
+      truncated: offset + part.length < text.length, text: part,
+    };
   };
+  // end of shared helpers
+  const { selector = null, scope = ' (selector)', offset = 0, maxChars = 8000 } = opts || {};
+  if (!selector) return textPart(mainText(), offset, maxChars);
+  let el;
+  try { el = deepQuery(selector); } catch (e) { return { error: `bad selector: ${e.message}` }; }
+  if (!el) return { notFound: true, pageChars: mainText()[1].length };
+  return textPart([el, ...tidyText(el), scope], offset, maxChars);
 }
 
-// wait_for probe: is the selector present (open shadow roots included) / is the text on the page? Text is a substring of
-// the rendered text (or the text nodes of a tab that never painted), whitespace runs collapsed, in "smart case": with a
-// capital in it, case counts ("Saved" isn't met by "Unsaved changes", "Error" is gone from "0 errors found"); all lower
-// case, case is ignored as click text= ignores it (normText)
+// wait_for probe: is the selector present (open shadow roots included) / is the text on the page? Text is a substring
+// of the rendered text (or the text nodes of a tab that never painted), whitespace runs collapsed, in "smart case"
+// (textMatch): with a capital in it, case counts ("Saved" isn't met by "Unsaved changes", "Error" is gone from
+// "0 errors found"); all lower case, case is ignored as click text= ignores it
 export function waitProbe(p) {
   // shared helpers (generated from page-src/lib)
   // The first match, open shadow roots included (depth-first), or null
   const deepQuery = (sel, root = document) => {
     const hit = root.querySelector(sel);
     if (hit) return hit;
-    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    for (const e of root.querySelectorAll('*')) {
+      if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    }
     return null;
   };
   // Whitespace runs collapsed to one space, trimmed
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
-  // Text as click text= compares it: whitespace runs collapsed, case ignored (wait_for text and expect_text: waitProbe)
-  const normText = s => clean(s).toLowerCase();
   // An element's rendered text (innerText), or, when that is empty (a tab that never painted can report it so while its
   // text is there), its text nodes outside scripts and styles: [text, fromTextContent]
   const renderedText = e => {
@@ -806,6 +1074,17 @@ export function waitProbe(p) {
     const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode());) if (!n.parentElement.closest('script,style,noscript,template')) s += n.data + ' ';
     return [s, !!s.trim()];
+  };
+  // Text as click text= compares it: whitespace runs collapsed, case ignored (wait_for text and expect_text: waitProbe)
+  const normText = s => clean(s).toLowerCase();
+  // Whether hay holds needle, whitespace runs collapsed in both: 'exact' (hay is the needle), 'partial' (hay holds it) or
+  // null. Case is ignored, except in "smart case" (smartCase, and a capital in the needle): then case counts, so
+  // "Saved" isn't met by "Unsaved changes" and "Error" is gone from "0 errors found"
+  const textMatch = (hay, needle, smartCase = false) => {
+    const fold = smartCase && needle !== needle.toLowerCase() ? clean : normText;
+    const h = fold(hay), n = fold(needle);
+    if (h === n) return 'exact';
+    return h.includes(n) ? 'partial' : null;
   };
   // end of shared helpers
   const out = {};
@@ -814,10 +1093,7 @@ export function waitProbe(p) {
   } catch (e) {
     return { error: `bad selector: ${e.message}` };
   }
-  if (p.text) {
-    const fold = p.text === p.text.toLowerCase() ? normText : clean;
-    out.text = !!document.body && fold(renderedText(document.body)[0]).includes(fold(p.text));
-  }
+  if (p.text) out.text = !!document.body && !!textMatch(renderedText(document.body)[0], p.text, true);
   return out;
 }
 
@@ -829,7 +1105,9 @@ export function linkTarget(sel) {
   const deepQuery = (sel, root = document) => {
     const hit = root.querySelector(sel);
     if (hit) return hit;
-    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    for (const e of root.querySelectorAll('*')) {
+      if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    }
     return null;
   };
   // end of shared helpers
@@ -854,9 +1132,10 @@ export function linkTarget(sel) {
 // function body (there the value comes from `return`, since eval can't report a body's last expression).
 // Only a parse error moves on to the next form: eval throws it before any of the code runs, and a wrapper that parses
 // never throws (its errors reject the promise it returns). The value is awaited apart from that, so code that ran is
-// never run again, whatever it throws (JSON.parse's SyntaxError included). One contrived case still runs twice: code that
-// itself throws a SyntaxError with one of these messages while running (its own `eval("await 1")`) looks like a parse
-// error and runs again in the wrapper; telling them apart needs a parse that doesn't run the code, which eval has not
+// never run again, whatever it throws (JSON.parse's SyntaxError included). One contrived case still runs twice: code
+// that itself throws a SyntaxError with one of these messages while running (its own `eval("await 1")`) looks like a
+// parse error and runs again in the wrapper; telling them apart needs a parse that doesn't run the code, which eval
+// has not
 export async function pageEval(c) {
   const parse = src => { try { return { v: (0, eval)(src) }; } catch (err) { return { err }; } };
   let r = parse(c);
@@ -883,7 +1162,9 @@ export async function pageDownload(url, max) {
     const r = await fetch(url, { credentials: 'include' });
     const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
     const head = { status: r.status, mime, url: r.url || url, disposition: r.headers.get('content-disposition') };
-    if (r.status >= 400) return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? (await r.text()).slice(0, 300) : '' };
+    if (r.status >= 400) {
+      return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? (await r.text()).slice(0, 300) : '' };
+    }
     const len = Number(r.headers.get('content-length'));
     if (len > max) return { ...head, tooBig: len };
     const blob = await r.blob();
@@ -938,9 +1219,9 @@ export function describeUploadTarget(sel) {
   };
   // end of shared helpers
   const tid = this.getAttribute('data-testid');
+  const accept = this.accept ? `[accept="${this.accept.slice(0, 40)}"]` : '';
   return {
-    target: 'input' + (tid ? `[data-testid="${tid}"]` : '') + (this.accept ? `[accept="${this.accept.slice(0, 40)}"]` : '')
-      + (this.closest(DIALOG_SEL) ? ' (in dialog)' : ''),
+    target: 'input' + (tid ? `[data-testid="${tid}"]` : '') + accept + (this.closest(DIALOG_SEL) ? ' (in dialog)' : ''),
     matches: deepAll(sel).length,
   };
 }
@@ -952,7 +1233,9 @@ export function setInputFiles(sel, files) {
   const deepQuery = (sel, root = document) => {
     const hit = root.querySelector(sel);
     if (hit) return hit;
-    for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    for (const e of root.querySelectorAll('*')) {
+      if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+    }
     return null;
   };
   // end of shared helpers

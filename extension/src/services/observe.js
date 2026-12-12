@@ -10,7 +10,7 @@ import { currentUrl, isBrowserPage, targetUrl } from '../core/urls.js';
 import { getDialog, onDebuggerEvent } from '../platform/cdp.js';
 import { runInPage } from '../platform/scripting.js';
 import { getTab, onTabEvent, requireTab } from '../platform/tabs.js';
-import { pageState } from '../page.js';
+import { pageState } from '../gen/page.js';
 
 /** @typedef {import('../core/diff.js').Snapshot} Snapshot */
 /** @typedef {chrome.tabs.Tab} Tab */

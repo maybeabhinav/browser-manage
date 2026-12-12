@@ -5,10 +5,10 @@
 export const DIALOG_SEL = '[role=dialog],[aria-modal=true]';
 
 // Elements that take a click: what markByText clicks, and what snapshotPage's find fallback lists
-export const CLICKABLE = 'a[href],button,summary,label,select,input[type=button],input[type=submit],input[type=reset],' +
-  'input[type=checkbox],input[type=radio],[role=button],[role=link],[role=menuitem],[role=menuitemcheckbox],' +
-  '[role=menuitemradio],[role=tab],[role=option],[role=checkbox],[role=radio],' +
-  '[role=switch],[role=treeitem],[onclick],[tabindex]:not([tabindex="-1"])';
+export const CLICKABLE = 'a[href],button,summary,label,select,input[type=button],input[type=submit],'
+  + 'input[type=reset],input[type=checkbox],input[type=radio],[role=button],[role=link],[role=menuitem],'
+  + '[role=menuitemcheckbox],[role=menuitemradio],[role=tab],[role=option],[role=checkbox],[role=radio],'
+  + '[role=switch],[role=treeitem],[onclick],[tabindex]:not([tabindex="-1"])';
 
 // Every match (open shadow roots included)
 export const deepAll = (q, root = document, out = []) => {
@@ -35,7 +35,9 @@ export const pick = q => {
 export const deepQuery = (sel, root = document) => {
   const hit = root.querySelector(sel);
   if (hit) return hit;
-  for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+  for (const e of root.querySelectorAll('*')) {
+    if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
+  }
   return null;
 };
 
@@ -49,15 +51,42 @@ export const deepActive = () => {
 // The document and every open shadow root in it, breadth-first
 export const shadowRoots = () => {
   const roots = [document];
-  for (let i = 0; i < roots.length; i++) for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+  for (let i = 0; i < roots.length; i++) {
+    for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+  }
   return roots;
 };
 
 // Whitespace runs collapsed to one space, trimmed
 export const clean = s => (s || '').replace(/\s+/g, ' ').trim();
 
-// Text as click text= compares it: whitespace runs collapsed, case ignored (wait_for text and expect_text: waitProbe)
-export const normText = s => clean(s).toLowerCase();
+// Whether e is rendered (checkVisibility, where the browser has it): display, visibility and content-visibility
+export const isRendered = e => !e.checkVisibility || e.checkVisibility({ visibilityProperty: true });
+
+// The text of the elements an attribute's id list names (aria-labelledby, aria-describedby), each looked up in e's own
+// shadow root first, whitespace collapsed
+export const idsText = (e, attr) => {
+  const root = e.getRootNode();
+  const textOfId = id => {
+    const x = (root.getElementById && root.getElementById(id)) || document.getElementById(id);
+    return x ? x.textContent : '';
+  };
+  return clean((e.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map(textOfId).join(' '));
+};
+
+// The outermost element from e up (e included, below <body>, at most maxUp of them) with a pointer cursor: the
+// div/span "button" a handler sits on; null when none has one
+export const pointerAncestor = (e, maxUp) => {
+  let best = null;
+  for (let x = e, up = 0; x && x !== document.body && up < maxUp; x = x.parentElement, up++) {
+    if (getComputedStyle(x).cursor === 'pointer') best = x;
+  }
+  return best;
+};
+
+// What a click on e's text means: its nearest clickable ancestor (Angular/React put the handler on a div around a
+// <p>), else the outermost pointer-cursor one within maxUp levels, else e itself
+export const clickTarget = (e, maxUp) => e.closest(CLICKABLE) || pointerAncestor(e, maxUp) || e;
 
 // An element's rendered text (innerText), or, when that is empty (a tab that never painted can report it so while its
 // text is there), its text nodes outside scripts and styles: [text, fromTextContent]

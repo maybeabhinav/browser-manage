@@ -306,3 +306,86 @@ a corrupt value reaches `hostAllowed` and allows nothing (AL2); a missing one re
    `strict`, `allowJs`, `checkJs: false` with `// @ts-check` per file, `lib: ["ES2023", "DOM"]`, `types: ["chrome"]`,
    `moduleResolution: "bundler"`; with `--checkJs` tsc also checks every imported file, so the generated `gen/contract.js`
    (`deepFreeze`'s untyped parameter) and BASE's `page.js` would need `// @ts-nocheck` or types first.
+## 7. WS3: page-src, the page generator, the popup
+
+**page-src** (shared with BASE until the swap: `scripts/gen-page.mjs` still writes `extension/src/page.js` from it and
+ignores `page-src/server/`; the two outputs' bodies are byte-identical). Every page-src function now passes the §3.8
+gates (≤ 40 lines, complexity ≤ 10, 120 columns); BASE's long functions became lib helpers, one file per caller area:
+`lib/dom.js` (selectors, shadow-root walks, `clean`, `isRendered`, `idsText`, `clickTarget`), `lib/geometry.js`
+(cropBox), `lib/input.js` (domAction: `domTarget`, `domScroll`, `missedClick`, `domClick`, `domType`, `domKey`;
+selectorCenter's `deepPoint`/`topName`), `lib/pagetext.js` (pageText), `lib/snapshot.js` (read_page/find),
+`lib/state.js` (pageState), `lib/text.js` (the matcher). Entry names, arguments and answers are BASE's (the BASE
+Chrome suite `page.test.mjs` passes on them; goldens answer page functions by name).
+- Lib order matters (a helper may use only helpers of earlier files, by file name), so find's text fallback
+  (`textFallback`, which needs the matcher) lives in `lib/text.js`, and `findResult(nodes, q, tokens, line, fallback)`
+  takes it as a function (`snapshotPage` passes `() => textFallback(q, tokens)`).
+- **One matcher**: `textMatch(hay, needle, smartCase = false)` → `'exact' | 'partial' | null`, both sides through
+  `normText` (whitespace runs collapsed, case ignored). The third argument keeps BASE's split: `wait_for`/`expect_text`
+  (`waitProbe`) pass `true` (a capital in the needle makes case count: BASE's smart case), click `text=` and find's
+  fallback don't (case always ignored, as BASE). The spec writes `textMatch(hay, needle)`; the extra optional argument
+  is the only way to keep both BASE behaviours in one function.
+- PS1 click `text=`: `textClickTarget(want)` → exact matches over partial ones, then the first shown target (not inside
+  `[hidden]`/`aria-hidden`, `checkVisibility`) over hidden ones, as BASE. PS2 DOM `type` with `clear` selects first
+  (`domType`). PS3 `pageEval` unchanged (synchronous parse, never re-run after a rejection).
+
+**`scripts/gen/page.mjs`** (node:* only, deterministic; joins `scripts/gen/all` by existing). Same grammar and error
+texts as `gen-page.mjs`; `page-src/server/*.js` files are entries that import with `'../lib/<x>.js'`, and a function
+name must be unique across entries and server files. Exports: `ROOT`, `SRC_DIR`, `JS_OUT`
+(`extension/src/gen/page.js`), `PY_OUT` (`mcp-server/browser_manage/gen/page_fns.py`), `JS_HEADER` (3 lines, as BASE's),
+`PY_HEADER`, `HELPERS_BEGIN`, `HELPERS_END`, `parseFile(source, kind)`, `readSources(dir)` → `{ lib, entries, server }`,
+`build(sources)` → `{ js, py, functions, serverFunctions, copies, serverCopies }`, `generate(sources)` (page.js text,
+BASE's API), `generatePy(sources)`, `outputs(root)`, `main(args, root)`. CLI: no flag writes the stale outputs
+(`wrote <path> (<n> functions, <m> helper copies)`), `--check` exits 1 naming each stale one
+(`<path> is stale: run node scripts/gen/page.mjs`), a source error or bad usage exits 2.
+
+**`browser_manage/gen/page_fns.py`** (generated, Python 3.9-safe, stdlib, mypy --strict and ruff clean; `gen/__init__.py`
+is hand-written): `PageFnName` (Literal of the server functions), `SOURCES: dict[str, str]` (each function's source
+as `String(fn)` gives it, lib helpers copied in), `js_call(name, *args) -> str` = `(<source>)(<args>)`, each argument
+`json.dumps(a, separators=(",", ":"), allow_nan=False)` (ASCII-escaped), the form the extension's `pageCall` uses.
+runScript evaluates it as an expression (its value is the answer on both the CDP and the page-eval path). An
+argument holding a dict with a `"__proto__"` key (at any depth) raises `ValueError`: in a JS object literal that key
+sets the prototype instead of making a key (no server function takes an object today).
+Server functions (`page-src/server/sheets.js`, D7), BASE's snippets one for one: `sheetsFilterOn()` (the filter check),
+`sheetsNameBox()` (the name box value), `sheetsDialog(accept)` (DIALOG_JS, `accept` a bool), `sheetsPaste(value)`
+(PASTE_JS), `async sheetsReadCells(sheetId, gid, refs)` (the gviz read-back; `gid` null = none, URL built as BASE).
+WS5 calls e.g. `ask(ctx, "runScript", {"tabId": t, "code": js_call("sheetsDialog", accept)}, ...)`.
+
+**Popup** (`extension/popup/`, not wired until WS7's manifest swap; `preview.html/js` stay live): `popup.html` (BASE's
+markup, `main.js` as its module), `api.js` (the popup's only chrome.* use: `call(action, payload)` sends BASE's
+`{action, ...payload}` message and throws `ReplyError` (`.reply` = the whole failure reply) on a reply with `error`;
+`profileInfo()`, `trackingData()`, `allowlist()`, `updateAllowlist(fn)`, `activateTab(tabId, windowId)`,
+`faviconBase()`), `state.js` (`createState()` → the one state object; `findStale(tabs, tracking, now, hours)`,
+`computeDisposable(tabs, tracking, log, now)`, `findDuplicates`, `temperature`, `hogTabs`, `viewTabs`, `viewCounts`,
+`groupCount`, `setTracking`, `dropTabs`, `allowlistDomain`), `views.js` (`html` escaping tag, `SafeHtml`, `escapeHtml`,
+`hostOf`, `listMessage`, `loadingMessage`, `faviconSrc`, `tabRow`, `tabList`, `countLabel`, `allowlistRows`), `main.js`
+(DOM wiring; same texts, toasts and flows as BASE). BASE's popup.test assertions pass on it (run in a scratch copy).
+- It imports `src/core/classifier.js` and `src/core/allowlist.js` (WS1: `coldStart`, `centroid`, `distance`-based
+  `disposeProbability(features, closedC, keptC)`, `tabFeatures`, `hogReason`, `NEW_TAB_URLS`, `duplicateKey`,
+  `DISPOSE_THRESHOLD`, `SCRIPT_ALLOWLIST_DEFAULT`) and `src/gen/contract.js` (`RULES.staleHours`). Those core files are
+  WS1's: popup/ loads once WS1 is merged (nothing loads it before WS7).
+- PU2: favicons stay BASE's (r5) browser-cache `_favicon/?pageUrl=…` URLs, not `tab.favIconUrl` as the spec's PU2 text
+  says: a favIconUrl is fetched from the site with its cookies (§3.5), the `_favicon` page requests nothing.
+- PU4: the spec says both "imports only core/" and "`store.key('scriptAllowlist')`" (platform/, L1). The popup keeps to
+  core/: `api.updateAllowlist(fn)` is the one writer (a read-modify-write queue within the popup), with chrome.storage
+  directly, as BASE's popup. A stored allowlist that isn't a list reads as empty (what the worker's `hostAllowed`
+  enforces); BASE's popup threw on it.
+- Lint/type: the repo ESLint config has no block for `extension/popup/`, so the files declare their globals with
+  `/* global ... */` comments (WS6: add a block, drop them). popup/*.js carry `// @ts-check` and pass `tsc --strict`
+  (with a `declare const chrome: any` stub until `@types/chrome` is pinned). page-src is not `@ts-check`ed: typing its
+  DOM code needs casts on most lines (WS6 decides).
+
+**Open questions (WS3)**
+1. browser_sheets_write's tool goldens record BASE's `runScript` `code` strings; with D7 every sheets `code` becomes a
+   `js_call(...)` expression, so those `calls` differ by construction. WS5: an owner-approved `CHANGES.md` entry, or
+   a comparison that maps each BASE snippet to its function and arguments.
+2. Settled by the parity sweep: the DOM channel's `key` now parses chords as core/keys.js does (`lib/input.js`
+   `keyChord`: `Shift+Tab` is `key: "Tab"` with `shiftKey`), so `key` stays honoured on both channels with no
+   `domLimits` entry (§6.2 above). Synthetic events move no focus, as BASE's plain Tab on that channel didn't
+   (`CHANGES.md` row, owner sign-off pending).
+
+**For WS6 CHANGELOG** (the "Unreleased" section; text ready to paste):
+- With no debugger (another extension's frame refuses it, or the browser has none), `browser_action key` sends key
+  chords as the debugger path does: `Shift+Tab` reaches the page as Tab with Shift held (it was one odd key named
+  "Shift+Tab" with no modifier), `Control+a` as `a` with Ctrl, short names (`Esc`, `Return`) as the keys they name,
+  and an unmodified Enter still submits the form. As before on that path, the events are synthetic: Tab and Shift+Tab
+  move no focus.

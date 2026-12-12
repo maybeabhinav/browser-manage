@@ -1,5 +1,5 @@
 // In-page functions for screenshots (capture.js)
-import { deepQuery } from './lib/dom.js';
+import { clipBox, elementBox } from './lib/geometry.js';
 
 // Remember every non-zero scroll position, and put them back
 export function saveScroll() {
@@ -23,26 +23,8 @@ export function restoreScroll() {
 // into page coordinates. With scroll=true an element hidden by a scrolling ancestor (app-shell containers) is
 // scrolled into view first; window-level offscreen positions don't need it, captureBeyondViewport reaches them
 export function cropBox(sel, clip, scroll) {
-  let r;
-  if (sel) {
-    const e = deepQuery(sel);
-    if (!e) return { error: 'not found' };
-    const clipped = () => {
-      const b = e.getBoundingClientRect();
-      for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-        const cs = getComputedStyle(p);
-        if (!/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) continue;
-        const pb = p.getBoundingClientRect();
-        if (b.top < pb.top || b.bottom > pb.bottom || b.left < pb.left || b.right > pb.right) return true;
-      }
-      return false;
-    };
-    if (scroll && clipped()) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    const b = e.getBoundingClientRect();
-    r = { x: b.x, y: b.y, width: b.width, height: b.height };
-  } else {
-    r = { x: +clip.x || 0, y: +clip.y || 0, width: +clip.width, height: +clip.height };
-  }
+  const r = sel ? elementBox(sel, scroll) : clipBox(clip);
+  if (r.error) return r;
   if (!(r.width > 0 && r.height > 0)) return { error: 'empty box' };
   const inView = r.x >= 0 && r.y >= 0 && r.x + r.width <= innerWidth && r.y + r.height <= innerHeight;
   return { ...r, sx: scrollX, sy: scrollY, inView };

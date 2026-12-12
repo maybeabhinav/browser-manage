@@ -1,13 +1,15 @@
-// In-page functions run in the page's main world: run_script's fallback (script.js) and download's page fetch (download.js)
+// In-page functions run in the page's main world: run_script's fallback (script.js) and download's page fetch
+// (download.js)
 
 // runScript fallback body: indirect eval in the page's main world (subject to the page's own CSP).
 // Top-level await/return are SyntaxErrors for eval: retry as an awaited expression, then as an async
 // function body (there the value comes from `return`, since eval can't report a body's last expression).
 // Only a parse error moves on to the next form: eval throws it before any of the code runs, and a wrapper that parses
 // never throws (its errors reject the promise it returns). The value is awaited apart from that, so code that ran is
-// never run again, whatever it throws (JSON.parse's SyntaxError included). One contrived case still runs twice: code that
-// itself throws a SyntaxError with one of these messages while running (its own `eval("await 1")`) looks like a parse
-// error and runs again in the wrapper; telling them apart needs a parse that doesn't run the code, which eval has not
+// never run again, whatever it throws (JSON.parse's SyntaxError included). One contrived case still runs twice: code
+// that itself throws a SyntaxError with one of these messages while running (its own `eval("await 1")`) looks like a
+// parse error and runs again in the wrapper; telling them apart needs a parse that doesn't run the code, which eval
+// has not
 export async function pageEval(c) {
   const parse = src => { try { return { v: (0, eval)(src) }; } catch (err) { return { err }; } };
   let r = parse(c);
@@ -34,7 +36,9 @@ export async function pageDownload(url, max) {
     const r = await fetch(url, { credentials: 'include' });
     const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
     const head = { status: r.status, mime, url: r.url || url, disposition: r.headers.get('content-disposition') };
-    if (r.status >= 400) return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? (await r.text()).slice(0, 300) : '' };
+    if (r.status >= 400) {
+      return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? (await r.text()).slice(0, 300) : '' };
+    }
     const len = Number(r.headers.get('content-length'));
     if (len > max) return { ...head, tooBig: len };
     const blob = await r.blob();

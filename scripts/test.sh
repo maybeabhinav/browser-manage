@@ -54,7 +54,7 @@ scratch() {
   mkdir -p "$tmp_root/$1"
 }
 # COVERAGE=1 for node tests: each writes V8 coverage (child processes too), and c8 reports the extension's share.
-# page.js is left out: its functions run inside Chrome's tabs, where node can't see them (page.test covers them there)
+# page.js (and its generated twin src/gen/page.js) is left out: its functions run inside Chrome's tabs, where node can't see them (page.test covers them there)
 node_coverage() {
   [[ ${COVERAGE:-} == 1 ]] || return 0
   scratch "v8-$1"
@@ -66,7 +66,7 @@ node_coverage_report() {
   unset NODE_V8_COVERAGE
   local target=$1; shift
   check run npx --yes "c8@$C8_VERSION" report --temp-directory "$tmp_root/v8-$target" --include 'extension/src/**' --include extension/preview.js \
-    --exclude extension/src/page.js --reporter text "$@"
+    --exclude extension/src/page.js --exclude extension/src/gen/page.js --reporter text "$@"
 }
 
 skipped() { [[ " ${SKIP_TESTS:-} " == *" $(basename "$1") "* ]] && echo "== SKIP $1 (SKIP_TESTS)"; }

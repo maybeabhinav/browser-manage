@@ -10,7 +10,7 @@ import { isBrowserPage } from '../core/urls.js';
 import { HAS_DEBUGGER, SCREENCAST_TINY, ackFrame, onDebuggerEvent, withDebugger } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
 import { getTab, isPainting, requireTab, waitForComplete } from '../platform/tabs.js';
-import { domSize } from '../page.js';
+import { domSize } from '../gen/page.js';
 import { isVisibleMode, visibleFrames } from './visible.js';
 
 /** @typedef {import('../platform/cdp.js').Cmd} Cmd */

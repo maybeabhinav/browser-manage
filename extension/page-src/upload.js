@@ -19,9 +19,9 @@ export function uploadTarget(sel) {
 // included like the pick (this = the input)
 export function describeUploadTarget(sel) {
   const tid = this.getAttribute('data-testid');
+  const accept = this.accept ? `[accept="${this.accept.slice(0, 40)}"]` : '';
   return {
-    target: 'input' + (tid ? `[data-testid="${tid}"]` : '') + (this.accept ? `[accept="${this.accept.slice(0, 40)}"]` : '')
-      + (this.closest(DIALOG_SEL) ? ' (in dialog)' : ''),
+    target: 'input' + (tid ? `[data-testid="${tid}"]` : '') + accept + (this.closest(DIALOG_SEL) ? ' (in dialog)' : ''),
     matches: deepAll(sel).length,
   };
 }

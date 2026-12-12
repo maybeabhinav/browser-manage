@@ -8,7 +8,7 @@ import { fail, messageOf } from '../core/errors.js';
 import { clampTo } from '../core/numbers.js';
 import { runInPageMaybe } from '../platform/scripting.js';
 import { requireTab } from '../platform/tabs.js';
-import { waitProbe } from '../page.js';
+import { waitProbe } from '../gen/page.js';
 import { needsFrames, pumpOnce } from './paint.js';
 import { targetSelector } from './targets.js';
 
