@@ -1,8 +1,8 @@
 name: Release
 
-# On a pushed tag v<version>: the tag must be the manifest's version with a CHANGELOG.md section, every check runs on
-# the tagged commit, the extension zip (without its tests and page.js's sources) is unzipped and loaded in Chrome for
-# Testing with the real native host, and only then does the release go out: a draft gets the zip (notes from the
+# On a pushed tag v<version>: the tag must be the manifest's version with a CHANGELOG.md section, every check and every
+# curated mutant (D10) runs on the tagged commit, the extension zip (without its tests and the generators' sources) is
+# unzipped and loaded in Chrome for Testing with the real native host, and only then does the release go out: a draft gets the zip (notes from the
 # CHANGELOG.md section, or a draft written by hand before the tag push), the zip GitHub serves is compared with the
 # tested one, and the draft is published. Nothing is public before every check passed (docs/releasing.md).
 # Two jobs: `checks` runs every check and third-party tool (npm, uvx, Chrome for Testing) with a read-only token and
@@ -16,7 +16,7 @@ permissions: {}
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 120
     permissions:
       contents: read
     env:
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py
         with:
-          python-version: "3.13"   # host.py and the ipc.py client in the smoke test (ipc.py needs 3.10+)
+          python-version: "3.13"   # the host and the server's client in the smoke test (the client needs 3.10+)
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           python-version: "3.13"
@@ -54,10 +54,13 @@ jobs:
           SKIP_TESTS: capture.test.mjs
           CFT_CACHE: ${{ runner.temp }}/chrome-for-testing
         run: scripts/test.sh all
+      - name: "The mutation gate (D10; scripts/mutate.py): every curated mutant makes its named tests fail"
+        run: python3 scripts/mutate.py
       - name: Build the extension zip
         run: |
-          # Sources of generated files stay out, like the tests: page-src (page.js), contract.json (src/contract.js)
-          zip -r "$ZIP" extension -x 'extension/*.test.*' 'extension/*.smoke.mjs' \
+          # Sources of generated files stay out, like the tests: page-src (src/gen/page.js; BASE's src/page.js until the
+          # swap), contract.json (BASE's src/contract.js; the rewrite's contract/ is outside extension/)
+          zip -r "$ZIP" extension -x 'extension/*.test.*' 'extension/*.smoke.mjs' 'extension/test/*' \
             'extension/virtual-clock.mjs' 'extension/features.fixture.json' 'extension/page-src/*' 'extension/contract.json'
           unzip -l "$ZIP"
       - name: The unzipped release in Chrome for Testing, with the native host (what a user loads)

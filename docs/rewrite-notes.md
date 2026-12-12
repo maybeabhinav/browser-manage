@@ -660,3 +660,108 @@ description, schema, hidden flag and listed order equal BASE's registry except t
 `protocol` and `browser_list_profiles` leaves them out. PV1's allowlist needs `https://github.com/` (gh's PR URL in
 `analysis/prs.py`, as BASE) and `docs.google.com` (`tools/sheets.py`). The golden replay needs the sheets mapping
 above (or reads the CHANGES.md row). D11 is off in tests unless `ExtensionClient(server_version=...)` is built.
+
+## WS6: process and docs (`.github/**`, `scripts/{test.sh,lint/**,mutate.py,mutants.json,e2e/**,gen/docs.py}`, docs)
+
+BASE's suite, files and gates stay live beside the new ones until WS7 deletes them; everything below names what WS7
+drops then.
+
+**Layout and names (what the tests, WS7 and the merger use).**
+- `scripts/test.sh`: targets `lint|js|chrome|smoke|py|py39|all`, plus `list` (each test file with its target, nothing
+  run). One glob per layer (`JS_TESTS`, `CHROME_TESTS`, `SMOKE_TESTS`, `PY_TESTS`, `PY39_TESTS` in-process under 3.9,
+  `PY39_HOST_TESTS` with `BM_HOST_PYTHON`), and BASE's (`BASE_*`: the node tests split by `process.env.CHROME`).
+  `ONLY_TESTS` / `SKIP_TESTS` name files by basename or repo path. A js test's bound is 120 s (was 60). `COVERAGE=1 js`:
+  two c8 reports, the rewrite's `src/{core,platform,services,features}` + `registry/dispatch/worker.js` with the §4.6
+  floor (lines 85) and BASE's `src/*.js` + `preview.js` with BASE's floor (lines 90, branches 80, functions 88); both
+  leave the generated files out.
+- lint: ruff (`ruff.toml`) and mypy (`mypy.ini`, now also `scripts/`), `scripts/lint/py_numbers.py`, `node --check`,
+  ESLint (`scripts/lint/eslint.config.mjs`), `scripts/lint/tscheck.mjs` + `tsc -p scripts/lint/tsconfig.json`,
+  shellcheck (+ `scripts/gen/all`, `scripts/e2e/e2e.sh`), `scripts/gen/all --check` (CT1, CT5),
+  `scripts/lint/invariants.mjs` (CT6), `scripts/mutate.py --check`.
+- `scripts/gen/docs.py` (in `scripts/gen/all`, the server's locked env): `ROOT`, `README`, `MANIFEST`, `BLOCK_RE`,
+  `PROMISE_RE`, `cell(text)`, `tools_block(registry)`, `first_sentence`, `js_summary(source)`, `py_summary(source)`,
+  `test_listing(root)` (runs `scripts/test.sh list`), `tests_block(listing, root)`, `render(readme, blocks)` (KeyError
+  naming a block README lacks), `past_promises(texts, version)`, `main(argv, root)`. Exit 0 current/written, 1 stale
+  under `--check` or a promise not after the manifest's major.minor, 2 usage or missing markers. Blocks: `tools` and
+  `tests`, between `<!-- BEGIN GENERATED <name> … -->` and `<!-- END GENERATED <name> -->`.
+- `scripts/lint/invariants.mjs`: `ROOT`, `DOC`, `definedIds(doc)` (bold `**ID**`), `titledIds(source)` (`[ID]`s at the
+  start of a string literal, several in a row allowed), `testFiles(root)`, `untested(doc, sources)` → `{ids, missing}`.
+  Exit 1 naming the missing IDs, 2 when the doc defines none. `scripts/lint/tscheck.mjs`: `unchecked(config)`.
+  `scripts/lint/py_numbers.py`: `big`, `constant_lines`, `violations(path)`, `main(tools_dir)`.
+- `scripts/mutants.json`: `{about, mutants: [{id, row, file, find, replace, target, tests, more?: [{file, find,
+  replace}]}], removed: [{id, row, why}]}`. `scripts/mutate.py` (stdlib, 3.9+): `load`, `edits`, `problems`,
+  `copy_tree`, `snapshot`, `restore`, `run_env`, `run_tests`, `regenerate`, `apply`, `mutate`, `run_all`, `main`;
+  `--only ID…`, `--check`, `--keep`, `--dir`.
+- `scripts/e2e/e2e.sh` + `site/`: the live32 e2e, manual and merger-only.
+
+**Decisions (BASE kept unless said).**
+1. `scripts/gen/all --check` runs in the lint target, not in js and py as §1.3 says: lint is the one CI job with node
+   and uv. The generators' own tests (CT1: `contract.test.mjs`, `page_gen.test.mjs`, `test_gen_contract.py`) still check
+   in js and py; `contract.test.mjs` runs `gen/all --check` in a copy, which now runs `docs.py` through uv, so the
+   node-unit jobs got `setup-uv`.
+2. CT6's syntax: an invariant is defined where its ID is bold in docs/architecture.md (every ID of the spec's rows and
+   prose, 160); a test title is a string literal starting with `[ID]` (`check('[C3] …')`, `"""[H1] …"""`).
+3. D5: `checkJs` stays off and every file under tsconfig's `include` (`src/{core,platform,services,features}`,
+   `registry/dispatch/worker.js`, `popup/`) must start with `// @ts-check` (tscheck.mjs): the same as `--checkJs` over
+   exactly those files, without type-checking the generated `src/gen/*.js` they import. page-src is not type-checked
+   (WS3's question): its DOM code would need a cast on most lines; ESLint and the Chrome tests cover it.
+4. §3.8 gates apply to the rewrite's code (`GATED` in the ESLint config, ruff on everything but generated files,
+   tests and BASE's modules). `no-magic-numbers` only on `src/` (the spec's scope; popup/ and page-src/ not). Tests,
+   harnesses and generators are not measured (WS0's question about `createFakeChrome` and `renderPy`). Python's literal
+   check counts 1000/1024 too (the spec names no exception there; WS5 named them `MS_PER_S`, `KIB`).
+5. §3.1's `scripts/lint/catches.mjs` is not built: not in WS6's brief, and "returns a Failure" isn't decidable from
+   `.catch(handler)` text without types. Python has BLE001/S110 on (the existing `# noqa: BLE001` lines carry reasons).
+6. README's tool table carries each tool's whole description (the registry's text, exact; first sentences read badly:
+   wait_for's is "Use instead of sleep."); BASE's Backend column and Tabs/Page/Debugging sections are gone (not in the
+   registry). Hidden tools are a list, not table rows: BASE's `test_contract.py` refuses hidden names in `| \`browser_`
+   rows. The test table comes from `scripts/test.sh list` (one source for the layout) and each file's header.
+7. README, CLAUDE.md and CONTRIBUTING.md describe the post-swap tree; README's test table lists the tree as it is, so
+   it shows BASE's files until WS7 deletes them and regenerates.
+8. Mutants: a row with several mutations is several entries (`M3a`/`M3b`, `M8a`/`M8b`, …); a mutant needing two edits
+   uses `more` (M3a, M7). M3 on the new cdp.js: `M3a` drops the pin check in `release()` and in the idle timer (the
+   timer's check alone is equivalent: `acquire()` clears the timer and `release()` starts none while pinned; listed in
+   `removed`); `M3b` fires the timer 1 ms early (the `>`→`>=` of a timer-based detach). M26 is the server's
+   `n >= MAX_TILES` → `n > MAX_TILES` (one tile past the cap). Each entry names the cheapest test file the seeds saw kill
+   it. mutate.py unsets `ALLOW_SKIP_CHROME`, `SKIP_TESTS` and `COVERAGE` for its runs (a skipped suite would read as a
+   survivor) and sets `PYTHONDONTWRITEBYTECODE`.
+9. Moved `extension/contract.test.mjs` to `extension/test/unit/` (WS0 asked); dropped the popup's `/* global */`
+   comments now that the ESLint config has a popup block (WS3 asked); shortened `browser_manage/shared/__init__.py`'s
+   docstring to 120 columns and regenerated its host copy (WS0's file, the one E501 hit).
+10. e2e: conditions are commands checked by exit status instead of eval'd strings (shellcheck clean without a
+    directive); downloads go to `E2E_OUT` or a fresh temp dir (was live32/out); it exits 1 when a check failed.
+11. CI keeps every job name (the python matrix keeps its 3.15 entry); `mutants` runs on the weekly schedule and
+    `workflow_dispatch` only, so it is never a required check. release.yml: the checks job runs `scripts/mutate.py`
+    after `test.sh all` (timeout 25 → 120 min) and the zip leaves `extension/test/` out. docs/releasing.md (outside
+    WS6's row, but the process it documents changed) and the PR template say so.
+12. No version bump: CHANGELOG's Unreleased says the release is 4.0.0 (D1, the owner's decision).
+
+**Measured on this branch (rw4/ws6 on b282c63).** js: 61 files, 60 pass; `extension/test/unit/popup.test.mjs` [PV1]
+fails on `analysis/prs.py`'s `https://github.com/` (WS5's note: the PV1 allowlist needs it; WS3's test). c8: the
+rewrite's src/ 97.1% lines (floor 85), BASE's 96.25% (floor 90). py: 23 files pass; coverage 55% < 90 because WS5's
+`browser_manage/{tools,files,analysis,core,app,cli}` are measured with none of WS5's tests in the tree yet (BASE's code
+93.6%, WS4's 94%). py39: green. lint: red only on tsc (`extension/popup/api.js` 37, 46: `chrome.storage.local.get`
+values typed `{}` under the real `@types/chrome`; WS3 typed them against an `any` stub) and invariants (WS5's 18 IDs
+without tests yet, SE2 with no test anywhere, CT5/CT6 for WS6's test agent). chrome (5 files) and smoke (2) green.
+`nice -n 15 python3 scripts/mutate.py`, one run: 29 killed (M1–M18, M27, M28, each by a test titled with the row's
+invariant), 0 survived, 16 not run (M19–M26: their baselines are red because WS5's `tests/unit/test_{policy,store}.py`
+and `tests/component/test_{tools,tool_goldens}.py` aren't in the tree yet; the seeds' log has them killed in WS5's
+test worktree, M26 excepted: new here).
+
+**For WS7 (the swap).** Drop the `BASE_*` globs and the `BASE_SRC` c8 report in test.sh, BASE's per-file-ignores in
+ruff.toml, the ESLint blocks for `preview.js`, `extension/*.mjs`, `extension/*.test.js` and BASE's generated files,
+`extension/preview.js` from lint's `node --check`, and `extension/contract.json` plus the BASE-only patterns from
+release.yml's zip excludes; delete `scripts/compare-actions.mjs`, `scripts/gen-page.mjs`, `scripts/gen-contract.mjs`
+and docs/releasing.md's compare-actions bullet; then `scripts/gen/all` (README's test table) and bump the manifest to
+4.0.0 renaming "Unreleased". `SKIP_TESTS: capture.test.mjs` in ci.yml/release.yml matches by name, so it keeps working
+if capture.test moves to `extension/test/chrome/`. The merger runs `nice -n 15 python3 scripts/mutate.py` once WS5's
+tests are in (M19–M26 name them) and the live e2e from `scripts/e2e/`. Any merge that adds or renames a test file
+(WS5's tests, the CT5/CT6 tests) leaves README's test table stale until `scripts/gen/all` runs: lint says so.
+
+**WS6 cross-review fixes (coordinator).** release.yml's mutation-gate step name quoted (unquoted `: ` made the file
+invalid YAML, so a tag push ran nothing); lint now runs a pinned actionlint on the workflows. The ESLint `chrome.*`
+owner rule is one entry per file (ESLint keeps only the last config's options for a rule, so one config per namespace
+enforced only `storage`). invariants.mjs ignores block and whole-line comments (a commented-out test titled nothing),
+and both lint scripts compare real paths in their run-as-script guard (through macOS's `/var` symlink the checker ran
+nothing and exited 0). `SKIP_TESTS` excuses an empty target only when it had test files. mutate.py runs the generators
+once unmutated first (a generator failing for any reason counted as a kill). Not built, owner's call later: §3.1's
+`scripts/lint/catches.mjs` and type-checking `page-src/` (tsc covers `src/`, `popup/` and the tests' harness only).

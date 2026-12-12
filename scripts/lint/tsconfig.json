@@ -1,0 +1,29 @@
+{
+  // tsc --noEmit -p scripts/lint/tsconfig.json (scripts/test.sh lint): JSDoc types in the extension's new JS, strict
+  // (spec §3.8, D5). Only files that start with `// @ts-check` are checked (scripts/lint/tscheck.mjs fails a file under
+  // these paths without it), so the generated src/gen/*.js they import stay out, as every metric leaves them out.
+  // page-src is linted and run in Chrome tests, not type-checked: its DOM code would need a cast on most lines
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM"],
+    "types": ["chrome"],
+    "typeRoots": ["./node_modules/@types"],
+    "skipLibCheck": true
+  },
+  "include": [
+    "../../extension/src/core/**/*.js",
+    "../../extension/src/platform/**/*.js",
+    "../../extension/src/services/**/*.js",
+    "../../extension/src/features/**/*.js",
+    "../../extension/src/registry.js",
+    "../../extension/src/dispatch.js",
+    "../../extension/src/worker.js",
+    "../../extension/popup/*.js"
+  ]
+}

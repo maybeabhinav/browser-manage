@@ -122,7 +122,8 @@ async function write(area, names, held, items) {
 /**
  * A handle on several storage keys written together (in one storage write, in names' order).
  * @param {string[]} names
- * @param {{ area?: Area, fallback?: Record<string, unknown>, validate?: Record<string, Validate>, fresh?: boolean }} [opts]
+ * @param {{ area?: Area, fallback?: Record<string, unknown>, validate?: Record<string, Validate>,
+ *   fresh?: boolean }} [opts]
  */
 export function keys(names, { area = 'local', fallback = {}, validate = {}, fresh = false } = {}) {
   watchChanges();

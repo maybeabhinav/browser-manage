@@ -1,4 +1,4 @@
-// Run: node extension/contract.test.mjs
+// Run: node extension/test/unit/contract.test.mjs
 // The contract (docs/architecture.md §1.2–1.3, §3.2, §4.3): contract/*.json is the one place the facts both sides use live;
 // scripts/gen/contract.mjs writes extension/src/gen/contract.js, mcp-server/browser_manage/shared/contract.py and its copy in
 // native-host/bm_shared/ from it, and refuses a contract that breaks a timeout or size inequality (BU1–BU5) or misses a
@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const GEN_CONTRACT = 'scripts/gen/contract.mjs';
 const GEN_ALL = 'scripts/gen/all';
 const JS_OUT = 'extension/src/gen/contract.js';

@@ -1,7 +1,29 @@
 target-version = "py310"
+# docs/architecture.md §3.8: 120 columns (tool descriptions wrap by implicit string concatenation)
+line-length = 120
 
 [lint]
-# Small, high-signal set. No "I": isort would reorder server.py's tool imports, which set the tool listing order
-select = ["E", "F", "W", "B"]
-# E501: tool descriptions are long one-line strings; E731: lambda helpers in the test scripts
-ignore = ["E501", "E731"]
+# Small, high-signal set, plus §3.8's size gates (C901 complexity, PLR0913 arguments, PLR0915 statements) and §3.1's
+# catch rule (BLE001 no blind `except Exception`, S110 no silent `except: pass`). No "I": isort would reorder
+# tools/catalog.py's imports, which set the tool listing order
+select = ["E", "F", "W", "B", "C90", "PLR0913", "PLR0915", "BLE001", "S110"]
+# E731: lambda helpers in the test scripts
+ignore = ["E731"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-args = 6
+
+[lint.per-file-ignores]
+# Generated (scripts/gen/*): checked by `scripts/gen/all --check`, measured by nothing (§1.3); bm_shared/ is copies
+"mcp-server/browser_manage/shared/contract.py" = ["E501", "C901", "PLR0913", "PLR0915"]
+"mcp-server/browser_manage/gen/page_fns.py" = ["E501", "C901", "PLR0913", "PLR0915"]
+"native-host/bm_shared/*" = ["E501", "C901", "PLR0913", "PLR0915"]
+# Tests and test harnesses are not measured by the size gates
+"mcp-server/tests/**" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]
+# BASE's modules (3.5.0's layout) keep its rule set until the swap deletes them
+"mcp-server/{server,ipc,analysis,bm}.py" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]
+"mcp-server/tools/**" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]
+"native-host/host.py" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]

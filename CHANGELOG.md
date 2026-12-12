@@ -4,6 +4,53 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (`tests/test_contract.py`
 checks the manifest's version has a section here, and the release workflow checks the tag matches the manifest).
 
+## Unreleased
+
+The full rewrite (docs/architecture.md): the extension, the MCP server and the native host rebuilt in layers around one
+contract (`contract/*.json`, generated into both sides). The tool contract is unchanged: every tool result and every
+extension answer recorded on 3.5.0 (661 tool goldens, 499 extension goldens) replays identically, except the changes
+below. Released as 4.0.0; the removals 3.x promised for v4.0 now say v5.0.
+
+- The `id` alias in tab rows and the hidden tools (all but `browser_record`) are now promised to go in v5.0, not v4.0
+  (the tool descriptions and README say so).
+- Naming the profile (`setProfileName`) is the popup's alone: from an agent the extension refuses it with
+  `setProfileName can only be called from the extension's popup: it is the user's call, not an agent's` (3.5.0 ran it).
+- With no debugger (another extension's frame refuses it, or the browser has none), `browser_action key` sends key
+  chords as the debugger path does: `Shift+Tab` reaches the page as Tab with Shift held (it was one odd key named
+  "Shift+Tab" with no modifier), `Control+a` as `a` with Ctrl, short names (`Esc`, `Return`) as the keys they name,
+  and an unmodified Enter still submits the form. As before on that path, the events are synthetic: Tab and Shift+Tab
+  move no focus.
+- An extension older or newer than the server: an `Unknown action` error ends with `; the extension runs <version>:
+  reload it (browser_reload_extension)`. The extension now tells the host its version and wire protocol, and the
+  registry entry records them (`ext_version`, `protocol`); `browser_list_profiles` shows entries as before.
+- `browser_run_script` re-checks the script allowlist right after waking a frozen tab too, so a tab that moved to a host
+  off the list while it woke is refused (`tab navigated to a non-allowlisted domain`), and an allowlist edit in the
+  popup applies to the next run at once (the allowlist is read fresh on every run).
+- Two `browser_tab` calls for one name at once no longer both open a tab: calls for a name run one at a time.
+- The native host exits 0 when the browser closes its stdout (3.5.0 exited 120, its exit flush failing again); a
+  message nested deeper than Python's recursion limit is logged and skipped (it killed 3.5.0's host), the frames
+  behind it still delivered, and a client request nested that deep gets `bad request: not JSON`. A registry entry
+  whose socket path the OS refuses (a NUL byte) is a `native host socket error`, not an exception.
+- After a timeout, the liveness ping can no longer be stretched by a reply trickling in, so the recovery stays within
+  its 45 s bound. A profile name with a non-ASCII letter is cleaned as the popup cleans it (the letter dropped).
+- A debugger attachment another extension holds is never adopted: "already attached" is taken as ours only when a
+  command goes through it (3.5.0 also adopted it when the probe timed out). `back`/`forward` without a debugger are
+  bounded by the 8 s command time (3.5.0 waited without a bound). A key name like `toString` is refused as unknown
+  (3.5.0 sent a broken key event).
+- `browser_open_tabs` with a group: an error while grouping is reported as the grouping's failure (the opened tabs
+  listed, `retryable: false`) instead of failing the whole call. The popup reads a corrupted script allowlist as
+  empty, as the worker enforces it (3.5.0's popup failed to open its list).
+- Error answers the extension never sends today are typed: a partial `getTabsWithMemory` failure behind
+  `browser_tab_report kind=memory` prints `error` first, and a non-string `error` there or in a `browser_download`
+  HTTP error shows as text.
+- A tab on a host named like an object key (`__proto__`) gets its own domain stats (it wrote onto every object's
+  prototype in 3.5.0); the tab event that wakes the worker now updates a named tab handle bound to that tab.
+- Process: every check of docs/architecture.md §3.8 fails CI (120 columns, functions of at most 40 lines, complexity
+  10, named numbers, `tsc --strict` over JSDoc types with pinned `typescript`/`@types/chrome`, `mypy --strict`);
+  README's tool and test tables are generated (`scripts/gen/docs.py`); every invariant in docs/architecture.md needs a
+  test titled with its ID; the curated mutants (`scripts/mutants.json`) must all die, weekly in CI and before a release
+  is published; the live e2e lives in `scripts/e2e/`.
+
 ## 3.5.0 (2026-12-12)
 
 - After the Mac slept, a profile whose host is still running is no longer reported as gone ("Active: []") until

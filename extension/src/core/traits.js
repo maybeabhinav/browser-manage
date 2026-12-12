@@ -19,7 +19,9 @@ export const isTabLevel = subAction =>
  * @param {Record<string, unknown>} payload
  */
 export function inPageCall(action, payload) {
-  if (!Object.hasOwn(ACTIONS, action) || typeof payload?.tabId !== 'number') return false;
+  // The trait first: an action that never works in a page reads no tabId it doesn't declare (CT4)
+  if (!Object.hasOwn(ACTIONS, action) || ACTIONS[action].inPage === false) return false;
+  if (typeof payload?.tabId !== 'number') return false;
   return inPageWhen(ACTIONS[action].inPage, payload);
 }
 

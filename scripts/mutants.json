@@ -1,0 +1,521 @@
+{
+ "about": "Curated mutants (docs/architecture.md §4.7, D10): each breaks one pinned behaviour; scripts/mutate.py applies it in a throwaway copy and runs scripts/test.sh <target> with ONLY_TESTS=<tests>, which must fail. `more`: further edits of the same mutant. `removed`: mutants dropped as equivalent, with the reason.",
+ "mutants": [
+  {
+   "id": "M1",
+   "row": "allowlist '.'+d -> d",
+   "file": "extension/src/core/allowlist.js",
+   "find": "host.endsWith('.' + d)",
+   "replace": "host.endsWith(d)",
+   "target": "js",
+   "tests": [
+    "extension/test/unit/core-allowlist.test.mjs"
+   ]
+  },
+  {
+   "id": "M2",
+   "row": "allowlist: a non-list allows",
+   "file": "extension/src/core/allowlist.js",
+   "find": "  if (!Array.isArray(list)) return false;\n",
+   "replace": "  if (!Array.isArray(list)) return true;\n",
+   "target": "js",
+   "tests": [
+    "extension/test/unit/core-allowlist.test.mjs"
+   ]
+  },
+  {
+   "id": "M3a",
+   "row": "cdp idle timer ignores pins",
+   "file": "extension/src/platform/cdp.js",
+   "find": "  if (s.refs || s.pinners.size) return;\n",
+   "replace": "  if (s.refs) return;\n",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ],
+   "more": [
+    {
+     "file": "extension/src/platform/cdp.js",
+     "find": "if (!s.refs && !s.pinners.size) detachNow(s); }, IDLE_DETACH_MS);",
+     "replace": "if (!s.refs) detachNow(s); }, IDLE_DETACH_MS);"
+    }
+   ]
+  },
+  {
+   "id": "M3b",
+   "row": "cdp idle detach comparison > -> >= (fires 1 ms before IDLE_DETACH_MS)",
+   "file": "extension/src/platform/cdp.js",
+   "find": "detachNow(s); }, IDLE_DETACH_MS);",
+   "replace": "detachNow(s); }, IDLE_DETACH_MS - 1);",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M4",
+   "row": "cdp detach keeps the dialog",
+   "file": "extension/src/platform/cdp.js",
+   "find": "  dialogs.delete(s.tabId);\n  if (s.attached) {",
+   "replace": "  if (s.attached) {",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M5",
+   "row": "cdp adopts 'already attached' without the probe",
+   "file": "extension/src/platform/cdp.js",
+   "find": "  const probe = withTimeout(d.sendCommand({ tabId }, 'Page.getNavigationHistory'), CDP_MS, 'debugger attach check');\n  if (!(await probe.then(() => true, () => false))) throw e;\n",
+   "replace": "  void d;\n",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M6",
+   "row": "dispatch skips the focus gate",
+   "file": "extension/src/dispatch.js",
+   "find": "?? focusRefusal(entry, payload, ctx);",
+   "replace": "?? null;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/dispatch-focus.test.mjs"
+   ]
+  },
+  {
+   "id": "M7",
+   "row": "dispatch loads for a predicate-false action",
+   "file": "extension/src/dispatch.js",
+   "find": "const loaded = await ensureLoadedFor(action, payload);",
+   "replace": "const loaded = typeof payload?.tabId === 'number' ? await ensureLoaded(payload.tabId) : null;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/dispatch.test.mjs"
+   ],
+   "more": [
+    {
+     "file": "extension/src/dispatch.js",
+     "find": "import { ensureLoadedFor } from",
+     "replace": "import { ensureLoaded, ensureLoadedFor } from"
+    }
+   ]
+  },
+  {
+   "id": "M8a",
+   "row": "text click: partial over exact",
+   "file": "extension/page-src/lib/text.js",
+   "find": "(exact.length ? exact : partial)",
+   "replace": "(partial.length ? partial : exact)",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "M8b",
+   "row": "text click: visible-first dropped",
+   "file": "extension/page-src/lib/text.js",
+   "find": "targets.find(clickShown) || targets[0] || null",
+   "replace": "targets[0] || null",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "M9",
+   "row": "DOM type ignores clear",
+   "file": "extension/page-src/lib/input.js",
+   "find": "  if (p.clear) {\n    if (el.isContentEditable)",
+   "replace": "  if (false) {\n    if (el.isContentEditable)",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "M10",
+   "row": "pageEval retries any SyntaxError",
+   "file": "extension/page-src/script.js",
+   "find": "if (r.err instanceof SyntaxError && /await is only valid|Illegal return/.test(r.err.message)) {",
+   "replace": "if (r.err instanceof SyntaxError) {",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "M11",
+   "row": "dialog-blocked before -> unknown",
+   "file": "extension/src/core/diff.js",
+   "find": "return (moved && doc(b.url) !== doc(a.url)) || !!b.dialogBlocked;",
+   "replace": "return (moved && doc(b.url) !== doc(a.url));",
+   "target": "js",
+   "tests": [
+    "extension/test/unit/core-diff.test.mjs"
+   ]
+  },
+  {
+   "id": "M12",
+   "row": "assemble key order swapped",
+   "file": "extension/src/services/report.js",
+   "find": "return { ok: true, ...actionHead(action, tabId, tab, url, rest.ready), ...rest, ...tail };",
+   "replace": "return { ok: true, ...rest, ...actionHead(action, tabId, tab, url, rest.ready), ...tail };",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-report.test.mjs"
+   ]
+  },
+  {
+   "id": "M13a",
+   "row": "handle default match keeps the trailing /",
+   "file": "extension/src/features/handles.js",
+   "find": "return (u.host + u.pathname).replace(/\\/$/, '') || null;",
+   "replace": "return (u.host + u.pathname) || null;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-handles.test.mjs"
+   ]
+  },
+  {
+   "id": "M13b",
+   "row": "handle repoint drops a covering custom match",
+   "file": "extension/src/features/handles.js",
+   "find": "return !(custom && globMatcher(h.match)(p.url));",
+   "replace": "return true;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-handles.test.mjs"
+   ]
+  },
+  {
+   "id": "M14a",
+   "row": "debug one-shot stop ends a newer capture",
+   "file": "extension/src/features/debug.js",
+   "find": "(captures.get(tabId) === mine ? end(tabId).then(() => false) : true)",
+   "replace": "(end(tabId).then(() => false))",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-debug.test.mjs"
+   ]
+  },
+  {
+   "id": "M14b",
+   "row": "debug clear keeps the console dropped count",
+   "file": "extension/src/features/debug.js",
+   "find": "    cap.console = [];\n    cap.dropped.console = 0;",
+   "replace": "    cap.console = [];",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-debug.test.mjs"
+   ]
+  },
+  {
+   "id": "M14c",
+   "row": "debug clear keeps the network dropped count",
+   "file": "extension/src/features/debug.js",
+   "find": "    cap.network.clear();\n    cap.dropped.network = 0;",
+   "replace": "    cap.network.clear();",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-debug.test.mjs"
+   ]
+  },
+  {
+   "id": "M15",
+   "row": "script: storage failure after the run -> error",
+   "file": "extension/src/services/evaluate.js",
+   "find": "}).catch(e => console.error('script log failed', messageOf(e)));",
+   "replace": "});",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-script.test.mjs"
+   ]
+  },
+  {
+   "id": "M16a",
+   "row": "transport resends an unsafe action",
+   "file": "mcp-server/browser_manage/transport/client.py",
+   "find": "if back and safe and wait <= RESEND_MAX_S",
+   "replace": "if back and wait <= RESEND_MAX_S",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M16b",
+   "row": "transport resends clear=true (readConsole's safeUnless)",
+   "file": "mcp-server/browser_manage/transport/client.py",
+   "find": "return not payload.get(rule[\"safeUnless\"])",
+   "replace": "return True",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M17a",
+   "row": "transport: transfer cap removed",
+   "file": "mcp-server/browser_manage/transport/sock.py",
+   "find": "end = min(max(end, clock.monotonic() + REPLY_IDLE_S), cap)",
+   "replace": "end = max(end, clock.monotonic() + REPLY_IDLE_S)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M17b",
+   "row": "transport: idle extension removed",
+   "file": "mcp-server/browser_manage/transport/sock.py",
+   "find": "end = min(max(end, clock.monotonic() + REPLY_IDLE_S), cap)",
+   "replace": "end = min(end, cap)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M18a",
+   "row": "host 1 MiB cap > -> >=",
+   "file": "native-host/bm_host/link.py",
+   "find": "if len(body) > self.limit_out:",
+   "replace": "if len(body) >= self.limit_out:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host.py"
+   ]
+  },
+  {
+   "id": "M18b",
+   "row": "host frame limit x4",
+   "file": "native-host/bm_host/link.py",
+   "find": "limit_in: int = MAX_FROM_EXTENSION_BYTES",
+   "replace": "limit_in: int = 4 * MAX_FROM_EXTENSION_BYTES",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host.py"
+   ]
+  },
+  {
+   "id": "M18c",
+   "row": "host registry drops another pid's entry",
+   "file": "native-host/bm_host/registry.py",
+   "find": "isinstance(entry, dict) and entry.get(\"pid\") == pid",
+   "replace": "isinstance(entry, dict)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host.py"
+   ]
+  },
+  {
+   "id": "M19a",
+   "row": "policy: hidden check",
+   "file": "mcp-server/browser_manage/files/policy.py",
+   "find": "        if any(part.startswith(\".\") for part in p.split(os.sep)):",
+   "replace": "        if False:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_policy.py"
+   ]
+  },
+  {
+   "id": "M19b",
+   "row": "policy: ~/Library casefold",
+   "file": "mcp-server/browser_manage/files/policy.py",
+   "find": "            if p.casefold() == d.casefold() or p.casefold().startswith(d.casefold() + os.sep):",
+   "replace": "            if p == d or p.startswith(d + os.sep):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_policy.py"
+   ]
+  },
+  {
+   "id": "M19c",
+   "row": "policy: inode walk",
+   "file": "mcp-server/browser_manage/files/policy.py",
+   "find": "    return _named_error(path, dirs) or _identity_error(path, dirs)",
+   "replace": "    return _named_error(path, dirs)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_policy.py"
+   ]
+  },
+  {
+   "id": "M19d",
+   "row": "policy: XDG_RUNTIME_DIR",
+   "file": "mcp-server/browser_manage/files/policy.py",
+   "find": "XDG_VARS = (\"XDG_CONFIG_HOME\", \"XDG_DATA_HOME\", \"XDG_STATE_HOME\", \"XDG_RUNTIME_DIR\")",
+   "replace": "XDG_VARS = (\"XDG_CONFIG_HOME\", \"XDG_DATA_HOME\", \"XDG_STATE_HOME\")",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_policy.py"
+   ]
+  },
+  {
+   "id": "M20a",
+   "row": "store: exec check on a new file",
+   "file": "mcp-server/browser_manage/files/store.py",
+   "find": "        if existed:\n            return \"it is executable\" if st.st_mode & EXEC_BITS else None",
+   "replace": "        if st.st_mode & EXEC_BITS:\n            return \"it is executable\"\n        if existed:\n            return None",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_store.py"
+   ]
+  },
+  {
+   "id": "M20b",
+   "row": "store: non-atomic overwrite",
+   "file": "mcp-server/browser_manage/files/store.py",
+   "find": "    if existed:\n        _replace(path, data, quarantine_at)",
+   "replace": "    if existed:\n        with open(path, \"wb\") as f:\n            f.write(data)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_store.py"
+   ]
+  },
+  {
+   "id": "M20c",
+   "row": "store: O_NOFOLLOW dropped",
+   "file": "mcp-server/browser_manage/files/store.py",
+   "find": "    flags = os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK",
+   "replace": "    flags = os.O_WRONLY | os.O_NONBLOCK",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_store.py"
+   ]
+  },
+  {
+   "id": "M21a",
+   "row": "sheets retries aborted cells",
+   "file": "mcp-server/browser_manage/tools/sheets.py",
+   "find": "FINAL_STOPS = {\"aborted\", \"dialog\"}",
+   "replace": "FINAL_STOPS = {\"dialog\"}",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M21b",
+   "row": "sheets: name box fullmatch -> match",
+   "file": "mcp-server/browser_manage/tools/sheets.py",
+   "find": "    if not CELL_RE.fullmatch(now):",
+   "replace": "    if not CELL_RE.match(now):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M21c",
+   "row": "sheets: cell refs fullmatch -> match",
+   "file": "mcp-server/browser_manage/tools/sheets.py",
+   "find": "not CELL_RE.fullmatch(str(k))",
+   "replace": "not CELL_RE.match(str(k))",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M22",
+   "row": "search_all_tabs drops a failed profile",
+   "file": "mcp-server/browser_manage/tools/profiles.py",
+   "find": "            errors[key] = text_of(tabs).removeprefix(\"Error: \")\n            continue",
+   "replace": "            continue",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M23",
+   "row": "open_tabs grouping failure retryable: true",
+   "file": "mcp-server/browser_manage/tools/tabs.py",
+   "find": "text(json.dumps({\"retryable\": False, \"opened_tab_ids\": tab_ids}))",
+   "replace": "text(json.dumps({\"retryable\": True, \"opened_tab_ids\": tab_ids}))",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M24a",
+   "row": "cleanup: grouped tabs not kept",
+   "file": "mcp-server/browser_manage/analysis/cleanup.py",
+   "find": "        if t.get('groupId', NO_GROUP) != NO_GROUP:\n            categories['grouped'].append(t)",
+   "replace": "        if False:\n            categories['grouped'].append(t)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M24b",
+   "row": "cleanup: /signing matched",
+   "file": "mcp-server/browser_manage/analysis/cleanup.py",
+   "find": "SIGNIN_URL_RE = re.compile(r'accounts\\.google\\.com|/(signin|oauth)(?![A-Za-z0-9])')",
+   "replace": "SIGNIN_URL_RE = re.compile(r'accounts\\.google\\.com|/(signin|oauth)')",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M25",
+   "row": "read_network out_path pre-check skipped",
+   "file": "mcp-server/browser_manage/tools/debug.py",
+   "find": "    if out_path and (err := ctx.files.out_path_error(out_path, overwrite)):\n        return fail(err)\n    # A body",
+   "replace": "    # A body",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M26",
+   "row": "tiles > -> >= at MAX_TILES (one tile past the cap)",
+   "file": "mcp-server/browser_manage/tools/shots.py",
+   "find": "    if n >= MAX_TILES:",
+   "replace": "    if n > MAX_TILES:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tool_goldens.py"
+   ]
+  },
+  {
+   "id": "M27",
+   "row": "budget omits the load wait for inPage",
+   "file": "mcp-server/browser_manage/transport/budget.py",
+   "find": "load = 0 if spec[\"inPage\"] is False else _seconds(\"LOAD_WAIT_S\")",
+   "replace": "load = 0",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_budget.py"
+   ]
+  },
+  {
+   "id": "M28",
+   "row": "keys: Control+A adds Shift",
+   "file": "extension/src/core/keys.js",
+   "find": "  if (chord && /^[A-Z]$/.test(named)) return named.toLowerCase();",
+   "replace": "  if (chord && /^[A-Z]$/.test(named)) return named;",
+   "target": "js",
+   "tests": [
+    "extension/test/unit/core-keys.test.mjs"
+   ]
+  }
+ ],
+ "removed": [
+  {
+   "id": "M3-timer-check",
+   "row": "cdp idle timer ignores pins (the timer's own check only)",
+   "why": "equivalent: acquire() clears the idle timer and release() starts none while pinned, so the timer's pin check alone can't be reached; M3a breaks both"
+  }
+ ]
+}

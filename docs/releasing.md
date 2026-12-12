@@ -11,8 +11,10 @@
 4. The Release workflow (`.github/workflows/release.yml`) runs on the tag push, in this order, and stops at the first
    failure. Its `checks` job has a read-only token and runs every check and third-party tool:
    - the tag is `v` + the manifest's version, and CHANGELOG.md has that version's section;
-   - `scripts/test.sh all` on the tagged commit (lint, browserless JS, headless Chrome, the smoke test, Python, host.py
+   - `scripts/test.sh all` on the tagged commit (lint, browserless JS, headless Chrome, the smoke test, Python, the host
      under Python 3.9), skipping `capture.test.mjs` (`SKIP_TESTS`: headless Chrome on Linux never paints a hidden tab; CI's macOS job runs it);
+   - the mutation gate (D10): `python3 scripts/mutate.py` applies every curated mutant of `scripts/mutants.json` in a
+     throwaway copy and fails the release if one survives (CI's `mutants` job runs the same weekly);
    - the extension zip is built, unzipped, and loaded into Chrome for Testing with the real native host
      (`EXT_DIR=<unzipped>/extension scripts/test.sh smoke`): the files a user installs, not the source tree;
    - the tested zip and the release notes (that version's CHANGELOG.md section) go to the run as an artifact.
@@ -39,7 +41,9 @@ The release workflow proves the tagged commit passes every check. What a reviewe
   (113 scenarios x 3 variants through actions.js on both trees, browserless, a few seconds) and its last lines, e.g.
   `unexpected differences: 0`. A difference you meant goes in the PR with why.
 - A live check in the owner's browser, when the change needs one: what was run (background tabs of the personal
-  profile only) and what came back.
+  profile only) and what came back. A release runs the live e2e once: serve `scripts/e2e/site` on 127.0.0.1
+  (`python3 -m http.server 8765 --bind 127.0.0.1 --directory scripts/e2e/site`), then `scripts/e2e/e2e.sh 8765`, and
+  again with `WITH_BACK=1`; its last line (`== N passed, 0 failed`) goes in the PR.
 - The cross-review's summary, as a PR comment, when an agent or person reviewed it.
 - A PR of several workstreams is rebase-merged so each commit stays on main (bisectable); one squash commit only for a
   single logical change.

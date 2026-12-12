@@ -2,7 +2,6 @@
 // The popup's renderers: pure functions from the state to HTML. Every value interpolated into a template goes through
 // the html tag, which escapes it unless it is HTML another html`` built (spec PU1): a hostile tab title, URL or group
 // name stays text.
-/* global URL */
 import { temperature, viewTabs } from './state.js';
 
 /**

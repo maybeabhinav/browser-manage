@@ -32,7 +32,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: scripts/lint/package-lock.json
-      - name: ruff + mypy (pinned in test.sh; ruff.toml, mypy.ini), node --check, eslint (scripts/lint), shellcheck
+      - name: ruff + mypy (pinned in test.sh; ruff.toml, mypy.ini), ESLint + tsc (scripts/lint), shellcheck, the style gates, generated files and README tables (gen/all --check), invariants (CT6), the mutants' texts
         run: scripts/test.sh lint
 
   node-unit:
@@ -43,7 +43,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Browserless tests (every extension/*.test.* that doesn't need Chrome), with a c8 coverage report and its floor (test.sh)
+      # The contract test runs scripts/gen/all --check, whose docs.py runs in the server's locked environment
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: mcp-server/uv.lock
+      - name: Browserless tests (extension/test/{unit,component}, and BASE's that don't need Chrome until the swap), with c8 coverage reports and their floors (test.sh)
         env:
           COVERAGE: "1"
         run: scripts/test.sh js
@@ -58,6 +63,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22.13"
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: mcp-server/uv.lock
       - name: Browserless tests on Node 22.13
         run: scripts/test.sh js
 
@@ -87,7 +96,7 @@ jobs:
 
   extension-smoke:
     # The real extension loaded into Chrome for Testing (manifest, module service worker, chrome.runtime messaging),
-    # then the real native host (host.py) and the server's ipc.py through it. test.sh downloads Chrome for Testing with
+    # then the real native host and the server's client through it. test.sh downloads Chrome for Testing with
     # @puppeteer/browsers (pinned there): the runners' branded Chrome ignores --load-extension
     strategy:
       fail-fast: false
@@ -106,7 +115,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py
         with:
-          python-version: "3.13"   # host.py and the ipc.py client (ipc.py needs 3.10+)
+          python-version: "3.13"   # the host and the server's client (which needs 3.10+)
       - name: Load the extension in headless Chrome for Testing, with the native host
         env:
           CFT_CACHE: ${{ runner.temp }}/chrome-for-testing
@@ -153,7 +162,7 @@ jobs:
         run: scripts/test.sh py
 
   host-py39:
-    # Native messaging can start host.py with the macOS system Python (3.9), so the host must stay 3.9-safe
+    # Native messaging can start the host with the macOS system Python (3.9), so the host must stay 3.9-safe
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -167,13 +176,13 @@ jobs:
           python-version: "3.13"   # the test client and the MCP server side
           enable-cache: true
           cache-dependency-glob: mcp-server/uv.lock
-      - name: host.py imported and run as the native host under Python 3.9
+      - name: The host's classes and shared codecs under Python 3.9, then the host under 3.9 on the wire
         env:
           PY39: ${{ steps.py39.outputs.python-path }}
         run: scripts/test.sh py39
 
   host-py39-macos:
-    # What the browser really runs on a Mac: host.py under /usr/bin/python3 (the Xcode tools' 3.9); uv's 3.9 only if
+    # What the browser really runs on a Mac: the host under /usr/bin/python3 (the Xcode tools' 3.9); uv's 3.9 only if
     # the runner's system Python isn't 3.9 any more
     runs-on: macos-15
     timeout-minutes: 10
@@ -184,10 +193,31 @@ jobs:
           python-version: "3.13"   # the test client and the MCP server side
           enable-cache: true
           cache-dependency-glob: mcp-server/uv.lock
-      - name: host.py imported and run as the native host under the macOS system Python
+      - name: The host's classes and the host itself under the macOS system Python
         run: |
           if /usr/bin/python3 -c 'import sys; sys.exit(sys.version_info[:2] != (3, 9))'; then PY39=/usr/bin/python3
           else uv python install 3.9 && PY39=$(uv python find 3.9); fi
           export PY39
           "$PY39" --version
           scripts/test.sh py39
+
+  mutants:
+    # D10: every curated mutant (scripts/mutants.json) must make its named tests fail. Weekly and on demand, not on PRs,
+    # so it is not a required check; the release workflow runs it before anything is published
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: mcp-server/uv.lock
+      - name: Let Chrome's sandbox start on Ubuntu 24.04 (AppArmor blocks unprivileged user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Every mutant in a throwaway copy, its tests once unmutated first (the runner's Chrome for the page-src ones)
+        run: python3 scripts/mutate.py

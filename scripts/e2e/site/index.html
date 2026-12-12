@@ -1,0 +1,9 @@
+<!doctype html><html><head><title>bm e2e home</title></head><body>
+<h1>Home</h1>
+<button id="open" onclick="document.getElementById('dlg').showModal()">Open dialog</button>
+<dialog id="dlg"><p>Choose a format</p><button onclick="this.closest('dialog').close()">Close</button></dialog>
+<span id="noop">Nothing here</span>
+<a id="file" href="report.txt">Report</a>
+<div id="results">RESULTS-START <p>row one</p><p>row two</p> RESULTS-END</div>
+<p id="late"></p><button id="later" onclick="setTimeout(()=>{document.getElementById('late').textContent='Saved OK'},800)">Save later</button>
+</body></html>

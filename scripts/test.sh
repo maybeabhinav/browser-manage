@@ -1,17 +1,27 @@
 #!/bin/bash
 # Run every check: lint, browserless node tests, headless-Chrome tests, the real extension in Chrome for Testing,
-# Python tests, host.py under Python 3.9.
-# Usage: scripts/test.sh [all|lint|js|chrome|smoke|py|py39]. CI runs these same targets, so a check or test file added here runs there too.
-# Test files are found by glob (extension/*.test.{mjs,js}, extension/test/{unit,component,chrome}/*.test.mjs, extension/*.smoke.mjs, extension/test/smoke/*.smoke.mjs, mcp-server/tests/{,unit/,integration/}test_*.py); a node test that reads
-# process.env.CHROME is a Chrome test. Works with the stock macOS bash 3.2 and without GNU coreutils.
+# Python tests, the native host under Python 3.9. CI runs these same targets, so a check or test file added here runs
+# there too.
+# Usage: scripts/test.sh [all|lint|js|chrome|smoke|py|py39|list]   (list: each test file and its target, nothing run)
+# Test files are found by glob, one layer per directory (docs/architecture.md §4.1):
+#   js      extension/test/unit/*.test.mjs, extension/test/component/*.test.mjs   (node, no browser)
+#   chrome  extension/test/chrome/*.test.mjs   (a throwaway headless Chrome)
+#   smoke   extension/test/smoke/*.smoke.mjs   (the unpacked extension in Chrome for Testing, the real native host)
+#   py      mcp-server/tests/{unit,component,integration}/test_*.py
+#   py39    mcp-server/tests/unit/test_{host,shared}*.py in-process under Python 3.9, then
+#           mcp-server/tests/integration/test_host*.py with the host under 3.9
+# BASE's suite (3.5.0's flat layout: extension/*.test.{mjs,js}, the Chrome ones being those that read
+# process.env.CHROME; extension/*.smoke.mjs; mcp-server/tests/test_*.py) runs beside the layers until the swap deletes
+# it: then drop the BASE_* globs. Works with the stock macOS bash 3.2 and without GNU coreutils.
 # Env: CHROME=/path (else found), ALLOW_SKIP_CHROME=1 (no Chrome or Chrome for Testing: skip those suites instead of failing),
 #      CFT=/path (a Chrome for Testing binary for smoke; else downloaded, see below), CFT_VERSION (default stable),
 #      CFT_CACHE (download dir, default ~/.cache/browser-manage/chrome-for-testing), EXT_DIR=/path (smoke: load that
 #      unpacked extension instead of extension/, e.g. the unzipped release), BM_PYTHON=/path (smoke: a Python 3.10+ for
-#      host.py and the ipc.py client; default python3),
-#      SKIP_TESTS="a.test.mjs ..." (basenames to skip, printed), PY39=/path (a Python 3.9 for py39),
-#      COVERAGE=1 (py under coverage.py, report + floor from mcp-server/.coveragerc; js/chrome: a c8 report of
-#      extension/src (without page.js, which runs in tabs) + preview.js from the node tests' V8 coverage; js has a floor)
+#      the host and the server-side client; default python3),
+#      SKIP_TESTS="a.test.mjs ..." (test files to skip, by name or repo path; printed), ONLY_TESTS="..." (run only these
+#      test files, by name or repo path: scripts/mutate.py runs one mutant's tests so), PY39=/path (a Python 3.9 for py39),
+#      COVERAGE=1 (py under coverage.py, report + floor from mcp-server/.coveragerc; js/chrome: c8 reports from the node
+#      tests' V8 coverage of extension/src without its generated files; js has floors)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 what="${1:-all}"
@@ -20,6 +30,7 @@ MYPY_VERSION=2.4.1
 TYPES_JSONSCHEMA_VERSION=4.26.0.20261006
 C8_VERSION=12.0.0
 SHELLCHECK_PY_VERSION=0.11.0.1
+ACTIONLINT_PY_VERSION=1.7.12.25
 PUPPETEER_BROWSERS_VERSION=3.3.2
 run() { echo "== $*"; "$@"; }
 # run_in DIR CMD...: run CMD in DIR (a subshell, so the caller's directory stays)
@@ -28,8 +39,61 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # A failing check or test file doesn't stop the run: each is noted here, and the run fails at the end listing them all
 failed=""
 check() { "$@" || { echo "FAILED: $*" >&2; failed="$failed"$'\n'"  $*"; }; }
-case "$what" in all|lint|js|chrome|smoke|py|py39) ;; *) fail "unknown target '$what' (all|lint|js|chrome|smoke|py|py39)" ;; esac
+case "$what" in all|lint|js|chrome|smoke|py|py39|list) ;; *) fail "unknown target '$what' (all|lint|js|chrome|smoke|py|py39|list)" ;; esac
 want() { [[ $what == all || $what == "$1" ]]; }
+
+# The test layers (above). Globs, expanded where they are used; one that matches nothing is skipped
+JS_TESTS="extension/test/unit/*.test.mjs extension/test/component/*.test.mjs"
+CHROME_TESTS="extension/test/chrome/*.test.mjs"
+SMOKE_TESTS="extension/test/smoke/*.smoke.mjs"
+PY_TESTS="mcp-server/tests/unit/test_*.py mcp-server/tests/component/test_*.py mcp-server/tests/integration/test_*.py"
+PY39_TESTS="mcp-server/tests/unit/test_host*.py mcp-server/tests/unit/test_shared*.py"
+PY39_HOST_TESTS="mcp-server/tests/integration/test_host*.py"
+# BASE's suite, until the swap deletes it
+BASE_NODE_TESTS="extension/*.test.mjs extension/*.test.js"
+BASE_SMOKE_TESTS="extension/*.smoke.mjs"
+BASE_PY_TESTS="mcp-server/tests/test_*.py"
+BASE_PY39_TESTS="mcp-server/tests/test_host_frames.py"
+BASE_PY39_HOST_TESTS="mcp-server/tests/test_host_ipc.py"
+
+# files GLOBS...: the existing files the globs (each arg: space-separated globs) match, one per line
+files() { local g f; for g in "$@"; do for f in $g; do [[ -e $f ]] && echo "$f"; done; done; return 0; }
+is_chrome_test() { grep -q 'process\.env\.CHROME' "$1"; }
+# tests_of TARGET: every test file of a target (py39-host: the ones run with the host under 3.9)
+tests_of() {
+  local f
+  case $1 in
+    js) files "$JS_TESTS"; for f in $(files "$BASE_NODE_TESTS"); do is_chrome_test "$f" || echo "$f"; done ;;
+    chrome) files "$CHROME_TESTS"; for f in $(files "$BASE_NODE_TESTS"); do is_chrome_test "$f" && echo "$f"; done ;;
+    smoke) files "$SMOKE_TESTS" "$BASE_SMOKE_TESTS" ;;
+    py) files "$PY_TESTS" "$BASE_PY_TESTS" ;;
+    py39) files "$PY39_TESTS" "$BASE_PY39_TESTS" ;;
+    py39-host) files "$PY39_HOST_TESTS" "$BASE_PY39_HOST_TESTS" ;;
+  esac
+  return 0
+}
+# named LIST FILE: FILE is in the space-separated LIST, by repo path or by name
+named() { [[ " $1 " == *" $2 "* || " $1 " == *" $(basename "$2") "* ]]; }
+# picked TARGET: the target's test files ONLY_TESTS and SKIP_TESTS leave (each skip is printed)
+picked() {
+  local t
+  for t in $(tests_of "$1"); do
+    if [[ -n ${ONLY_TESTS:-} ]] && ! named "$ONLY_TESTS" "$t"; then continue; fi
+    if [[ -n ${SKIP_TESTS:-} ]] && named "$SKIP_TESTS" "$t"; then echo "== SKIP $t (SKIP_TESTS)" >&2; continue; fi
+    echo "$t"
+  done
+}
+# none_run TARGET N: fail when a target ran no test file, unless SKIP_TESTS explains it (the target has test files and
+# every one was skipped; a target with none fails whatever SKIP_TESTS says)
+none_run() {
+  (($2 > 0)) || [[ -n ${SKIP_TESTS:-} && -z ${ONLY_TESTS:-} && -n $(tests_of "$1") ]] ||
+    fail "no $1 tests found${ONLY_TESTS:+ (ONLY_TESTS=$ONLY_TESTS)}"
+}
+
+if [[ $what == list ]]; then
+  for t in js chrome smoke py py39 py39-host; do for f in $(tests_of "$t"); do echo "$t $f"; done; done
+  exit 0
+fi
 
 # bounded SECS CMD...: GNU timeout, else Homebrew's gtimeout, else a perl watchdog (stock macOS has perl, not timeout).
 # All three send SIGTERM first (the Chrome tests clean up on it) and exit 124 on a timeout
@@ -53,53 +117,69 @@ scratch() {
   if [[ -z $tmp_root ]]; then tmp_root=$(mktemp -d "${TMPDIR:-/tmp}/bm-test.XXXXXX"); trap 'rm -rf "$tmp_root"' EXIT; fi
   mkdir -p "$tmp_root/$1"
 }
-# COVERAGE=1 for node tests: each writes V8 coverage (child processes too), and c8 reports the extension's share.
-# page.js (and its generated twin src/gen/page.js) is left out: its functions run inside Chrome's tabs, where node can't see them (page.test covers them there)
+# COVERAGE=1 for node tests: each writes V8 coverage (child processes too), and c8 reports on the extension's code.
+# Generated files are left out (src/gen/, BASE's page.js and contract.js): page.js's functions run inside Chrome's tabs,
+# where node can't see them (the Chrome tests cover them there)
 node_coverage() {
   [[ ${COVERAGE:-} == 1 ]] || return 0
   scratch "v8-$1"
   export NODE_V8_COVERAGE="$tmp_root/v8-$1"
 }
-# node_coverage_report TARGET [c8 options, e.g. a floor]
+# The rewrite's extension code (spec §4.6: src/ minus gen/) and BASE's modules beside it, until the swap deletes them
+NEW_SRC=(--include 'extension/src/core/**' --include 'extension/src/platform/**' --include 'extension/src/services/**'
+  --include 'extension/src/features/**' --include extension/src/registry.js --include extension/src/dispatch.js
+  --include extension/src/worker.js)
+BASE_SRC=(--include 'extension/src/*.js' --include extension/preview.js --exclude extension/src/page.js
+  --exclude extension/src/contract.js --exclude extension/src/registry.js --exclude extension/src/dispatch.js
+  --exclude extension/src/worker.js)
+# node_coverage_report TARGET [c8 options: what to include, a floor]
 node_coverage_report() {
   [[ ${COVERAGE:-} == 1 ]] || return 0
-  unset NODE_V8_COVERAGE
   local target=$1; shift
-  check run npx --yes "c8@$C8_VERSION" report --temp-directory "$tmp_root/v8-$target" --include 'extension/src/**' --include extension/preview.js \
-    --exclude extension/src/page.js --exclude extension/src/gen/page.js --reporter text "$@"
+  check run npx --yes "c8@$C8_VERSION" report --temp-directory "$tmp_root/v8-$target" --reporter text "$@"
 }
 
-skipped() { [[ " ${SKIP_TESTS:-} " == *" $(basename "$1") "* ]] && echo "== SKIP $1 (SKIP_TESTS)"; }
-is_chrome_test() { grep -q 'process\.env\.CHROME' "$1"; }
-
 if want lint; then
-  check run uvx "ruff@$RUFF_VERSION" check mcp-server native-host
+  check run uvx "ruff@$RUFF_VERSION" check mcp-server native-host scripts
   # Settings and file list in mypy.ini at the repo root. In the server's locked environment, so mcp, PIL and jsonschema
   # are type-checked as installed, not Any (jsonschema's types come from types-jsonschema)
   check run uv run --project mcp-server --locked --with "mypy==$MYPY_VERSION" --with "types-jsonschema==$TYPES_JSONSCHEMA_VERSION" mypy
+  # §3.8: no numeric literal >= 100 in browser_manage/tools outside module constants
+  check run uv run --project mcp-server --locked python3 scripts/lint/py_numbers.py
   echo "== node --check extension JS"
-  for f in extension/src/*.js extension/preview.js extension/*.test.mjs extension/*.test.js; do check node --check "$f"; done
-  # ESLint, pinned by scripts/lint/package-lock.json (installed there again only when the lockfile changes); correctness
-  # rules in scripts/lint/eslint.config.mjs. Every finding fails (none is suppressed)
+  for f in $(find extension/src extension/popup -name '*.js') extension/preview.js; do check node --check "$f"; done
+  # ESLint and tsc, pinned by scripts/lint/package-lock.json (installed there again only when the lockfile changes); rules
+  # in scripts/lint/eslint.config.mjs (correctness everywhere, §3.8's gates on the rewrite's code). Every finding fails
+  # (none is suppressed)
   [[ scripts/lint/node_modules/.package-lock.json -nt scripts/lint/package-lock.json ]] ||
     check run npm ci --prefix scripts/lint --no-audit --no-fund
   check run scripts/lint/node_modules/.bin/eslint --config scripts/lint/eslint.config.mjs --max-warnings 0 extension scripts
+  # D5: JSDoc types, strict, in every file of scripts/lint/tsconfig.json (each opts in with // @ts-check)
+  check run node scripts/lint/tscheck.mjs
+  check run scripts/lint/node_modules/.bin/tsc --noEmit -p scripts/lint/tsconfig.json
   # Pinned through PyPI's shellcheck-py, so it runs locally too (not only on CI's preinstalled one)
-  check run uvx --from "shellcheck-py==$SHELLCHECK_PY_VERSION" shellcheck native-host/install.sh scripts/test.sh
+  check run uvx --from "shellcheck-py==$SHELLCHECK_PY_VERSION" shellcheck native-host/install.sh scripts/test.sh scripts/gen/all \
+    scripts/e2e/e2e.sh
+  # The workflows are valid Actions YAML: a release.yml that doesn't parse runs no checks and publishes nothing
+  check run uvx --from "actionlint-py==$ACTIONLINT_PY_VERSION" actionlint -shellcheck= -pyflakes= .github/workflows/*.yml
+  # CT1 + CT5: every generated file current (contract, page functions, README's tables) and removal promises ahead of
+  # the manifest's version; CT6: every invariant of docs/architecture.md has a test titled with its ID
+  check run scripts/gen/all --check
+  check run node scripts/lint/invariants.mjs
+  # D10's mutants still point at code that exists: each one's text found once (the mutants themselves run weekly in CI
+  # and on release: scripts/mutate.py)
+  check run python3 scripts/mutate.py --check
 fi
 if want js; then
   node_coverage js
   n=0
-  # The rewrite's tests live under extension/test/ (unit, component); a glob with no match is skipped
-  for t in extension/*.test.mjs extension/*.test.js extension/test/unit/*.test.mjs extension/test/component/*.test.mjs; do
-    [[ -e $t ]] || continue
-    is_chrome_test "$t" && continue
-    skipped "$t" && continue
-    check run bounded 60 node "$t"; n=$((n + 1))
-  done
-  ((n > 0)) || fail "no browserless node tests found"
-  # The floor: a bit under what the browserless tests measured (2026-12: lines 93.6%, branches 83.0%, functions 90.9%)
-  node_coverage_report js --check-coverage --lines 90 --branches 80 --functions 88
+  for t in $(picked js); do check run bounded 120 node "$t"; n=$((n + 1)); done
+  none_run js "$n"
+  # Floors: spec §4.6 for the rewrite's src/ (lines 85); BASE's modules keep theirs until the swap (measured 2026-12:
+  # lines 93.6%, branches 83.0%, functions 90.9%)
+  unset NODE_V8_COVERAGE
+  node_coverage_report js "${NEW_SRC[@]}" --check-coverage --lines 85
+  node_coverage_report js "${BASE_SRC[@]}" --check-coverage --lines 90 --branches 80 --functions 88
 fi
 if want chrome; then
   # Real headless Chrome; each test cleans up its own Chrome and temp profile (also on SIGTERM)
@@ -113,14 +193,10 @@ if want chrome; then
     run "$CHROME" --version
     node_coverage chrome
     n=0
-    for t in extension/*.test.mjs extension/*.test.js extension/test/chrome/*.test.mjs; do
-      [[ -e $t ]] || continue
-      is_chrome_test "$t" || continue
-      skipped "$t" && continue
-      check run bounded 180 node "$t"; n=$((n + 1))
-    done
-    ((n > 0)) || [[ -n ${SKIP_TESTS:-} ]] || fail "no Chrome tests found"
-    node_coverage_report chrome
+    for t in $(picked chrome); do check run bounded 180 node "$t"; n=$((n + 1)); done
+    none_run chrome "$n"
+    unset NODE_V8_COVERAGE
+    node_coverage_report chrome "${NEW_SRC[@]}"
   elif [[ ${ALLOW_SKIP_CHROME:-} == 1 ]]; then
     echo "== SKIP chrome suite: no Chrome found (ALLOW_SKIP_CHROME=1)"
   else
@@ -128,8 +204,8 @@ if want chrome; then
   fi
 fi
 # The real extension, loaded unpacked into Chrome for Testing (branded Chrome ignores --load-extension) with a
-# throwaway profile, talking to the real native host (host.py, through the profile's own NativeMessagingHosts dir) and
-# ipc.py: CFT=/path, else @puppeteer/browsers (pinned) downloads chrome@${CFT_VERSION:-stable} into CFT_CACHE
+# throwaway profile, talking to the real native host (through the profile's own NativeMessagingHosts dir) and the
+# server's client: CFT=/path, else @puppeteer/browsers (pinned) downloads chrome@${CFT_VERSION:-stable} into CFT_CACHE
 # (once per Chrome version; resolving "stable" needs the network)
 if want smoke; then
   if [[ -z ${CFT:-} ]]; then
@@ -144,24 +220,23 @@ if want smoke; then
     export CFT
     run "$CFT" --version
     n=0
-    for t in extension/*.smoke.mjs extension/test/smoke/*.smoke.mjs; do
-      [[ -e $t ]] || continue
-      skipped "$t" && continue
-      check run bounded 180 node "$t"; n=$((n + 1))
-    done
-    ((n > 0)) || [[ -n ${SKIP_TESTS:-} ]] || fail "no smoke tests found"
+    for t in $(picked smoke); do check run bounded 180 node "$t"; n=$((n + 1)); done
+    none_run smoke "$n"
   elif [[ ${ALLOW_SKIP_CHROME:-} == 1 ]]; then
     echo "== SKIP smoke: no Chrome for Testing (ALLOW_SKIP_CHROME=1)"
   else
     fail "no Chrome for Testing${CFT:+ at $CFT}: set CFT=/path, let npx download it (needs the network), or ALLOW_SKIP_CHROME=1 to skip"
   fi
 fi
-# The Python tests' temp dirs (and a default TAB_MANAGER_DIR) go in the run's private dir
-py_scratch() { scratch py; export TMPDIR="$tmp_root/py"; }
+# The Python tests' temp dirs (and a default TAB_MANAGER_DIR, which keeps them away from the live hosts' sockets and
+# registry) go in the run's private dir
+py_scratch() {
+  scratch py
+  export TMPDIR="$tmp_root/py"
+  export TAB_MANAGER_DIR="${TAB_MANAGER_DIR:-$(mktemp -d "$TMPDIR/tm.XXXXXX")}"
+}
 if want py; then
   py_scratch
-  # TAB_MANAGER_DIR keeps the tests away from the live hosts' sockets and registry
-  export TAB_MANAGER_DIR="${TAB_MANAGER_DIR:-$(mktemp -d "$TMPDIR/tm.XXXXXX")}"
   # COVERAGE=1: run them under coverage.py (mcp-server/.coveragerc; uv fetches it for this run, not a project dependency)
   py=(uv run --locked python3)
   cov=(uv run --locked --with "coverage>=7.10" python3 -m coverage)
@@ -170,21 +245,16 @@ if want py; then
     py=("${cov[@]}" run)
   fi
   n=0
-  # The rewrite's tests also live in tests/unit, tests/component and tests/integration; a glob with no match is skipped
-  for t in mcp-server/tests/test_*.py mcp-server/tests/unit/test_*.py mcp-server/tests/component/test_*.py \
-    mcp-server/tests/integration/test_*.py; do
-    [[ -e $t ]] || continue
-    skipped "$t" && continue
-    check run_in mcp-server bounded 300 "${py[@]}" "${t#mcp-server/}"; n=$((n + 1))
-  done
-  ((n > 0)) || fail "no Python tests found"
+  for t in $(picked py); do check run_in mcp-server bounded 300 "${py[@]}" "${t#mcp-server/}"; n=$((n + 1)); done
+  none_run py "$n"
   if [[ ${COVERAGE:-} == 1 ]]; then
     check run_in mcp-server "${cov[@]}" combine -q
     check run_in mcp-server "${cov[@]}" report
   fi
 fi
-# host.py must keep starting on the macOS system Python (3.9): import it in-process, then run the host IPC tests with
-# the host under 3.9 (the tests themselves run on the server's Python, which needs 3.10+)
+# The native host must keep starting on the macOS system Python (3.9): its classes and the shared codecs tested
+# in-process under 3.9, then the wire tests with the host under 3.9 (the tests themselves run on the server's Python,
+# which needs 3.10+)
 if want py39; then
   py39=${PY39:-}
   if [[ -z $py39 ]]; then
@@ -195,15 +265,11 @@ if want py39; then
   if [[ -n $py39 ]]; then
     "$py39" -c 'import sys; assert sys.version_info[:2] == (3, 9), sys.version' || fail "PY39=$py39 is not Python 3.9"
     py_scratch
-    export TAB_MANAGER_DIR="${TAB_MANAGER_DIR:-$(mktemp -d "$TMPDIR/tm.XXXXXX")}"
-    check run bounded 60 "$py39" -B mcp-server/tests/test_host_frames.py
-    # The rewrite's host and its shared codecs run under 3.9 in-process too, then its wire test with the host under 3.9
-    for t in mcp-server/tests/unit/test_host.py mcp-server/tests/unit/test_shared.py; do
-      [[ -e $t ]] && check run bounded 60 "$py39" -B "$t"
-    done
+    n=0
+    for t in $(picked py39); do check run bounded 60 "$py39" -B "$t"; n=$((n + 1)); done
     export BM_HOST_PYTHON="$py39"
-    check run_in mcp-server bounded 300 uv run --locked python3 tests/test_host_ipc.py
-    [[ -e mcp-server/tests/integration/test_host_wire.py ]] && check run_in mcp-server bounded 300 uv run --locked python3 tests/integration/test_host_wire.py
+    for t in $(picked py39-host); do check run_in mcp-server bounded 300 uv run --locked python3 "${t#mcp-server/}"; n=$((n + 1)); done
+    none_run py39 "$n"
   elif [[ $what == py39 ]]; then
     fail "no Python 3.9 found: set PY39=/path/to/python3.9"
   else

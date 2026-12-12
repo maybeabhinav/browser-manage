@@ -3,7 +3,6 @@
 // and views.js (the renderers). Tabs come from the worker, the stale and disposable views from the tracking data in
 // storage, and memory only on demand: measuring attaches the debugger to every tab, which flashes the "debugging"
 // infobar, so opening the popup shouldn't trigger it.
-/* global document, navigator, setTimeout, clearTimeout, console */
 import * as api from './api.js';
 import { allowlistDomain, createState, dropTabs, findDuplicates, groupCount } from './state.js';
 import { setTracking, viewCounts } from './state.js';
