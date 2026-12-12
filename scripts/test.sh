@@ -170,8 +170,9 @@ if want py; then
     py=("${cov[@]}" run)
   fi
   n=0
-  # The rewrite's tests also live in tests/unit and tests/integration; a glob with no match is skipped
-  for t in mcp-server/tests/test_*.py mcp-server/tests/unit/test_*.py mcp-server/tests/integration/test_*.py; do
+  # The rewrite's tests also live in tests/unit, tests/component and tests/integration; a glob with no match is skipped
+  for t in mcp-server/tests/test_*.py mcp-server/tests/unit/test_*.py mcp-server/tests/component/test_*.py \
+    mcp-server/tests/integration/test_*.py; do
     [[ -e $t ]] || continue
     skipped "$t" && continue
     check run_in mcp-server bounded 300 "${py[@]}" "${t#mcp-server/}"; n=$((n + 1))

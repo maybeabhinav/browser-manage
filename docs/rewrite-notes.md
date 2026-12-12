@@ -568,3 +568,95 @@ through `src/dispatch.js` alone. BASE's replay (`node extension/golden.test.mjs`
 **For WS7.** The swap points the manifest at `src/worker.js` (module) and `popup/popup.html`; `golden.test.mjs`'s
 default target becomes `rewrite` (or BASE's main.js is deleted and `BM_DISPATCH=rewrite` is the run); the `CHANGED`
 map in `golden.test.mjs` names the CHANGES.md rows the rewrite answers differently.
+
+## WS5: the server (`browser_manage/{core,files,analysis,tools}`, `app.py`, `cli.py`)
+
+BASE's `server.py`, `bm.py`, `ipc.py`, `analysis.py` and `tools/` stay live until WS7. **WS7's swap:** `server.py` →
+`from browser_manage.app import main` (then `main()` under `__main__`), `bm.py` → `from browser_manage.cli import main`
+(`main()` raises SystemExit itself, as BASE's did); drop the contract.json force-include and BASE's modules from
+pyproject's `only-include`; bump the manifest to 4.0.0 (the removal promises already say v5.0).
+
+**Layout (import direction: shared/gen ← core ← transport ← files ← analysis ← tools ← app/cli; checked: no `tools/` →
+`transport/` import, no tool-area → tool-area import, only `core/clock.py` imports `time`, `ctx.ext.call` only in
+`tools/context.py`, no `min(max(` and no numeric literal ≥ 100 outside module constants in `tools/`).**
+- `core/clock.py`: `Clock` (Protocol: `monotonic`, `time`, `sleep`), `SystemClock`, `SYSTEM`, `local_time(fmt, s)`.
+  `core/numbers.py`: `clamp(v, lo, hi, default)` (BASE's: int-truncating, OverflowError on a huge int as BASE),
+  `clamp_float`, `is_number`, `MS_PER_S`, `KIB`, `MIB`. `core/results.py`: `Args`, `Content`, `Failed`, `text`, `image`,
+  `text_of`, `as_json`, `fail(message, fields)`, `data_url_bytes`. `core/profiles.py`: `key`, `label`, `match` (pure,
+  so tools resolve a profile argument as the transport does; `transport/profiles.py` keeps its own copy: WS4/WS7 can
+  make it import these).
+- `files/policy.py`: `guarded_dirs(run_dir, env)`, `path_policy_error(path, run_dir)`, `out_path_error(path, run_dir,
+  overwrite)`. `files/store.py`: `write_out(path, data, run_dir, *, overwrite, own, quarantine_at)`,
+  `mark_quarantined(path, now)`, `SHOT_PREFIX`, `REC_PREFIX`, `RUN_FILE_PREFIXES`, `RUN_FILE_TTL_S`,
+  `RunDirFiles(run_dir=None, prefixes, clock, pid)` (`run_dir`, `pid`, `new_tmp_file`, `new_tmp_dir` (kept from
+  pruning), `release`, `remove`, `prune`, `policy_error`, `out_path_error`, `write(path, data, *, overwrite, own,
+  quarantine)`).
+- `analysis/cleanup.py`: `categorize_tabs(tabs, prs=None)` (None: PR tabs count as open), `find_duplicates`,
+  `duplicate_key`, `SIGNIN_URL_RE`, `NEW_TAB_URLS` (contract). `analysis/prs.py`: `PrStatus(runner=gh_runner, clock,
+  ttl_s)` (`check(url)`, `prefetch(urls)`), `Runner = (argv) -> stdout`, `gh_runner`, `pr_slug`, `pr_argv`.
+  `analysis/classifier.py`: `tab_features(tab, tracking, all_tracking, now_ms)`, `predict_dispose_probability`,
+  `cold_start(closed, kept)`, `NUMERIC_FEATURES` (the contract's featureKeys first), `COLD_START_DECISIONS`,
+  `MIN_PER_OUTCOME`, `HIGH_CONFIDENCE_DECISIONS`, `DISPOSE_THRESHOLD` (all from `rules.json`).
+- `tools/context.py`: `ToolContext(ext, clock, files, prs=PrStatus(), recordings=Recordings())`, `ask(ctx, action,
+  payload, args, *, expect=dict, extra_s=0)` → value | Failed, `ask_raw(...)` → Reply, `checked(reply, expect)`,
+  `reply_fields(action, value)` (BASE's `typed_fields` over the contract's REPLY_TYPES), `profile_of`, `connected(ctx)`,
+  `tab_id_error`. `action` is the generated `ActionName` Literal (CT3). `args` is the call's arguments (its profile).
+- `tools/registry.py` (`tool(name, description, schema, *, hidden)`, `Entry`, `REGISTRY`, `listed`), `tools/pipeline.py`
+  (`check(name, raw, invalid)` → `Checked(entry, args)` | Failed, `run_checked(call, ctx)`, `crashed(e)`, `run_tool(name,
+  raw, ctx, *, invalid=SERVER_INVALID)`, `STEP_INVALID` for batch steps), `tools/args.py` (`prepare`, `coerce`,
+  `unknown_tool_error`), `tools/schemas.py` (`schema`, `TAB_ID`, `TAB_IDS`, `REF_PROP`, `OBSERVE_PROPS`,
+  `observe_payload`), `tools/handles.py` (`resolve_handles(args, ctx)`, `HANDLE_RE` from the contract),
+  `tools/shapes.py` (`tab_list`, `tab_row`, `as_list`, `group_title`). Shared helpers that register no tool:
+  `tools/shots.py` (`ShotRequest`, `screenshot(ctx, req)`, `capture`: browser_screenshot, action's screenshot=true and
+  record's first frame) and `tools/recordings.py` (`Recordings`, `Recording`, `Frame`, `record_key`). Tool areas:
+  `tabs`, `profiles`, `reports`, `learning`, `page`, `script`, `capture`, `record`, `download`, `actions`, `debug`,
+  `sheets`, `batch`; `tools/catalog.py` imports them in BASE's order (the listing order).
+- `app.py`: `App(ctx, workers, queue)` (`list_tools`, `call_tool(name, args)` → Content, `run(checked)`,
+  `on_list_tools`, `on_call_tool`, `serve`, `close`, `.server`), `make_context(version)`, `server_version()`
+  (installed `browser-tabs-mcp` metadata: D11's hint is on wherever the package is installed), `main()`.
+  `cli.py`: `main(argv=None, ctx=None, environ=os.environ)`, `aliases(environ)` (`BROWSER_MANAGE_ALIASES="work=edge-…,
+  personal=edge-…"`, commas or spaces), `resolve_profile(name, table)` (default `work`, a name the tools resolve),
+  `COMMANDS`, `call(ctx, tool, args)`.
+
+**Decisions (BASE kept unless said).**
+1. Handlers are `(args, ctx) -> Content`. `ToolContext` has two fields past the spec's three (`prs`, `recordings`),
+   both defaulted, so `ToolContext(ext, clock, files)` works. Shared state: RunDirFiles' kept dirs, the recordings map,
+   and the PR-state cache (BASE's module dict), each behind its own lock.
+2. Report functions (`tools/reports.py`) return data or Failed; `browser_tab_report` and the old hidden report tools
+   serialize it. All seven kinds and their hidden tools live in `reports.py` (they share the data functions and areas
+   may not import each other); `learning.py` keeps `browser_record_cleanup`. The listed order is BASE's; the hidden
+   tools' registry order changed (`browser_record_cleanup` second), which only a generated hidden-tool list shows.
+3. Composition through `pipeline.run_tool`: open_tabs' grouping now passes prepare + the schema check + the exception
+   boundary (BASE called `dispatch`): identical for the arguments open_tabs builds; an exception inside the grouping
+   is reported as the grouping's failure (tabs listed, `retryable: false`) instead of failing the whole call. A missing
+   profile is left out of the composed call (None would fail the schema check; the port refuses it with BASE's text).
+4. `app.App` runs `pipeline.check` on the event loop and `run_checked` on the pool, so an argument error is answered
+   before a call takes a slot (BASE's order); the over-capacity refusal and the exception text are BASE's.
+5. Sheets (D7): every snippet is a `page_fns.js_call` of `page-src/server/sheets.js`; each type/key step asks
+   `extra_s = STEP_EXTRA_S` (`ACTION_S - ACTION_TIMEOUT_MS/1000 - STEP_SETTLE_MS/1000` = 14.8, `STEP_SETTLE_MS` being
+   sheets.py's own 200 ms, not a contract limit) so its wait stays BASE's 80 s; the save wait is `ctx.clock.sleep`.
+6. `browser_list_profiles` drops the registry's `ext_version`/`protocol` (WS4's additive D2 fields), so its output on a
+   live registry stays BASE's.
+7. A recording's key resolves the profile against `ExtensionPort.profiles()` (every connected profile; BASE pinged only
+   the candidates `profile` named) and only when a recording of that tab exists (BASE resolved it on every screenshot).
+8. A partial `getTabsWithMemory` failure (`{error, tabs, ...}`) is printed from `ExtFailure.wire()`, so `error` comes
+   first; BASE printed the extension's own key order (BASE's extension never sends one). Likewise an HTTP-error
+   download whose `error` isn't a string now shows it as text (Reply carries the message as a string).
+9. X2: handlers read raw replies with `.get()` (after a type check) or through `reply_fields`; the only subscripts are
+   on rows `tab_list` built and on typed screenshot fields.
+10. pyproject: the wheel ships only code (`only-include`: browser_manage and BASE's modules), no tests or lockfile;
+    checked by installing the built wheel in a scratch venv (both servers import, 36 tools).
+
+**Evidence.** A scratch replay (`tmp-rw4/ws5/replay.py`, not in the repo) runs every tool golden through
+`App(ctx).call_tool` with `FakeExtension` (the case's replies and profiles), `FakeClock`, `RunDirFiles(<RUN>)` and a
+fake gh runner, TZ=UTC, `<TMP>` under HOME: **661 of 661 identical** (content, is_error, calls with waits, files,
+profiles_called, gh_calls), 20 of them after mapping each sheets `runScript` code to (function, arguments): BASE's
+snippet by its text, the new code by `js_call`'s `(<SOURCES[name]>)(<json args>)` form (CHANGES.md row). Breaking one
+text or the sheets wait makes it fail. BASE's `test_protocol.py`, pointed at `browser_manage.app`, passes (real
+transport, fake host), and BASE's `test_bm.py` assertions pass against `cli.main` on FakeExtension. Every tool's name,
+description, schema, hidden flag and listed order equal BASE's registry except the v5.0 promise text.
+
+**For WS5's test agent.** Coordinator request: a component test where a connected profile carries `ext_version` and
+`protocol` and `browser_list_profiles` leaves them out. PV1's allowlist needs `https://github.com/` (gh's PR URL in
+`analysis/prs.py`, as BASE) and `docs.google.com` (`tools/sheets.py`). The golden replay needs the sheets mapping
+above (or reads the CHANGES.md row). D11 is off in tests unless `ExtensionClient(server_version=...)` is built.

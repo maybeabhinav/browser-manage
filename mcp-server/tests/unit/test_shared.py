@@ -79,7 +79,7 @@ def frame(obj: Any) -> bytes:
 
 def check_frames(runtime: Any, wire: Any, C: Any) -> None:
     """[H1] frames come out whole whatever the read sizes (length header split too); nothing until a frame is complete."""
-    want = [{"id": "s1-1", "result": "x" * 20000}, {"id": "ping", "result": "pong"}, {"id": 2, "result": "é "}]
+    want = [{"id": "s1-1", "result": "x" * 20000}, {"id": "ping", "result": "pong"}, {"id": 2, "result": "\u00e9\u2028"}]
     stream = b"".join(frame(m) for m in want)
     for size in (1, 3, 7, 4096, len(stream)):
         r = wire.FrameReader()

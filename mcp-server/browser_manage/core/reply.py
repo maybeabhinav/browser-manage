@@ -1,7 +1,7 @@
 """The one boundary between tools and the extension: ExtensionPort, and what its calls answer (Ok or ExtFailure)."""
 
-# transport.client.ExtensionClient (the real socket transport) and tests/fakes.FakeExtension both implement ExtensionPort;
-# tools see only this module, never the transport (spec §1.5, §2.3)
+# transport.client.ExtensionClient (the real socket transport) and tests/fakes.FakeExtension both implement
+# ExtensionPort; tools see only this module, never the transport (spec §1.5, §2.3)
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -46,7 +46,7 @@ Reply = Union[Ok, ExtFailure]
 
 
 def from_wire(value: Any) -> Reply:
-    """A raw answer as a Reply: a dict with an `error` key is a failure (its text as BASE formats it), anything else Ok."""
+    """A raw answer as a Reply: a dict with an `error` key is a failure (its text as BASE formats it), else Ok."""
     if isinstance(value, dict) and "error" in value:
         # f-string text, as BASE's ext_error made it: a non-string error (null, a number) still reads as text
         return ExtFailure(f"{value['error']}", {k: v for k, v in value.items() if k != "error"})

@@ -1,0 +1,94 @@
+"""Act in a tab with real mouse/keyboard events (click, type, key, scroll) and tab-level actions (navigate, history,
+reload, dialog, paint, visible, activate)."""
+
+import json
+
+from browser_manage.core.results import Args, Content, Failed, text
+from browser_manage.shared.contract import PAINT_MS_MAX, PAINT_MS_MIN, SCROLL_DELTA_Y, SUB_ACTIONS, VISIBLE_MS_MAX
+
+from .context import ToolContext, ask
+from .registry import tool
+from .schemas import OBSERVE_PROPS, REF_PROP, TAB_ID, observe_payload, schema
+from .shots import ShotRequest, screenshot
+
+# Arguments that are the tool's, not the extension's action payload (observe options go in camelCase)
+NOT_PAYLOAD = ("tab_id", "profile", "screenshot", "allow_focus", "wait_until", *OBSERVE_PROPS)
+LABEL_CHARS = 80
+# The schema's enum: the contract's sub-actions in BASE's listing order (a schema error names them in this order)
+SUB_ACTION_ENUM = ["click", "type", "key", "scroll", "navigate", "back", "forward", "reload", "dialog", "paint",
+                   "visible", "activate"]
+if sorted(SUB_ACTION_ENUM) != sorted(SUB_ACTIONS):
+    raise RuntimeError(f"browser_action's enum {SUB_ACTION_ENUM} differs from contract/sub_actions.json "
+                       f"{list(SUB_ACTIONS)}")
+
+
+@tool("browser_action", "Act in a tab (background tabs too, no focus change). click by ref, selector, text (any case) "
+      "or x,y (several: the visible topmost, `hit`); type text (\\n = Enter; clear=true replaces); key (Enter, "
+      "Shift+Tab...); scroll; navigate url; back; forward; reload (hard=true: no cache); dialog (answer "
+      "alert/confirm/prompt: accept, text); paint (keep a hidden tab rendering ms); visible (hidden tab acts visible "
+      "and focused for ms, 0 = off: real input, infobar); activate (steals focus: needs allow_focus=true). On hidden "
+      "tabs type/key are real input, click/scroll synthetic (real=true: real mouse). Navigations, also ones a "
+      "click/key starts, wait for load and settle (wait_until=none: don't). expect_text (case-sensitive if it has a "
+      "capital)/selector/url then wait for that result (expect_gone: to vanish); not met in timeout_ms is an error, "
+      "but the action was sent: don't repeat it blindly. Result: url, title, ready, `changed` (url/title, dialogs, "
+      "alerts, headings, new tabs; nothing=true). screenshot=true adds one.", schema({
+          **TAB_ID,
+          "action": {"type": "string", "enum": SUB_ACTION_ENUM},
+          "x": {"type": "number"}, "y": {"type": "number"},
+          "selector": {"type": "string"},
+          **REF_PROP,
+          "text": {"type": "string",
+                   "description": "type: text (keep 1.10 as typed: --text='\"1.10\"'); click: visible text"},
+          "clear": {"type": "boolean", "default": False},
+          "key": {"type": "string"},
+          "url": {"type": "string"},
+          "deltaY": {"type": "number", "description": f"scroll px, default {SCROLL_DELTA_Y}"},
+          "deltaX": {"type": "number"},
+          "double": {"type": "boolean"}, "button": {"type": "string", "enum": ["left", "right", "middle"]},
+          "real": {"type": "boolean", "default": False},
+          "hard": {"type": "boolean", "default": False},
+          "accept": {"type": "boolean", "default": True},
+          "ms": {"type": "integer",
+                 "description": f"paint {PAINT_MS_MIN}-{PAINT_MS_MAX}; visible up to {VISIBLE_MS_MAX}, 0 = off"},
+          "method": {"type": "string", "enum": ["screencast", "pump"], "description": "paint: frame source"},
+          "wait": {"type": "integer", "description": "Settle ms after the action (400)"},
+          "wait_until": {"type": "string", "enum": ["load", "none"], "default": "load"},
+          **OBSERVE_PROPS,
+          "screenshot": {"type": "boolean", "default": False},
+          "allow_focus": {"type": "boolean", "default": False},
+      }, ["tab_id", "action"]))
+def browser_action(args: Args, ctx: ToolContext) -> Content:
+    payload = {k: v for k, v in args.items() if k not in NOT_PAYLOAD}
+    payload["allowFocus"] = args.get("allow_focus", False)
+    payload.update(observe_payload(args))
+    # The extension may settle (wait), then wait up to timeoutMs for the load and the expected change: the contract's
+    # budget. tabId last: a stray tabId in args must not override the validated tab_id
+    result = ask(ctx, "action", {**payload, "tabId": args["tab_id"]}, args)
+    # A failed expectation keeps its `changed`, `expect` (met: false, last), url and title in the second block
+    if isinstance(result, Failed):
+        return result
+    out: Content = [text(json.dumps(result))]
+    if args.get("screenshot", False) and args["action"] != "activate":
+        shot = ShotRequest(args["tab_id"], args.get("profile"), label=_label(args), at=result.get("at"))
+        out = screenshot(ctx, shot) + out
+    return out
+
+
+def _target(args: Args) -> str:
+    """What the action aimed at, for its caption."""
+    a = args.get("action", "")
+    if args.get("ref") is not None:
+        return f"ref {args['ref']}"
+    if args.get("selector"):
+        return str(args["selector"])
+    by_action = {"type": lambda: repr(args.get("text", "")), "key": lambda: str(args.get("key", "")),
+                 "navigate": lambda: str(args.get("url", "")),
+                 "scroll": lambda: f"{args.get('deltaY', SCROLL_DELTA_Y)}px"}
+    if a in by_action:
+        return by_action[a]()
+    return f"({args['x']}, {args.get('y')})" if args.get("x") is not None else ""
+
+
+def _label(args: Args) -> str:
+    """Short caption for a recorded frame, e.g. 'click ref 12', "type 'hello'", 'key Enter'."""
+    return f"{args.get('action', '')} {_target(args)}".strip()[:LABEL_CHARS]

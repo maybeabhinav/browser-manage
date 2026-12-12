@@ -135,8 +135,9 @@ await check('[PV2] loading the popup modules and using the api reached no networ
 // --- PV1 ---
 // A URL with a host: http(s), ws(s) or ftp followed by a host name, an IP or a ${...} (a host built at run time)
 const URL_RE = /\b(?:https?|wss?|ftp):\/\/(\$\{|[A-Za-z0-9.-]+)/g;
-// Hosts a literal may name: the Sheets paths used on the open tab, and names reserved for docs and tests (RFC 2606/6761)
-const allowedHost = h => h === 'docs.google.com' || /^(?:[\w-]+\.)*example\.(?:com|net|org)$|\.(?:test|example|invalid|localhost)$|^localhost$/i.test(h);
+// Hosts a literal may name: the Sheets paths used on the open tab, github.com (the server's gh PR lookups, check_prs:
+// spec §3.5), and names reserved for docs and tests (RFC 2606/6761)
+const allowedHost = h => h === 'docs.google.com' || h === 'github.com' || /^(?:[\w-]+\.)*example\.(?:com|net|org)$|\.(?:test|example|invalid|localhost)$|^localhost$/i.test(h);
 // The text of a line that is code: comment-only lines and trailing comments dropped (a docs link may sit there)
 function codeOf(line, py) {
   const t = line.trimStart();

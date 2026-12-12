@@ -1,0 +1,1377 @@
+[
+ {
+  "name": "browser_create_group",
+  "hidden": false,
+  "description": "Group tabs under a title (joins an existing group with that title).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "color": {
+     "type": "string",
+     "description": "e.g. blue, red, green",
+     "default": "blue"
+    },
+    "tab_ids": {
+     "type": "array",
+     "items": {
+      "type": [
+       "integer",
+       "string"
+      ]
+     }
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "tab_ids"
+   ]
+  }
+ },
+ {
+  "name": "browser_get_tabs_ext",
+  "hidden": false,
+  "description": "List tabs (tab_id, title, url, group, handle...; id = tab_id until v4.0). Filters: group (exact title), url_contains, title_contains.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "group": {
+     "type": "string"
+    },
+    "url_contains": {
+     "type": "string"
+    },
+    "title_contains": {
+     "type": "string"
+    },
+    "fields": {
+     "type": [
+      "string",
+      "array"
+     ],
+     "items": {
+      "type": "string"
+     },
+     "description": "Keys to keep, e.g. tab_id,url,title"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_close_group",
+  "hidden": false,
+  "description": "Close every tab in the group(s) titled name (e.g. tabs opened with open_tabs group=...); refuses a name no group has.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "name"
+   ]
+  }
+ },
+ {
+  "name": "browser_close_duplicates",
+  "hidden": true,
+  "description": "Find and close all duplicate tabs (same URL). Keeps one per URL.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_memory",
+  "hidden": true,
+  "description": "Get memory usage per tab with memory hog detection. Returns tabs sorted by memory.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_tab_activity",
+  "hidden": true,
+  "description": "Get tab activity data: open duration, last visited, idle time for each tab.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_stale_tabs",
+  "hidden": true,
+  "description": "Find tabs not visited in X hours. Default threshold is 2 hours.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "threshold_hours": {
+     "type": "number",
+     "description": "Hours of inactivity to consider stale",
+     "default": 2
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_close_by_ids",
+  "hidden": false,
+  "description": "Close tabs by id or handle name. Ids already gone are reported, not an error.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_ids": {
+     "type": "array",
+     "items": {
+      "type": [
+       "integer",
+       "string"
+      ]
+     }
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_ids"
+   ]
+  }
+ },
+ {
+  "name": "browser_open_tabs",
+  "hidden": false,
+  "description": "Open URLs as background tabs (optionally in a group, reused by title) and wait for them to load (wait_until=none: don't). Returns a summary, JSON [{tab_id, url, group_id, ready, title}], then {failed} for refused URLs.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "group": {
+     "type": "string"
+    },
+    "color": {
+     "type": "string",
+     "description": "For a new group",
+     "default": "blue"
+    },
+    "wait_until": {
+     "type": "string",
+     "enum": [
+      "load",
+      "none"
+     ],
+     "default": "load"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "default": 20000,
+     "description": "Total load wait"
+    },
+    "active": {
+     "type": "boolean",
+     "description": "Focus the first tab (needs allow_focus)"
+    },
+    "allow_focus": {
+     "type": "boolean"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "urls"
+   ]
+  }
+ },
+ {
+  "name": "browser_tab",
+  "hidden": false,
+  "description": "Named tab handle (find or open): the tab bound to name, else an open tab matching url/match (also after a restart renumbered tabs), else url opened in the background. Then use the name as tab_id anywhere. list=true lists handles, forget=true deletes one. Never takes focus.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "Letter, then a-z 0-9 _ . - (max 40)"
+    },
+    "url": {
+     "type": "string",
+     "description": "Opened if nothing matches"
+    },
+    "match": {
+     "type": "string",
+     "description": "URL part (* glob); default: url's host+path"
+    },
+    "group": {
+     "type": "string",
+     "description": "A new tab joins it; preferred when matching"
+    },
+    "color": {
+     "type": "string",
+     "default": "blue"
+    },
+    "tab_id": {
+     "type": "integer",
+     "description": "Name this tab"
+    },
+    "open": {
+     "type": "boolean",
+     "default": true
+    },
+    "wait_until": {
+     "type": "string",
+     "enum": [
+      "load",
+      "none"
+     ],
+     "default": "load"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "default": 15000
+    },
+    "forget": {
+     "type": "boolean"
+    },
+    "list": {
+     "type": "boolean"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_list_profiles",
+  "hidden": false,
+  "description": "List the connected browser profiles.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Only this profile"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_search_all_tabs",
+  "hidden": false,
+  "description": "Search tabs of every connected profile by title or URL substring.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "query": {
+     "type": "string"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Only this profile"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "browser_reload_extension",
+  "hidden": false,
+  "description": "Reload the extension from disk in one profile (after extension code changes).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_smart_cleanup",
+  "hidden": true,
+  "description": "Auto-categorize tabs: checks GitHub PR merge status, finds duplicates, sign-in pages, search results, one-time tabs. Returns categorized report with tab IDs ready for closing.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "check_prs": {
+     "type": "boolean",
+     "description": "Check GitHub PR statuses via gh CLI (slower but accurate)",
+     "default": true
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_decision_log",
+  "hidden": true,
+  "description": "Get raw decision log (last 500 tab close/keep decisions with features).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_domain_stats",
+  "hidden": true,
+  "description": "Get per-domain aggregates: close rate, avg lifespan, avg activations.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_record_cleanup",
+  "hidden": true,
+  "description": "Record cleanup results for learning: call AFTER closing tabs. The kept tabs are logged as 'kept' decisions (closed tabs are already logged when they close, so `closed` is only counted).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "kept": {
+     "type": "array",
+     "description": "Tabs that survived: [{tabId, domain}]",
+     "items": {
+      "type": "object"
+     }
+    },
+    "closed": {
+     "type": "array",
+     "description": "Tabs that were closed: [{tabId, domain}] (counted only)",
+     "items": {
+      "type": "object"
+     }
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_predictions",
+  "hidden": true,
+  "description": "Get dispose probability for all current tabs. Shows which tabs the model predicts you'll close.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_tab_report",
+  "hidden": false,
+  "description": "Read-only tab reports, kind: cleanup (merged/closed PRs, duplicates, sign-in/search/new-tab pages; safe_to_close_ids), stale (idle over threshold_hours), activity, memory (JS heap, hogs), predictions, decisions (close/keep log), domains.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "cleanup",
+      "stale",
+      "activity",
+      "memory",
+      "predictions",
+      "decisions",
+      "domains"
+     ]
+    },
+    "check_prs": {
+     "type": "boolean",
+     "default": true,
+     "description": "cleanup only: PR status via gh"
+    },
+    "threshold_hours": {
+     "type": "number",
+     "default": 2,
+     "description": "stale only"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ]
+  }
+ },
+ {
+  "name": "browser_run_script",
+  "hidden": false,
+  "description": "Run JavaScript in a tab's page: raw=true prints only the value (a string verbatim, so JSON.stringify(rows) arrives unescaped); out_path=/abs/file writes the whole result (up to 60 MB; out_encoding=base64 writes a base64 string as bytes). Don't sleep in page JS: use browser_wait_for. The last expression is the result; top-level await/return work; frozen tabs are woken. Results over 20,000 chars are cut. info=true: allowlist + last 20 runs.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "code": {
+     "type": "string"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "description": "1000-60000",
+     "default": 20000
+    },
+    "raw": {
+     "type": "boolean"
+    },
+    "info": {
+     "type": "boolean"
+    },
+    "out_path": {
+     "type": "string",
+     "description": "Absolute; not hidden or under ~/Library"
+    },
+    "overwrite": {
+     "type": "boolean"
+    },
+    "out_encoding": {
+     "type": "string",
+     "enum": [
+      "text",
+      "base64"
+     ],
+     "default": "text"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_script_info",
+  "hidden": true,
+  "description": "Read-only: the script allowlist and the last 20 script runs (url, code, ok/error).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_read_page",
+  "hidden": false,
+  "description": "Accessibility tree of a tab: `role \"name\" [ref=N]` per element, refs for browser_action/upload/wait_for. filter=all adds headings, landmarks and text.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "filter": {
+     "type": "string",
+     "enum": [
+      "interactive",
+      "all"
+     ],
+     "default": "interactive"
+    },
+    "max_chars": {
+     "type": "integer",
+     "default": 30000
+    },
+    "ref": {
+     "type": [
+      "string",
+      "integer"
+     ],
+     "description": "Only this subtree"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_find",
+  "hidden": false,
+  "description": "Find elements by words (\"login button\", \"email\") in role, name, value and placeholder: up to 20 lines with refs.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "query": {
+     "type": "string"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id",
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "browser_get_page_text",
+  "hidden": false,
+  "description": "Readable text of a tab (article/main, else body), or of the element selector/ref names; 8000 chars at a time: the last line gives the offset of the rest.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "selector": {
+     "type": "string"
+    },
+    "ref": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "offset": {
+     "type": "integer",
+     "default": 0
+    },
+    "max_chars": {
+     "type": "integer",
+     "default": 8000,
+     "description": "100-100000"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "default": 15000
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_wait_for",
+  "hidden": false,
+  "description": "Use instead of sleep. Wait until an element (selector, ref) or text (case-sensitive if it has a capital) appears (gone=true: disappears) and/or the URL contains url_contains. Up to 600s (over 100s: raise the shell timeout). Hidden tabs get frames unless paint=false.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "selector": {
+     "type": "string"
+    },
+    "ref": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "text": {
+     "type": "string"
+    },
+    "url_contains": {
+     "type": "string"
+    },
+    "gone": {
+     "type": "boolean"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "default": 10000
+    },
+    "paint": {
+     "type": "boolean",
+     "default": true
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_upload",
+  "hidden": false,
+  "description": "Put local files into an <input type=file> (ref or selector), like the user picking them; never click file inputs. expect_* waits for the reaction; `changed` reports it.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Absolute (~ ok); not hidden or under ~/Library"
+    },
+    "ref": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "selector": {
+     "type": "string"
+    },
+    "expect_text": {
+     "type": "string"
+    },
+    "expect_selector": {
+     "type": "string"
+    },
+    "expect_url": {
+     "type": "string"
+    },
+    "expect_gone": {
+     "type": "boolean"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "default": 15000,
+     "description": "Load+expect budget"
+    },
+    "paint": {
+     "type": "boolean",
+     "default": true,
+     "description": "Paint hidden tab"
+    },
+    "report": {
+     "type": "boolean",
+     "default": true
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id",
+    "paths"
+   ]
+  }
+ },
+ {
+  "name": "browser_download",
+  "hidden": false,
+  "description": "Download with a tab's session (cookies, origin) to out_path: a file, or an existing folder (named by the server, else the URL). Give url (absolute, page-relative, blob:, data:) or the element (selector, ref, text). Up to 47.9 MB. Not for POST forms or downloads a navigation starts.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "url": {
+     "type": "string"
+    },
+    "selector": {
+     "type": "string"
+    },
+    "ref": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "text": {
+     "type": "string",
+     "description": "Link text"
+    },
+    "out_path": {
+     "type": "string",
+     "description": "Absolute; not hidden or under ~/Library"
+    },
+    "overwrite": {
+     "type": "boolean"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "default": 30000,
+     "description": "1000-90000"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id",
+    "out_path"
+   ]
+  }
+ },
+ {
+  "name": "browser_screenshot",
+  "hidden": false,
+  "description": "Screenshot a tab (background too): image + saved path. Crop with selector, ref or clip; full_page up to 8000px, tile=true for all of it as several images.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "full_page": {
+     "type": "boolean"
+    },
+    "tile": {
+     "type": "boolean"
+    },
+    "selector": {
+     "type": "string",
+     "description": "Crop to this element"
+    },
+    "ref": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "clip": {
+     "type": "object",
+     "description": "CSS px, viewport-relative",
+     "properties": {
+      "x": {
+       "type": "number"
+      },
+      "y": {
+       "type": "number"
+      },
+      "width": {
+       "type": "number"
+      },
+      "height": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "width",
+      "height"
+     ]
+    },
+    "format": {
+     "type": "string",
+     "enum": [
+      "jpeg",
+      "png"
+     ],
+     "default": "jpeg"
+    },
+    "path": {
+     "type": "string",
+     "description": "Absolute; default: the run dir, pruned after a day"
+    },
+    "overwrite": {
+     "type": "boolean"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_set_viewport",
+  "hidden": false,
+  "description": "Emulate a viewport (width x height CSS px, dpr, mobile) on a tab until reset=true (the infobar shows meanwhile). No size and no reset: report the current one.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "width": {
+     "type": "integer"
+    },
+    "height": {
+     "type": "integer"
+    },
+    "dpr": {
+     "type": "number",
+     "default": 1
+    },
+    "mobile": {
+     "type": "boolean"
+    },
+    "reset": {
+     "type": "boolean"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_action",
+  "hidden": false,
+  "description": "Act in a tab (background tabs too, no focus change). click by ref, selector, text (any case) or x,y (several: the visible topmost, `hit`); type text (\\n = Enter; clear=true replaces); key (Enter, Shift+Tab...); scroll; navigate url; back; forward; reload (hard=true: no cache); dialog (answer alert/confirm/prompt: accept, text); paint (keep a hidden tab rendering ms); visible (hidden tab acts visible and focused for ms, 0 = off: real input, infobar); activate (steals focus: needs allow_focus=true). On hidden tabs type/key are real input, click/scroll synthetic (real=true: real mouse). Navigations, also ones a click/key starts, wait for load and settle (wait_until=none: don't). expect_text (case-sensitive if it has a capital)/selector/url then wait for that result (expect_gone: to vanish); not met in timeout_ms is an error, but the action was sent: don't repeat it blindly. Result: url, title, ready, `changed` (url/title, dialogs, alerts, headings, new tabs; nothing=true). screenshot=true adds one.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "click",
+      "type",
+      "key",
+      "scroll",
+      "navigate",
+      "back",
+      "forward",
+      "reload",
+      "dialog",
+      "paint",
+      "visible",
+      "activate"
+     ]
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "selector": {
+     "type": "string"
+    },
+    "ref": {
+     "type": [
+      "string",
+      "integer"
+     ]
+    },
+    "text": {
+     "type": "string",
+     "description": "type: text (keep 1.10 as typed: --text='\"1.10\"'); click: visible text"
+    },
+    "clear": {
+     "type": "boolean"
+    },
+    "key": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "deltaY": {
+     "type": "number",
+     "description": "scroll px, default 600"
+    },
+    "deltaX": {
+     "type": "number"
+    },
+    "double": {
+     "type": "boolean"
+    },
+    "button": {
+     "type": "string",
+     "enum": [
+      "left",
+      "right",
+      "middle"
+     ]
+    },
+    "real": {
+     "type": "boolean"
+    },
+    "hard": {
+     "type": "boolean"
+    },
+    "accept": {
+     "type": "boolean",
+     "default": true
+    },
+    "ms": {
+     "type": "integer",
+     "description": "paint 100-15000; visible up to 600000, 0 = off"
+    },
+    "method": {
+     "type": "string",
+     "enum": [
+      "screencast",
+      "pump"
+     ],
+     "description": "paint: frame source"
+    },
+    "wait": {
+     "type": "integer",
+     "description": "Settle ms after the action (400)"
+    },
+    "wait_until": {
+     "type": "string",
+     "enum": [
+      "load",
+      "none"
+     ],
+     "default": "load"
+    },
+    "expect_text": {
+     "type": "string"
+    },
+    "expect_selector": {
+     "type": "string"
+    },
+    "expect_url": {
+     "type": "string"
+    },
+    "expect_gone": {
+     "type": "boolean"
+    },
+    "timeout_ms": {
+     "type": "integer",
+     "default": 15000,
+     "description": "Load+expect budget"
+    },
+    "paint": {
+     "type": "boolean",
+     "default": true,
+     "description": "Paint hidden tab"
+    },
+    "report": {
+     "type": "boolean",
+     "default": true
+    },
+    "screenshot": {
+     "type": "boolean"
+    },
+    "allow_focus": {
+     "type": "boolean"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id",
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "browser_debug",
+  "hidden": false,
+  "description": "Start, stop or check console + network capture on a tab (last 500 each). reload=true captures from page load; duration_ms stops it after that long. Shows the debugging infobar.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "start",
+      "stop",
+      "status"
+     ],
+     "default": "status"
+    },
+    "reload": {
+     "type": "boolean"
+    },
+    "duration_ms": {
+     "type": "integer",
+     "description": "max 60000"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_read_console",
+  "hidden": false,
+  "description": "Read a tab's console (console.*, exceptions, browser log). Starts capture if off (the first read has only what came since). Shows the debugging infobar.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "pattern": {
+     "type": "string",
+     "description": "Regex on text and source URL"
+    },
+    "only_errors": {
+     "type": "boolean"
+    },
+    "page_only": {
+     "type": "boolean",
+     "description": "Hide extension/browser noise",
+     "default": true
+    },
+    "limit": {
+     "type": "integer",
+     "default": 100
+    },
+    "clear": {
+     "type": "boolean"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_read_network",
+  "hidden": false,
+  "description": "Read a tab's network requests. request_id: that response's body (20KB; out_path writes all of it). Starts capture if off (browser_debug start reload=true catches the page load). Shows the debugging infobar.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "url_pattern": {
+     "type": "string",
+     "description": "URL substring"
+    },
+    "only_failed": {
+     "type": "boolean"
+    },
+    "limit": {
+     "type": "integer",
+     "default": 100
+    },
+    "clear": {
+     "type": "boolean"
+    },
+    "request_id": {
+     "type": "string",
+     "description": "Keep 1.10 as typed: --request_id='\"1.10\"'"
+    },
+    "out_path": {
+     "type": "string",
+     "description": "Absolute; not hidden or under ~/Library"
+    },
+    "overwrite": {
+     "type": "boolean"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id"
+   ]
+  }
+ },
+ {
+  "name": "browser_batch",
+  "hidden": true,
+  "description": "Run up to 50 browser tools in one round trip, in order: each action is {tool, args} with the same args you'd pass that tool directly. Outputs (screenshots included) come back labelled by step. Stops at the first failing step unless stop_on_error=false. A top-level profile applies to every step that doesn't set its own.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "actions": {
+     "type": "array",
+     "description": "Steps to run, e.g. [{\"tool\": \"browser_action\", \"args\": {\"tab_id\": 1, \"action\": \"click\", \"selector\": \"#go\"}}]",
+     "items": {
+      "type": "object",
+      "properties": {
+       "tool": {
+        "type": "string"
+       },
+       "args": {
+        "type": "object"
+       }
+      },
+      "required": [
+       "tool"
+      ]
+     }
+    },
+    "stop_on_error": {
+     "type": "boolean",
+     "default": true
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "actions"
+   ]
+  }
+ },
+ {
+  "name": "browser_record",
+  "hidden": true,
+  "description": "Record what happens in a tab as a GIF storyboard. start grabs a first frame; after that every screenshot of the tab (including the automatic one after each browser_action) becomes a labelled frame, with a red circle where clicks landed. stop pauses, export writes the GIF (\u2264960px wide, ~0.8s per frame), status reports frame count. No video: frames only appear when screenshots are taken.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "start",
+      "stop",
+      "export",
+      "status"
+     ]
+    },
+    "path": {
+     "type": "string",
+     "description": "export: output .gif path; default tab-manager-rec-<tab_id>-<ts>-<random>.gif in the private runtime dir (~/Library/Application Support/tab-manager on macOS); not a hidden path or under ~/Library"
+    },
+    "overwrite": {
+     "type": "boolean",
+     "description": "export: replace an existing file at path (refused otherwise)"
+    },
+    "fps": {
+     "type": "number",
+     "minimum": 0.1,
+     "maximum": 50,
+     "description": "export: frames per second (default 1.25, i.e. 0.8s per frame)"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id",
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "browser_sheets_write",
+  "hidden": false,
+  "description": "Write Google Sheets cells in a tab and read each back: ok only when all landed (misses retried once). =... is a formula, a leading ' stores text. Sheets dialogs are reported per cell and closed.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "tab_id": {
+     "type": [
+      "integer",
+      "string"
+     ],
+     "description": "Tab id or handle"
+    },
+    "cells": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Ref -> value on the shown sheet, e.g. {\"F25\": \"done\"}"
+    },
+    "accept_protection_warning": {
+     "type": "boolean",
+     "description": "OK Sheets' 'edit anyway?' warning (only if the user asked)"
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "tab_id",
+    "cells"
+   ]
+  }
+ }
+]

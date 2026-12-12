@@ -1,0 +1,190 @@
+"""files/policy.py: the path policy every caller-given path passes, read or write (F1-F4). Run: cd mcp-server && uv run python3 tests/unit/test_policy.py"""
+
+# Real files in private temp dirs; HOME and the XDG variables are set per check and restored (the policy reads the
+# environment at call time). The policy is a denylist: anything not hidden and outside the guarded folders is allowed.
+import contextlib
+import os
+import pwd
+import sys
+import tempfile
+import unicodedata
+from collections.abc import Iterator
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "component"))
+import kit  # noqa: E402
+
+from browser_manage.files.policy import guarded_dirs, out_path_error, path_policy_error  # noqa: E402
+
+HIDDEN = "hidden or inside a hidden folder"
+LIBRARY = "inside ~/Library"
+REAL_HOME = pwd.getpwuid(os.getuid()).pw_dir
+XDG = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR")
+
+
+@contextlib.contextmanager
+def env(**values: str | None) -> Iterator[None]:
+    """Environment variables set (None: unset) for the block, then restored."""
+    saved = {k: os.environ.get(k) for k in values}
+    try:
+        for k, v in values.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def no_xdg() -> dict[str, None]:
+    """Every XDG variable unset."""
+    return {k: None for k in XDG}
+
+
+def why(path: str) -> str:
+    """path_policy_error's reason, '' when the path is allowed."""
+    return path_policy_error(path, kit.RUN) or ""
+
+
+def check_hidden_parts() -> None:
+    """[F1] a path with any part starting with '.' (file or folder, also reached through '..') is refused; others pass."""
+    d = tempfile.mkdtemp()
+    os.mkdir(os.path.join(d, "sub"))
+    with env(**no_xdg()):
+        for p in (os.path.join(d, ".zshrc"), os.path.join(d, ".ssh", "id_rsa"), os.path.join(d, "sub", "..", ".x"),
+                  os.path.join(d, ".git", "hooks", "pre-commit")):
+            assert HIDDEN in why(p), (p, why(p))
+        for p in (os.path.join(d, "out.json"), os.path.join(d, "sub", "a.b.c"), os.path.join(d, "x.")):
+            assert why(p) == "", (p, why(p))
+    print("PASS [F1] hidden files and folders refused (also via '..'); dotted names that aren't hidden pass")
+
+
+def check_library_casefold() -> None:
+    """[F2] ~/Library is guarded case-insensitively, for $HOME and for the account's real home when HOME points elsewhere."""
+    d = tempfile.mkdtemp()
+    with env(HOME=d, **no_xdg()):
+        # No Library folder exists in this HOME: only the name can refuse these, never an inode
+        for p in (os.path.join(d, "Library", "x"), os.path.join(d, "LIBRARY", "LaunchAgents", "x.plist"), os.path.join(d, "library"),
+                  os.path.join(REAL_HOME, "Library", "LaunchAgents", "x.plist")):
+            assert LIBRARY in why(p), (p, why(p))
+        assert why(os.path.join(d, "Libraryx", "f")) == "" and why(os.path.join(d, "my-Library")) == "", why(os.path.join(d, "Libraryx", "f"))
+    print("PASS [F2] ~/Library refused in any case, with HOME elsewhere too (the account's real home); Libraryx is not it")
+
+
+def check_xdg_dirs() -> None:
+    """[F2] non-hidden $XDG_CONFIG/DATA/STATE/RUNTIME dirs are guarded; one set to the home or a temp dir is ignored."""
+    d = tempfile.mkdtemp()
+    dirs = {k: os.path.join(d, k.lower()) for k in XDG}
+    for v in dirs.values():
+        os.makedirs(os.path.join(v, "systemd", "user"))
+    with env(**dirs):
+        for k, v in dirs.items():
+            p = os.path.join(v, "systemd", "user", "evil.service")
+            assert f"inside ${k}" in why(p), (k, why(p))
+        assert why(os.path.join(d, "fine.txt")) == ""
+    # The home or a temp dir (some containers and dotfiles set one there) would refuse every path in it: ignored
+    for broad in ("/tmp", "/var/tmp", "/", tempfile.gettempdir(), os.path.dirname(tempfile.gettempdir()), REAL_HOME):
+        with env(**{k: broad for k in XDG}):
+            for p in ("/tmp/shot.png", os.path.join(tempfile.gettempdir(), "out.json"), os.path.join(d, "fine.txt")):
+                assert why(p) == "", (broad, p, why(p))
+    print("PASS [F2] $XDG_CONFIG_HOME/DATA/STATE/RUNTIME_DIR guarded by name; one pointing at a temp dir or the home is ignored")
+
+
+def check_run_dir() -> None:
+    """[F2] the server's run dir (registry, sockets) is guarded: a page's bytes must never replace the registry."""
+    registry = os.path.join(kit.RUN, "tab-manager-registry.json")
+    with env(**no_xdg()):
+        assert "inside the server's run dir" in why(registry), why(registry)
+        assert "inside the server's run dir" in why(os.path.join(kit.RUN, "x", "y.png")), why(os.path.join(kit.RUN, "x", "y.png"))
+        assert any(os.path.realpath(g[0]) == os.path.realpath(kit.RUN) for g in guarded_dirs(kit.RUN)), guarded_dirs(kit.RUN)
+    print("PASS [F2] the run dir is a guarded folder (registry and anything under it refused)")
+
+
+def check_given_and_real_path() -> None:
+    """[F3] both the path as given and where its symlinks lead are checked: an innocent name into a hidden or guarded dir is refused."""
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, ".secret"))
+    cfg = os.path.join(d, "cfg")
+    os.makedirs(os.path.join(cfg, "autostart"))
+    os.symlink(os.path.join(d, ".secret"), os.path.join(d, "innocent"))
+    os.symlink(cfg, os.path.join(d, "cfg-link"))
+    with env(**{**no_xdg(), "XDG_CONFIG_HOME": cfg}):
+        assert HIDDEN in why(os.path.join(d, "innocent", "id_rsa")), why(os.path.join(d, "innocent", "id_rsa"))
+        assert "inside $XDG_CONFIG_HOME" in why(os.path.join(d, "cfg-link", "autostart", "evil.desktop"))
+    # And a link pointing out of a guarded dir doesn't clear the path as given
+    os.symlink(d, os.path.join(cfg, "out"))
+    with env(**{**no_xdg(), "XDG_CONFIG_HOME": cfg}):
+        assert "inside $XDG_CONFIG_HOME" in why(os.path.join(cfg, "out", "fine.txt")), why(os.path.join(cfg, "out", "fine.txt"))
+    print("PASS [F3] given path and realpath both checked: links into hidden/guarded dirs refused, a guarded name through a link out too")
+
+
+def check_inode_walk() -> None:
+    """[F4] the same guarded folder under another name (macOS firmlink /System/Volumes/Data, a Unicode-normalized twin) is refused."""
+    ran = []
+    data_alias = "/System/Volumes/Data" + REAL_HOME
+    if sys.platform == "darwin" and os.path.isdir(os.path.join(data_alias, "Library")):
+        with env(**no_xdg()):
+            p = os.path.join(data_alias, "Library", "LaunchAgents", "x.plist")
+            assert os.path.realpath(p) == p, "the firmlink must not be a symlink here"
+            assert LIBRARY in why(p), why(p)
+        ran.append("firmlink")
+    # APFS opens a name in NFC and NFD as one folder: no string check sees it, only the folder's identity
+    d = tempfile.mkdtemp()
+    nfc, nfd = unicodedata.normalize("NFC", "café"), unicodedata.normalize("NFD", "café")
+    guarded = os.path.join(d, nfc)
+    os.makedirs(os.path.join(guarded, "autostart"))
+    twin = os.path.join(d, nfd)
+    if os.path.isdir(twin) and os.stat(twin).st_ino == os.stat(guarded).st_ino and os.path.realpath(twin) != os.path.realpath(guarded):
+        with env(**{**no_xdg(), "XDG_CONFIG_HOME": guarded}):
+            p = os.path.join(twin, "autostart", "evil.desktop")
+            assert "inside $XDG_CONFIG_HOME" in why(p), (p, why(p))
+        ran.append("normalization twin")
+    assert ran or sys.platform != "darwin", "no alias of a guarded folder could be made on this Mac"
+    print(f"PASS [F4] a guarded folder under another name is refused by inode ({', '.join(ran) or 'no alias on this OS'})")
+
+
+def check_out_path_error() -> None:
+    """[F1] [F2] [F3] out_path_error: relative or missing folder, an existing file without overwrite, and the policy, as BASE's texts."""
+    d = tempfile.mkdtemp()
+    existing = os.path.join(d, "have.json")
+    with open(existing, "w", encoding="utf-8") as f:
+        f.write("{}")
+    with env(**no_xdg()):
+        assert out_path_error("net.json", kit.RUN) == "Error: out_path must be an absolute path in an existing directory: net.json"
+        missing = os.path.join(d, "no-such-dir", "f.json")
+        assert out_path_error(missing, kit.RUN) == f"Error: out_path must be an absolute path in an existing directory: {missing}"
+        assert out_path_error(existing, kit.RUN) == f"Error: {existing} already exists; pass overwrite=true to replace it"
+        assert out_path_error(existing, kit.RUN, True) is None and out_path_error(os.path.join(d, "new.json"), kit.RUN) is None
+        hidden = os.path.join(d, ".x.json")
+        assert out_path_error(hidden, kit.RUN, True) == f"Error: refusing to write {hidden}: it is hidden or inside a hidden folder (a path part starts with '.')"
+    print("PASS [F1] [F2] [F3] out_path_error: BASE's texts for relative, missing folder, existing without overwrite, refused by the policy")
+
+
+def check_upload_reads_too() -> None:
+    """[F1] the policy guards reads as well: browser_upload of a hidden or ~/Library file is refused before the extension is asked."""
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, ".secret"))
+    key = os.path.join(d, ".secret", "id_rsa")
+    with open(key, "w", encoding="utf-8") as f:
+        f.write("KEY")
+    with env(**no_xdg()):
+        for p, reason in ((key, "hidden"), ("~/Library/Preferences/x.plist", LIBRARY)):
+            ext = kit.fake()
+            content, failed = kit.run("browser_upload", {"tab_id": 5, "paths": [p], "ref": 1, "profile": "work"}, ext)
+            assert failed and content[0].startswith("Error: refusing to read ") and reason in content[0], content
+            assert ext.calls == [], ext.call_log
+    print("PASS [F1] uploads of hidden or ~/Library files refused before any extension call")
+
+
+def main() -> None:
+    """Run every check."""
+    kit.checks(check_hidden_parts, check_library_casefold, check_xdg_dirs, check_run_dir, check_given_and_real_path, check_inode_walk,
+               check_out_path_error, check_upload_reads_too)
+
+
+if __name__ == "__main__":
+    main()
