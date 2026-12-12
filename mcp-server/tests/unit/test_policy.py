@@ -123,7 +123,7 @@ def check_given_and_real_path() -> None:
 
 
 def check_inode_walk() -> None:
-    """[F4] the same guarded folder under another name (macOS firmlink /System/Volumes/Data, a Unicode-normalized twin) is refused."""
+    """[F4] a guarded folder under another name (a symlinked XDG dir, a macOS firmlink, a Unicode twin) is refused by inode."""
     ran = []
     data_alias = "/System/Volumes/Data" + REAL_HOME
     if sys.platform == "darwin" and os.path.isdir(os.path.join(data_alias, "Library")):
@@ -143,7 +143,16 @@ def check_inode_walk() -> None:
             p = os.path.join(twin, "autostart", "evil.desktop")
             assert "inside $XDG_CONFIG_HOME" in why(p), (p, why(p))
         ran.append("normalization twin")
-    assert ran or sys.platform != "darwin", "no alias of a guarded folder could be made on this Mac"
+    # Every OS: an XDG variable naming its folder through a symlink is guarded by that name, so a path to the real
+    # folder passes every name check; only the folder's identity refuses it
+    real = os.path.join(d, "real-config")
+    os.makedirs(os.path.join(real, "autostart"))
+    link = os.path.join(d, "config-link")
+    os.symlink(real, link)
+    with env(**{**no_xdg(), "XDG_CONFIG_HOME": link}):
+        p = os.path.join(real, "autostart", "evil.desktop")
+        assert "inside $XDG_CONFIG_HOME" in why(p), (p, why(p))
+    ran.append("symlinked XDG dir")
     print(f"PASS [F4] a guarded folder under another name is refused by inode ({', '.join(ran) or 'no alias on this OS'})")
 
 
