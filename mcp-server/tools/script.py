@@ -1,27 +1,28 @@
 """Run JavaScript in a tab's page context, and inspect the script allowlist/log."""
 
-import base64
 import binascii
 import json
 from typing import cast
 
-from ipc import CDP_S, TRANSFER_S, send_extension_command
+from ipc import CDP_S, TRANSFER_S
 from tools.files import out_path_error, write_out
 from tools.registry import tool
-from tools.results import Args, Content, Failed, as_json, ext_call, ext_result, fail, text
-from tools.schemas import TAB_ID, schema
-from tools.shapes import ScriptRun
+from tools.results import Args, Content, Failed, as_json, ext_call, ext_result, ext_send, fail, text
+from tools.schemas import TAB_ID, clamp, schema
+from tools.shapes import ScriptRun, b64_bytes, typed_fields
 
 # Default and range of a script's run time; the extension clamps the same way (script.js)
 SCRIPT_TIMEOUT_MS = 20000
 SCRIPT_TIMEOUT_MIN_MS = 1000
 SCRIPT_TIMEOUT_MAX_MS = 60000
+# A result longer than this is cut (script.js; test_extension_drift checks)
+SCRIPT_RESULT_CAP = 20000
 
 
 @tool("browser_run_script", "Run JavaScript in a tab's page: raw=true prints only the value "
       "(a string verbatim, so JSON.stringify(rows) arrives unescaped); out_path=/abs/file writes the whole result (up to 60 MB; "
       "out_encoding=base64 writes a base64 string as bytes). Don't sleep in page JS: use browser_wait_for. The last expression "
-      "is the result; top-level await/return work; frozen tabs are woken. Results over 20,000 chars are cut. "
+      f"is the result; top-level await/return work; frozen tabs are woken. Results over {SCRIPT_RESULT_CAP:,} chars are cut. "
       "info=true: allowlist + last 20 runs.", schema({
     **TAB_ID,
     "code": {"type": "string"},
@@ -34,22 +35,23 @@ SCRIPT_TIMEOUT_MAX_MS = 60000
 }))
 async def run_script(args: Args) -> Content:
     if args.get("info"):
-        return ext_result(send_extension_command("getScriptInfo", {}, profile=args.get("profile")))
+        return ext_result(ext_send("getScriptInfo", {}, args.get("profile")))
     tab_id, code = args.get("tab_id"), args.get("code")
     if not isinstance(tab_id, int) or not isinstance(code, str) or not code:
         return fail("Error: tab_id (integer) and code (non-empty string) are required (or info=true)")
     # Allowlist is enforced inside the extension against the tab's real hostname
-    timeout_ms = min(max(int(args.get("timeout_ms") or SCRIPT_TIMEOUT_MS), SCRIPT_TIMEOUT_MIN_MS), SCRIPT_TIMEOUT_MAX_MS)
+    # 0 counts as not given (the default), as before, not as the minimum
+    timeout_ms = clamp(args.get("timeout_ms") or None, SCRIPT_TIMEOUT_MS, SCRIPT_TIMEOUT_MIN_MS, SCRIPT_TIMEOUT_MAX_MS)
     out_path, overwrite = args.get("out_path"), bool(args.get("overwrite"))
     if out_path and (err := out_path_error(out_path, overwrite)):
         return fail(err)
     # IPC wait outlives the script timeout (plus a debugger attach and the frozen-tab probe) so the extension's own
     # timeout/frozen error comes back, not ours; plus time to move a big result when it goes to a file
-    r = ext_call(send_extension_command, "runScript", {"tabId": tab_id, "code": code, "timeoutMs": timeout_ms, "full": bool(out_path)}, args,
+    r = ext_call("runScript", {"tabId": tab_id, "code": code, "timeoutMs": timeout_ms, "full": bool(out_path)}, args,
                  timeout=timeout_ms / 1000 + CDP_S + 2 + (TRANSFER_S if out_path else 0))
     if isinstance(r, Failed):
         return r
-    result = cast(ScriptRun, r)
+    result = cast(ScriptRun, typed_fields(r, ScriptRun))
     if out_path:
         return _write_result(result, out_path, args.get("out_encoding") or "text", overwrite)
     if args.get("raw"):
@@ -93,12 +95,12 @@ def _write_result(result: ScriptRun, path: str, encoding: str, overwrite: bool) 
         if not isinstance(value, str):
             return fail(f"Error: out_encoding=base64 needs a string result, got {result.get('type')}")
         try:
-            data = base64.b64decode(value.split(",", 1)[1] if value.startswith("data:") else value, validate=True)
+            data = b64_bytes(value)
         except (binascii.Error, ValueError) as e:
             return fail(f"Error: result is not valid base64: {e}")
     else:
         data = (value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)).encode("utf-8")
-    if (err := write_out(path, data, overwrite)):
+    if (err := write_out(path, data, overwrite, quarantine=True)):
         return fail(err)
     extra = {k: v for k, v in result.items() if k in ("woke", "truncated", "length", "mode")}
     return [text(json.dumps({"path": path, "bytes": len(data), "type": result.get("type"), **extra}))]
@@ -106,4 +108,4 @@ def _write_result(result: ScriptRun, path: str, encoding: str, overwrite: bool) 
 
 @tool("browser_script_info", "Read-only: the script allowlist and the last 20 script runs (url, code, ok/error).", schema(), hidden=True)
 async def script_info(args: Args) -> Content:
-    return ext_result(send_extension_command("getScriptInfo", {}, profile=args.get("profile")))
+    return ext_result(ext_send("getScriptInfo", {}, args.get("profile")))

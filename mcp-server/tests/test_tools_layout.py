@@ -18,14 +18,16 @@ SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS_DIR = os.path.join(SERVER_DIR, "tools")
 sys.path.insert(0, SERVER_DIR)
 
+import ipc  # noqa: E402
 import server  # noqa: E402,F401  (registers every tool)
 import tools  # noqa: E402
-from tools import REGISTRY, TAB_ID, Failed, dispatch, ext_call, schema, text, tool  # noqa: E402
+from tools import REGISTRY, TAB_ID, Failed, dispatch, ext_call, ext_send, schema, text, tool  # noqa: E402
 
 FACADE = "__init__"
-# Where each public name lives; the facade re-exports them all: every name v3.3.0's tools/__init__.py offered, plus ext_call
+# Where each public name lives; the facade re-exports them all: every name v3.3.0's tools/__init__.py offered, plus ext_call and ext_send
 HOMES = {
-    "results": {"Args", "Content", "Failed", "text", "text_of", "as_json", "fail", "ext_error", "ext_result", "ext_call", "unwrap", "tab_id_error"},
+    "results": {"Args", "Content", "Failed", "text", "text_of", "as_json", "fail", "ext_error", "ext_result", "ext_call", "ext_send", "unwrap",
+                "tab_id_error"},
     "shapes": {"Tab", "as_list", "tab_list", "tab_row"},
     "schemas": {"PROFILE_PROP", "schema", "TAB_ID", "TAB_IDS", "REF_PROP", "OBSERVE_PROPS", "OBSERVE_TIMEOUT_MS", "OBSERVE_TIMEOUT_RANGE_MS",
                 "observe_payload"},
@@ -166,9 +168,13 @@ def check_layering():
     assert not bad, "\n".join(bad)
     cycle = find_cycle(graph)
     assert not cycle, f"import cycle in tools: {' -> '.join(cycle)}"
-    # handles resolves names with its own send, the one tests patch (tools.handles.send_extension_command)
-    assert any(isinstance(s, ast.ImportFrom) and s.module == "ipc" and "send_extension_command" in {a.name for a in s.names}
-               for s in parse("handles").body), "tools/handles.py must import send_extension_command from ipc itself"
+    # The transport is looked up in ipc at call time, by tools.results.ext_send only: a test patches ipc.send_extension_command
+    # once and reaches every tool. A module binding its own (from ipc import send_extension_command) would escape that patch
+    binders = [f"tools/{m}.py:{n.lineno}" for m in MODULES for n in ast.walk(parse(m))
+               if (isinstance(n, ast.ImportFrom) and n.module == "ipc" and "send_extension_command" in {a.name for a in n.names})
+               or (isinstance(n, ast.Name) and n.id == "send_extension_command")
+               or (isinstance(n, ast.Attribute) and n.attr == "send_extension_command" and m != "results")]
+    assert not binders, f"call the extension through tools.results (ext_call / ext_send), not send_extension_command: {binders}"
     print(f"PASS import directions: {len(CORE)} core modules follow the table, {len(TOOL_MODULES)} tool modules import names from "
           "submodules (never the facade), ipc/analysis import no tools, no cycle")
 
@@ -236,9 +242,8 @@ def check_dispatch():
     assert isinstance(out, Failed) and texts(out)[0].startswith("Error: unknown tool zz_no_such_tool."), out
     calls = []
     tool(TEMP_TOOL, "layout test tool", schema({**TAB_ID}, required=["tab_id"]), hidden=True)(recorder(calls))
-    handles = importlib.import_module("tools.handles")
-    saved, resolved = handles.send_extension_command, []
-    handles.send_extension_command = lambda action, payload, timeout=10, profile=None: resolved.append((action, payload, profile)) or {"tabId": 812}
+    saved, resolved = ipc.send_extension_command, []
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: resolved.append((action, payload, profile)) or {"tabId": 812}
     try:
         assert REGISTRY[TEMP_TOOL].needs_tab is True, "tool() must set needs_tab for a schema requiring tab_id"
         for bad in ({}, {"tab_id": None}, {"tab_id": 1.5}, {"tab_id": [1]}):
@@ -247,7 +252,7 @@ def check_dispatch():
         for good in (5, "5", " 5 "):
             out = run(TEMP_TOOL, {"tab_id": good, "profile": "p"})
             assert texts(out) == ["ran"] and calls[-1]["tab_id"] == 5 and type(calls[-1]["tab_id"]) is int, (good, out, calls)
-        # Handle names resolve first (through tools.handles' own send), so the check sees the int
+        # Handle names resolve first (through ext_send, so ipc's patched transport), so the check sees the int
         out = run(TEMP_TOOL, {"tab_id": "stmt", "profile": "p"})
         assert texts(out) == ["ran"] and calls[-1]["tab_id"] == 812 and resolved == [("resolveTab", {"name": "stmt"}, "p")], (out, resolved)
         # A string that is no name fails in resolve_handles, before the tab check
@@ -255,7 +260,7 @@ def check_dispatch():
         out = run(TEMP_TOOL, {"tab_id": "my tab", "profile": "p"})
         assert isinstance(out, Failed) and "is neither a tab id nor a handle name" in texts(out)[0] and len(calls) == n, out
     finally:
-        handles.send_extension_command = saved
+        ipc.send_extension_command = saved
         del REGISTRY[TEMP_TOOL]
     # The real tools: dispatch answers before their handlers run
     for name in sorted(NEEDS_TAB):
@@ -268,16 +273,15 @@ def check_dispatch():
             REGISTRY[name] = entry
         assert isinstance(out, Failed) and texts(out) == [TAB_MSG] and not seen, (name, out)
     # browser_run_script isn't checked by dispatch: its own message without a tab, info=true needs none
-    script = importlib.import_module("tools.script")
-    saved, sent = script.send_extension_command, []
-    script.send_extension_command = lambda action, payload, timeout=10, profile=None: sent.append(action) or {"allowed": []}
+    saved, sent = ipc.send_extension_command, []
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: sent.append(action) or {"allowed": []}
     try:
         out = run("browser_run_script", {"code": "1", "profile": "p"})
         assert texts(out) == ["Error: tab_id (integer) and code (non-empty string) are required (or info=true)"] and not sent, out
         out = run("browser_run_script", {"info": True, "profile": "p"})
         assert not isinstance(out, Failed) and sent == ["getScriptInfo"], (out, sent)
     finally:
-        script.send_extension_command = saved
+        ipc.send_extension_command = saved
     print("PASS dispatch: unknown tool, handle names, then tab_id (missing/None/1.5/[1] refused without the handler; 5, '5', names run it); "
           "run_script keeps its own message")
 
@@ -309,48 +313,54 @@ def check_ext_call():
             ([1, 2], {"expect": list}, same), ([1, 2], {"expect": object}, same),
             (None, {}, ["Error: unexpected result: None"])]
     payload, args = {"tabId": 5}, {"tab_id": 5, "profile": "p"}
-    for value, kw, want in rows:
+    # The transport is ipc's, looked up at each call: patching it there is the one patch every tool sees
+    saved, ipc.send_extension_command = ipc.send_extension_command, send
+    try:
+        for value, kw, want in rows:
+            calls.clear()
+            answer[0] = value
+            out = ext_call("readPage", payload, args, **kw)
+            assert calls == [(("readPage", payload), {"profile": "p"})] and calls[0][0][1] is payload, (value, kw, calls)
+            if want is same:
+                assert out is value and not isinstance(out, Failed), (value, kw, out)
+            else:
+                assert isinstance(out, Failed) and texts(out) == want and all(c.type == "text" for c in out), (value, kw, out)
+        answer[0] = {"ok": True}
+        for kw, want_kw in (({}, {"profile": "p"}), ({"timeout": None}, {"profile": "p"}), ({"timeout": 0}, {"profile": "p", "timeout": 0}),
+                            ({"timeout": 42.5}, {"profile": "p", "timeout": 42.5})):
+            calls.clear()
+            ext_call("readPage", payload, args, **kw)
+            assert calls == [(("readPage", payload), want_kw)], (kw, calls)
         calls.clear()
-        answer[0] = value
-        out = ext_call(send, "readPage", payload, args, **kw)
-        assert calls == [(("readPage", payload), {"profile": "p"})] and calls[0][0][1] is payload, (value, kw, calls)
-        if want is same:
-            assert out is value and not isinstance(out, Failed), (value, kw, out)
-        else:
-            assert isinstance(out, Failed) and texts(out) == want and all(c.type == "text" for c in out), (value, kw, out)
-    answer[0] = {"ok": True}
-    for kw, want_kw in (({}, {"profile": "p"}), ({"timeout": None}, {"profile": "p"}), ({"timeout": 0}, {"profile": "p", "timeout": 0}),
-                        ({"timeout": 42.5}, {"profile": "p", "timeout": 42.5})):
+        ext_call("getTabs", {}, {}, expect=list)
+        assert calls == [(("getTabs", {}), {"profile": None})], calls
+        # ext_send: the answer as is (no check), the same forwarding
         calls.clear()
-        ext_call(send, "readPage", payload, args, **kw)
-        assert calls == [(("readPage", payload), want_kw)], (kw, calls)
-    calls.clear()
-    ext_call(send, "getTabs", {}, {}, expect=list)
-    assert calls == [(("getTabs", {}), {"profile": None})], calls
-    # Signature: send, action, payload, args positional; timeout and expect keyword-only; typed with two @overloads
+        answer[0] = {"error": "boom"}
+        assert ext_send("getTabs", {}, "p") == {"error": "boom"} and ext_send("getTabs", {}, None, timeout=3) == {"error": "boom"}
+        assert calls == [(("getTabs", {}), {"profile": "p"}), (("getTabs", {}), {"timeout": 3, "profile": None})], calls
+        # Through a real tool
+        calls.clear()
+        answer[0] = {"error": "boom", "retryable": True}
+        out = run("browser_read_page", {"tab_id": 5, "profile": "p"})
+        assert isinstance(out, Failed) and texts(out) == boom and [(c[0][0], c[1]["profile"]) for c in calls] == [("readPage", "p")], (out, calls)
+    finally:
+        ipc.send_extension_command = saved
+    # Signature: action, payload, args positional; timeout and expect keyword-only; typed with two @overloads
     params = list(inspect.signature(ext_call).parameters.values())
-    assert len(params) == 6 and all(p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in params[:4]), params
-    assert [(p.name, p.kind, p.default) for p in params[4:]] == [("timeout", inspect.Parameter.KEYWORD_ONLY, None),
+    assert len(params) == 5 and all(p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in params[:3]), params
+    assert [(p.name, p.kind, p.default) for p in params[3:]] == [("timeout", inspect.Parameter.KEYWORD_ONLY, None),
                                                                  ("expect", inspect.Parameter.KEYWORD_ONLY, dict)], params
     defs = [s for s in parse("results").body if isinstance(s, ast.FunctionDef) and s.name == "ext_call"]
     overloads = [d for d in defs if any("overload" in (getattr(x, "id", None), getattr(x, "attr", None)) for x in d.decorator_list)]
     assert len(defs) == 3 and len(overloads) == 2, f"ext_call: {len(overloads)} @overload stubs of {len(defs)} defs (want 2 + the body)"
-    # Call sites pass their module's own send, looked up at call time: a test's patch of it is the one called
-    users = [m for m in TOOL_MODULES if calls_to(parse(m), "ext_call")]
-    assert users, "no tool module calls ext_call"
-    for m in users:
-        assert callable(getattr(importlib.import_module(f"tools.{m}"), "send_extension_command", None)), f"tools.{m} calls ext_call without its own send"
-    page = importlib.import_module("tools.page")
-    saved, seen = page.send_extension_command, []
-    page.send_extension_command = lambda action, payload, timeout=10, profile=None: seen.append((action, profile)) or {"error": "boom", "retryable": True}
-    try:
-        out = run("browser_read_page", {"tab_id": 5, "profile": "p"})
-    finally:
-        page.send_extension_command = saved
-    assert isinstance(out, Failed) and texts(out) == boom and seen == [("readPage", "p")], (out, seen)
-    sites = sum(len(calls_to(parse(m), "ext_call")) for m in users)
+    # No tool module keeps a transport of its own (check_layering reads the source; this checks the loaded modules)
+    own = [m for m in TOOL_MODULES + sorted(CORE) if hasattr(importlib.import_module(f"tools.{m}"), "send_extension_command")]
+    assert not own, f"tools modules with their own send_extension_command: {own}"
+    users = [m for m in TOOL_MODULES if calls_to(parse(m), "ext_call") or calls_to(parse(m), "ext_send")]
+    sites = sum(len(calls_to(parse(m), "ext_call")) + len(calls_to(parse(m), "ext_send")) for m in users + ["handles"])
     print(f"PASS ext_call: {len(rows)} result rows, payload passed as is, profile forwarded, timeout only when not None; "
-          f"{sites} call sites in {len(users)} modules use their module's send")
+          f"{sites} call sites in {len(users) + 1} modules, all through ipc's transport at call time")
 
 
 def main():

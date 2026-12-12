@@ -13,6 +13,7 @@ SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(SERVER_DIR)
 sys.path.insert(0, SERVER_DIR)
 
+import ipc  # noqa: E402
 import server  # noqa: E402
 import tools  # noqa: E402
 
@@ -21,19 +22,6 @@ def read(*parts):
     """A repo file's text."""
     with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
         return f.read()
-
-
-def js_actions():
-    """ACTIONS in extension/src/main.js: name -> handler source (top-level keys are indented two spaces)."""
-    block = re.search(r"^export const ACTIONS = \{\n(.*?)^\};", read("extension", "src", "main.js"), re.S | re.M).group(1)
-    parts = re.split(r"^  (\w+):", block, flags=re.M)
-    return dict(zip(parts[1::2], parts[2::2], strict=True))
-
-
-def js_keys(src):
-    """The payload keys an ACTIONS entry declares (`keys: [...]`, for a handler that takes the whole payload), or None."""
-    m = re.search(r"\bkeys: \[([^\]]*)\]", src)
-    return set(re.findall(r"'(\w+)'", m.group(1))) if m else None
 
 
 def tool_props(func):
@@ -85,7 +73,7 @@ def payload_keys(node, func):
 
 
 def py_calls():
-    """Every send_extension_command / send_to_entry / ext_call call with a literal action: (file:line, action, payload keys or None)."""
+    """Every send_extension_command / send_to_entry / ext_call / ext_send call with a literal action: (file:line, action, payload keys or None)."""
     calls = []
     files = [f for f in glob.glob(os.path.join(SERVER_DIR, "**", "*.py"), recursive=True)
              if f"{os.sep}tests{os.sep}" not in f and f"{os.sep}.venv{os.sep}" not in f]
@@ -97,19 +85,18 @@ def py_calls():
             if not isinstance(node, ast.Call):
                 continue
             name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
-            idx = {"send_extension_command": 0, "send_to_entry": 1, "ext_call": 1}.get(name)
-            if name == "ext_call":
-                # ext_call(send_extension_command, action, payload, args): the module's own send (a test's patch of it is the one
-                # called), and action and payload positional, so the checks below see them
-                send = node.args[0] if node.args else None
-                assert len(node.args) >= 3 and isinstance(send, ast.Name) and send.id == "send_extension_command", \
-                    f"{path}:{node.lineno}: ext_call needs (send_extension_command, action, payload, ...) positionally, got {ast.unparse(node)}"
+            idx = {"send_extension_command": 0, "send_to_entry": 1, "ext_call": 0, "ext_send": 0}.get(name)
+            if name in ("ext_call", "ext_send"):
+                # ext_call(action, payload, args) / ext_send(action, payload, profile): action and payload positional, so the
+                # checks below see them
+                assert len(node.args) >= 2, f"{path}:{node.lineno}: {name} needs (action, payload, ...) positionally, got {ast.unparse(node)}"
             if idx is None or len(node.args) <= idx:
                 continue
             action = node.args[idx]
             if not (isinstance(action, ast.Constant) and isinstance(action.value, str)):
-                # Only the transport passes an action through; a tool must name its action, so this test can check it
-                assert os.path.basename(path) == "ipc.py", f"{path}:{node.lineno}: action must be a string literal"
+                # Only the transport (ipc, and tools/results.py's ext_call / ext_send) passes an action through; a tool must
+                # name its action, so this test can check it
+                assert os.path.relpath(path, SERVER_DIR) in ("ipc.py", os.path.join("tools", "results.py")), f"{path}:{node.lineno}: action must be a string literal"
                 continue
             payload = node.args[idx + 1] if len(node.args) > idx + 1 else None
             # The innermost function around the call: where a payload variable is built
@@ -122,32 +109,28 @@ def py_calls():
 
 
 def main():
-    actions = js_actions()
+    # The extension's actions and the payload keys each reads: extension/contract.json (registry.test.mjs checks main.js
+    # handles exactly these, and that each handler reads no key the contract doesn't list)
+    actions = ipc.ACTION_CONTRACT
     assert len(actions) >= 25 and "ping" in actions and "getTabs" in actions, sorted(actions)
     calls = py_calls()
     sent = {a for _, a, _ in calls}
     assert len(sent) >= 25, sorted(sent)  # the scan found the tools' calls, so the checks below aren't vacuous
     missing = [(where, a) for where, a, _ in calls if a not in actions]
-    assert not missing, f"Python sends actions the extension doesn't register in ACTIONS: {missing}"
-    print(f"PASS every action Python sends ({len(sent)} names, {len(calls)} call sites) is in the extension's ACTIONS ({len(actions)})")
+    assert not missing, f"Python sends actions extension/contract.json doesn't have: {missing}"
+    print(f"PASS every action Python sends ({len(sent)} names, {len(calls)} call sites) is in the extension's contract ({len(actions)})")
 
-    # Payload keys: every key Python sends (literal, or built up in a payload variable) must be one the handler reads: its
-    # p.<key> uses, or, for a handler that passes the whole payload on, the keys its ACTIONS entry declares (a typo like
-    # tabID would otherwise be dropped silently). A handler that passes the payload on must declare them
-    whole = sorted(a for a, src in actions.items() if re.search(r"\bp\b(?!\.)", src.split("=>", 1)[-1]) and js_keys(src) is None)
-    assert not whole, f"ACTIONS entries that pass the payload on whole must list the keys they read (keys: [...]): {whole}"
-    checked = declared = 0
+    # Payload keys: every key Python sends (literal, or built up in a payload variable) must be one the action reads, as
+    # contract.json lists them (a typo like tabID would otherwise be dropped silently)
+    checked = 0
     for where, action, keys in calls:
         if keys is None:
             continue
-        reads = js_keys(actions[action])
-        declared += reads is not None
-        if reads is None:
-            reads = set(re.findall(r"\bp\.(\w+)", actions[action].split("=>", 1)[-1]))
-        assert keys <= reads, f"{where}: {action} payload keys {sorted(keys - reads)} aren't read by the handler (it reads {sorted(reads)})"
+        reads = set(actions[action]["keys"])
+        assert keys <= reads, f"{where}: {action} payload keys {sorted(keys - reads)} aren't read by the action (it reads {sorted(reads)})"
         checked += 1
-    assert checked >= 25 and declared >= 14, (checked, declared)
-    print(f"PASS payload keys match what the handler reads ({checked} call sites, {declared} of them against declared keys)")
+    assert checked >= 25, checked
+    print(f"PASS payload keys are ones the action reads ({checked} call sites, against contract.json)")
 
     # The other direction: messages the extension sends the host (identify, rename) and the host's ping
     main_js, host = read("extension", "src", "main.js"), read("native-host", "host.py")
@@ -190,6 +173,17 @@ def main():
     # A release bumps the manifest and gives the version its CHANGELOG section (the release workflow checks the tag)
     assert re.search(rf"^## {re.escape(manifest)} \(\d{{4}}-\d\d-\d\d\)$", read("CHANGELOG.md"), re.M), f"CHANGELOG.md has no '## {manifest} (YYYY-MM-DD)' section"
     print(f"PASS version {manifest} lives only in manifest.json; pyproject reads it dynamically; CHANGELOG.md has its section")
+
+    # A removal promise ("until vX.Y", "go in vX.Y") in the README, a tool description or the server's code names a version
+    # still to come: agents read them (v3.4.0 still said "until v3.3")
+    current = tuple(int(n) for n in manifest.split(".")[:2])
+    texts = {"README.md": read("README.md"), **{os.path.relpath(f, ROOT): read(os.path.relpath(f, ROOT))
+                                                for f in glob.glob(os.path.join(SERVER_DIR, "**", "*.py"), recursive=True)
+                                                if f"{os.sep}tests{os.sep}" not in f and f"{os.sep}.venv{os.sep}" not in f}}
+    promises = [(name, m[0], m[1]) for name, text in texts.items() for m in re.findall(r"((?:until|go in) v(\d+\.\d+))", text)]
+    past = [(name, p) for name, p, v in promises if tuple(int(n) for n in v.split(".")) <= current]
+    assert promises and not past, f"removal promises at or before v{manifest}: {past}"
+    print(f"PASS {len(promises)} removal promises name a version after {manifest}")
 
 
 if __name__ == "__main__":

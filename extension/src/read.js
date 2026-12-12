@@ -1,28 +1,14 @@
-// --- Page reading (read_page / find / page text), wait_for and file upload ---
+// --- Page reading (read_page / find / page text) and wait_for ---
 // Reading runs through chrome.scripting in the isolated world: no debugger needed, so it works on hidden
 // tabs, on tabs where another extension's frame blocks the debugger, and never flashes the infobar.
-import { withDebugger, inPage, isDebuggerUnavailable, unavailableReason } from './cdp.js';
-import { snapshotPage, pageText, waitProbe, uploadTarget, describeUploadTarget, setInputFiles } from './page.js';
+import { inPage, NOT_SCRIPTABLE } from './cdp.js';
+import { snapshotPage, pageText, waitProbe } from './page.js';
+import { targetSelector, notFound } from './target.js';
 import { needsFrames, pumpOnce } from './observe.js';
 import { sleep, clampNumber, isTimeout, CDP_TIMEOUT_MS } from './util.js';
 
 const WAIT_POLL_MS = 200;
 const WAIT_MAX_MS = 60000;
-// The isolated runner's empty answer: the page couldn't be scripted
-const NOT_SCRIPTABLE = 'page returned nothing (not scriptable: browser/extension page?)';
-
-// read_page refs are data-bm-ref attributes; accept "ref_12", "12" or 12
-export function refSelector(ref) {
-  const n = String(ref).replace(/\D/g, '');
-  return n ? `[data-bm-ref="${n}"]` : null;
-}
-
-// The selector a call targets: its ref's, else its own selector (null for a ref without digits)
-export const targetSelector = p => (p.ref != null ? refSelector(p.ref) : p.selector);
-// What the agent hears when that target isn't on the page
-export const notFound = p => (p.ref != null ? `ref ${p.ref} not found (page changed? read the page again)`
-  : p.byText ? `the element with text "${p.text}" disappeared before the click (the page changed); try again`
-    : `selector not found: ${p.selector}`);
 
 const isolated = (tabId, func, args) => inPage(tabId, func, args, CDP_TIMEOUT_MS, 'ISOLATED');
 
@@ -118,52 +104,4 @@ export async function waitFor(tabId, p = {}) {
     }
     await sleep(WAIT_POLL_MS);
   }
-}
-
-// Debugger path: DOM.setFileInputFiles with real paths (any size, fires input + change).
-// Fallback when another extension's frame blocks the debugger (or there is none): p.files = [{name, type, b64}]
-// sent by the server
-export async function uploadFiles(tabId, p = {}) {
-  if (typeof tabId !== 'number') return { error: 'tabId (number) required' };
-  const selector = targetSelector(p);
-  if (!selector) return { error: 'upload needs ref or selector of the file input' };
-  if (!Array.isArray(p.paths) || !p.paths.length) return { error: 'paths required' };
-  let reason;
-  try {
-    return await withDebugger(tabId, async (cmd) => {
-      const r = await cmd('Runtime.evaluate', { expression: `(${uploadTarget})(${JSON.stringify(selector)})`, returnByValue: false });
-      // A page error has no node to set files on: its own message, not CDP's "Object id doesn't reference a Node"
-      if (r.exceptionDetails) {
-        const x = r.exceptionDetails;
-        // The thrown object stays in the page's object table until released, like the input below
-        for (const objectId of new Set([r.result?.objectId, x.exception?.objectId])) {
-          if (objectId) cmd('Runtime.releaseObject', { objectId }).catch(() => {});
-        }
-        return { error: `page script failed: ${(x.exception?.description || x.text || 'unknown error').split('\n')[0]}` };
-      }
-      if (r.result.type === 'string') return { error: r.result.value };
-      let which;
-      try {
-        await cmd('DOM.setFileInputFiles', { files: p.paths, objectId: r.result.objectId });
-        // Name the input the files went into: with several matching inputs, a wrong pick shows up here, not later
-        const described = await cmd('Runtime.callFunctionOn', {
-          objectId: r.result.objectId, functionDeclaration: String(describeUploadTarget), arguments: [{ value: selector }],
-          returnByValue: true,
-        });
-        which = described.result.value || {};
-      } finally {
-        cmd('Runtime.releaseObject', { objectId: r.result.objectId }).catch(() => {});
-      }
-      return { ok: true, uploaded: p.paths.length, mode: 'debugger', ...which };
-    });
-  } catch (e) {
-    if (!isDebuggerUnavailable(e)) return { error: e.message };
-    reason = unavailableReason(e);
-  }
-  if (!Array.isArray(p.files) || !p.files.length) {
-    return { error: `${reason[0].toUpperCase()}${reason.slice(1)}, and the files are too large for the in-page fallback (700KB total)` };
-  }
-  const r = await inPage(tabId, setInputFiles, [selector, p.files]);
-  // No answer at all is a failure too: { error: undefined } would read as success
-  return r === 'ok' ? { ok: true, uploaded: p.files.length, mode: `in-page (${reason})` } : { error: r || NOT_SCRIPTABLE };
 }

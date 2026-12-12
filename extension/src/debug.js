@@ -262,7 +262,8 @@ export async function readConsole(tabId, { pattern, onlyErrors = false, limit = 
   if (pageOnly) out.hiddenNoise = cap.console.length - own.length;
   if (started) out.note = STARTED_NOTE;
   else if (!cap.active) out.note = STOPPED_NOTE;
-  if (clear) cap.console = [];
+  // The drops counted so far went with the buffer: the next read counts from here
+  if (clear) { cap.console = []; cap.dropped.console = 0; }
   return out;
 }
 
@@ -307,6 +308,6 @@ export async function readNetwork(tabId, {
   };
   if (started) out.note = STARTED_NOTE_NETWORK;
   else if (!cap.active) out.note = STOPPED_NOTE + ' Response bodies are only available while capture is on.';
-  if (clear) cap.network.clear();
+  if (clear) { cap.network.clear(); cap.dropped.network = 0; }
   return out;
 }

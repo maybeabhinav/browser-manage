@@ -1,22 +1,31 @@
 name: Release
 
-# On a published GitHub release: the tag must be the manifest's version with a CHANGELOG.md section, every check
-# runs on the tagged commit, and the extension (without its tests and page.js's sources) is attached to the release as a zip
+# On a pushed tag v<version>: the tag must be the manifest's version with a CHANGELOG.md section, every check runs on
+# the tagged commit, the extension zip (without its tests and page.js's sources) is unzipped and loaded in Chrome for
+# Testing with the real native host, and only then does the release go out: a draft gets the zip (notes from the
+# CHANGELOG.md section, or a draft written by hand before the tag push), the zip GitHub serves is compared with the
+# tested one, and the draft is published. Nothing is public before every check passed (docs/releasing.md).
+# Two jobs: `checks` runs every check and third-party tool (npm, uvx, Chrome for Testing) with a read-only token and
+# hands the tested zip on as an artifact; `publish`, the only job that may write, runs after it and only gh
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
 
-permissions:
-  contents: write   # upload the zip to the release
+permissions: {}
 
 jobs:
-  release:
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    permissions:
+      contents: read
     env:
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ github.ref_name }}
+      ZIP: browser-manage-extension-${{ github.ref_name }}.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # the checks run without the write token in .git/config
       - name: The tag is v<manifest version>, and CHANGELOG.md has that version's section
         run: |
           version=$(python3 -c 'import json; print(json.load(open("extension/manifest.json"))["version"])')
@@ -26,6 +35,10 @@ jobs:
         id: py39
         with:
           python-version: "3.9"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: py
+        with:
+          python-version: "3.13"   # host.py and the ipc.py client in the smoke test (ipc.py needs 3.10+)
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           python-version: "3.13"
@@ -37,14 +50,66 @@ jobs:
       - name: Every check (scripts/test.sh all; capture.test needs macOS, as in CI)
         env:
           PY39: ${{ steps.py39.outputs.python-path }}
+          BM_PYTHON: ${{ steps.py.outputs.python-path }}
           SKIP_TESTS: capture.test.mjs
           CFT_CACHE: ${{ runner.temp }}/chrome-for-testing
         run: scripts/test.sh all
-      - name: Attach the extension as a zip
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build the extension zip
         run: |
-          zip -r "browser-manage-extension-$TAG.zip" extension -x 'extension/*.test.*' 'extension/*.smoke.mjs' \
-            'extension/virtual-clock.mjs' 'extension/features.fixture.json' 'extension/page-src/*'
-          unzip -l "browser-manage-extension-$TAG.zip"
-          gh release upload "$TAG" "browser-manage-extension-$TAG.zip" --clobber
+          # Sources of generated files stay out, like the tests: page-src (page.js), contract.json (src/contract.js)
+          zip -r "$ZIP" extension -x 'extension/*.test.*' 'extension/*.smoke.mjs' \
+            'extension/virtual-clock.mjs' 'extension/features.fixture.json' 'extension/page-src/*' 'extension/contract.json'
+          unzip -l "$ZIP"
+      - name: The unzipped release in Chrome for Testing, with the native host (what a user loads)
+        env:
+          BM_PYTHON: ${{ steps.py.outputs.python-path }}
+          CFT_CACHE: ${{ runner.temp }}/chrome-for-testing
+        run: |
+          rm -rf "$RUNNER_TEMP/unzipped" && mkdir "$RUNNER_TEMP/unzipped"
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/unzipped"
+          EXT_DIR="$RUNNER_TEMP/unzipped/extension" scripts/test.sh smoke
+      - name: The release notes (this version's CHANGELOG.md section), used if publish drafts the release
+        run: awk -v v="${TAG#v}" 'index($0, "## " v " (") == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+      - name: Hand the tested zip and the notes to the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            ${{ env.ZIP }}
+            notes.md
+          if-no-files-found: error
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write   # draft the release, upload the zip, publish
+      actions: read     # gh run download: this run's artifact
+    env:
+      TAG: ${{ github.ref_name }}
+      ZIP: browser-manage-extension-${{ github.ref_name }}.zip
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    # Only gh (preinstalled on the runner) runs here: no checkout, no npm, no third-party action holds the write token
+    steps:
+      - name: The zip the checks job tested, and its notes
+        run: gh run download "$GITHUB_RUN_ID" --name release --dir "$RUNNER_TEMP/release"
+      - name: Draft the release with the zip, check the zip GitHub serves, publish
+        working-directory: ${{ runner.temp }}/release
+        run: |
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [[ $draft == none ]]; then
+            # Notes: this version's CHANGELOG.md section (edit them on GitHub afterwards if they need more)
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md "$ZIP"
+          else
+            # A draft written by hand before the tag push keeps its notes. One already published went out before its
+            # checks (published by hand): it still gets the tested zip, and the run says so
+            [[ $draft == true ]] || echo "::warning::release $TAG was published before its checks ran; draft releases are published by this workflow (docs/releasing.md)"
+            gh release upload "$TAG" "$ZIP" --clobber
+          fi
+          mkdir -p "$RUNNER_TEMP/served"
+          gh release download "$TAG" --pattern "$ZIP" --dir "$RUNNER_TEMP/served" --clobber
+          cmp "$ZIP" "$RUNNER_TEMP/served/$ZIP"
+          if [[ $draft != false ]]; then gh release edit "$TAG" --draft=false; fi
+          gh release view "$TAG" --json isDraft,assets --jq '{isDraft, assets: [.assets[].name]}'

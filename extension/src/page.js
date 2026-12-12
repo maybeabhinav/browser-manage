@@ -168,7 +168,15 @@ export function domAction(p) {
     const inDialog = el.closest(DIALOG_SEL) ? ' (in dialog)' : '';
     return { ok: true, hit: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (tid ? `[data-testid="${tid}"]` : '') + inDialog };
   }
-  if (p.action === 'type') { el.focus?.(); return document.execCommand('insertText', false, p.text) ? 'ok' : 'insertText failed'; }
+  if (p.action === 'type') {
+    el.focus?.();
+    // clear=true: what the field holds is selected first, so the text replaces it (the CDP path sends Cmd/Ctrl+A)
+    if (p.clear) {
+      if (el.isContentEditable) document.execCommand('selectAll');
+      else el.select?.();
+    }
+    return document.execCommand('insertText', false, p.text) ? 'ok' : 'insertText failed';
+  }
   if (p.action === 'key') {
     const o = { key: p.key, code: p.key, bubbles: true, cancelable: true };
     const go = el.dispatchEvent(new KeyboardEvent('keydown', o)); el.dispatchEvent(new KeyboardEvent('keyup', o));
@@ -192,12 +200,13 @@ export function markByText(text, mark) {
     '[role=switch],[role=treeitem],[onclick],[tabindex]:not([tabindex="-1"])';
   // Whitespace runs collapsed to one space, trimmed
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  // Text as click text= compares it: whitespace runs collapsed, case ignored (wait_for text and expect_text: waitProbe)
+  const normText = s => clean(s).toLowerCase();
   // end of shared helpers
-  const norm = s => clean(s).toLowerCase();
-  const want = norm(text);
+  const want = normText(text);
   if (!want) return { error: 'text is empty' };
   const shown = e => !e.closest('[hidden],[aria-hidden=true]') && (!e.checkVisibility || e.checkVisibility({ visibilityProperty: true }));
-  const label = e => norm([e.getAttribute('aria-label'), e.getAttribute('title'), e.tagName === 'INPUT' ? e.value : '']
+  const label = e => normText([e.getAttribute('aria-label'), e.getAttribute('title'), e.tagName === 'INPUT' ? e.value : '']
     .filter(Boolean).join(' '));
   // An element's cleaned text, or null once it passes 200 chars. Read node by node so it stops there: this runs for
   // every text node holding the first word, and a big ancestor's whole textContent costs its whole subtree
@@ -207,9 +216,9 @@ export function markByText(text, mark) {
     let s = '';
     for (let n; (n = w.nextNode());) {
       s += n.data.replace(/\s+/g, ' ');
-      if (s.length > MAX_TEXT && norm(s).length > MAX_TEXT) return null;
+      if (s.length > MAX_TEXT && normText(s).length > MAX_TEXT) return null;
     }
-    return norm(s);
+    return normText(s);
   };
   // Text nodes holding the first word, climbed (a few levels, short texts only) to the element whose whole text
   // has the wanted text: "View <b>Statement</b>" splits across nodes. Labels (aria-label, title, button value) too.
@@ -726,20 +735,24 @@ export function pageText(opts) {
     for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
     return null;
   };
+  // An element's rendered text (innerText), or, when that is empty (a tab that never painted can report it so while its
+  // text is there), its text nodes outside scripts and styles: [text, fromTextContent]
+  const renderedText = e => {
+    const t = (e && e.innerText) || '';
+    if (t.trim() || !e) return [t, false];
+    let s = '';
+    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) if (!n.parentElement.closest('script,style,noscript,template')) s += n.data + ' ';
+    return [s, !!s.trim()];
+  };
   // end of shared helpers
   const { selector = null, scope = ' (selector)', offset = 0, maxChars = 8000 } = opts || {};
   // Keeps line breaks (unlike the whitespace-collapsing `clean` of the other in-page functions)
   const tidy = t => (t || '').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  // [text, fromTextContent]: a tab that never painted can report empty innerText while its text is there, so the
-  // text nodes are read then (not those of scripts and styles)
+  // [text, fromTextContent]: the rendered text, tidied (text nodes in a tab that never painted: renderedText)
   const textOf = e => {
-    const t = tidy(e && e.innerText);
-    if (t || !e) return [t, false];
-    let s = '';
-    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode());) if (!n.parentElement.closest('script,style,noscript,template')) s += n.data + ' ';
-    const c = tidy(s.replace(/[ \t]+/g, ' '));
-    return [c, !!c];
+    const [raw, fromContent] = renderedText(e);
+    return [tidy(fromContent ? raw.replace(/[ \t]+/g, ' ') : raw), fromContent];
   };
   const main = () => {
     const body = document.body;
@@ -767,7 +780,10 @@ export function pageText(opts) {
   };
 }
 
-// wait_for probe: is the selector present (open shadow roots included) / is the text on the page?
+// wait_for probe: is the selector present (open shadow roots included) / is the text on the page? Text is a substring of
+// the rendered text (or the text nodes of a tab that never painted), whitespace runs collapsed, in "smart case": with a
+// capital in it, case counts ("Saved" isn't met by "Unsaved changes", "Error" is gone from "0 errors found"); all lower
+// case, case is ignored as click text= ignores it (normText)
 export function waitProbe(p) {
   // shared helpers (generated from page-src/lib)
   // The first match, open shadow roots included (depth-first), or null
@@ -777,6 +793,20 @@ export function waitProbe(p) {
     for (const e of root.querySelectorAll('*')) if (e.shadowRoot) { const h = deepQuery(sel, e.shadowRoot); if (h) return h; }
     return null;
   };
+  // Whitespace runs collapsed to one space, trimmed
+  const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  // Text as click text= compares it: whitespace runs collapsed, case ignored (wait_for text and expect_text: waitProbe)
+  const normText = s => clean(s).toLowerCase();
+  // An element's rendered text (innerText), or, when that is empty (a tab that never painted can report it so while its
+  // text is there), its text nodes outside scripts and styles: [text, fromTextContent]
+  const renderedText = e => {
+    const t = (e && e.innerText) || '';
+    if (t.trim() || !e) return [t, false];
+    let s = '';
+    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) if (!n.parentElement.closest('script,style,noscript,template')) s += n.data + ' ';
+    return [s, !!s.trim()];
+  };
   // end of shared helpers
   const out = {};
   try {
@@ -784,7 +814,10 @@ export function waitProbe(p) {
   } catch (e) {
     return { error: `bad selector: ${e.message}` };
   }
-  if (p.text) out.text = !!document.body && document.body.innerText.includes(p.text);
+  if (p.text) {
+    const fold = p.text === p.text.toLowerCase() ? normText : clean;
+    out.text = !!document.body && fold(renderedText(document.body)[0]).includes(fold(p.text));
+  }
   return out;
 }
 
@@ -818,18 +851,27 @@ export function linkTarget(sel) {
 
 // runScript fallback body: indirect eval in the page's main world (subject to the page's own CSP).
 // Top-level await/return are SyntaxErrors for eval: retry as an awaited expression, then as an async
-// function body (there the value comes from `return`, since eval can't report a body's last expression)
+// function body (there the value comes from `return`, since eval can't report a body's last expression).
+// Only a parse error moves on to the next form: eval throws it before any of the code runs, and a wrapper that parses
+// never throws (its errors reject the promise it returns). The value is awaited apart from that, so code that ran is
+// never run again, whatever it throws (JSON.parse's SyntaxError included). One contrived case still runs twice: code that
+// itself throws a SyntaxError with one of these messages while running (its own `eval("await 1")`) looks like a parse
+// error and runs again in the wrapper; telling them apart needs a parse that doesn't run the code, which eval has not
 export async function pageEval(c) {
-  const run = async src => { const v = await (0, eval)(src); return { ok: true, s: JSON.stringify(v) ?? 'undefined', t: typeof v }; };
-  try { return await run(c); }
-  catch (err) {
-    if (err instanceof SyntaxError && /await|return/.test(err.message)) {
-      for (const src of [`(async () => (${c}\n))()`, `(async () => {\n${c}\n})()`]) {
-        try { return await run(src); }
-        catch (e2) { if (!(e2 instanceof SyntaxError)) return { ok: false, err: String(e2) }; }
-      }
+  const parse = src => { try { return { v: (0, eval)(src) }; } catch (err) { return { err }; } };
+  let r = parse(c);
+  if (r.err instanceof SyntaxError && /await is only valid|Illegal return/.test(r.err.message)) {
+    for (const src of [`(async () => (${c}\n))()`, `(async () => {\n${c}\n})()`]) {
+      const w = parse(src);
+      if (!(w.err instanceof SyntaxError)) { r = w; break; }
     }
-    return { ok: false, err: String(err) };
+  }
+  if (r.err) return { ok: false, err: String(r.err) };
+  try {
+    const v = await r.v;
+    return { ok: true, s: JSON.stringify(v) ?? 'undefined', t: typeof v };
+  } catch (e) {
+    return { ok: false, err: String(e) };
   }
 }
 
@@ -882,17 +924,24 @@ export function uploadTarget(sel) {
   return inputs.find(x => x.closest(DIALOG_SEL)) || inputs[0];
 }
 
-// Describes the file input an upload went into, with how many inputs the selector matched (this = the input)
+// Describes the file input an upload went into, with how many elements the selector matched, open shadow roots
+// included like the pick (this = the input)
 export function describeUploadTarget(sel) {
   // shared helpers (generated from page-src/lib)
   // An open dialog
   const DIALOG_SEL = '[role=dialog],[aria-modal=true]';
+  // Every match (open shadow roots included)
+  const deepAll = (q, root = document, out = []) => {
+    out.push(...root.querySelectorAll(q));
+    for (const x of root.querySelectorAll('*')) if (x.shadowRoot) deepAll(q, x.shadowRoot, out);
+    return out;
+  };
   // end of shared helpers
   const tid = this.getAttribute('data-testid');
   return {
     target: 'input' + (tid ? `[data-testid="${tid}"]` : '') + (this.accept ? `[accept="${this.accept.slice(0, 40)}"]` : '')
       + (this.closest(DIALOG_SEL) ? ' (in dialog)' : ''),
-    matches: document.querySelectorAll(sel).length,
+    matches: deepAll(sel).length,
   };
 }
 

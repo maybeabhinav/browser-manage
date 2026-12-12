@@ -88,6 +88,9 @@ def prefetch_pr_statuses(urls: Iterable[str]) -> None:
 # The classifier needs this many decisions before it predicts, and calls itself confident past HIGH_CONFIDENCE_DECISIONS
 COLD_START_DECISIONS = 30
 HIGH_CONFIDENCE_DECISIONS = 100
+# Nor before each outcome has MIN_PER_OUTCOME decisions: every close logs 'closed', but 'kept' comes only from
+# browser_record_cleanup, and an empty class's centroid is all zeros, so every tab older than the closed ones looked disposable
+MIN_PER_OUTCOME = 1
 # A kept tab predicted above this is listed as likely disposable
 DISPOSE_THRESHOLD = 0.6
 
@@ -166,7 +169,7 @@ def predict_dispose_probability(features: dict[str, Any], decision_log: list[dic
     kept = [d for d in decision_log if d.get('outcome') == 'kept']
     total = len(closed) + len(kept)
 
-    if total < COLD_START_DECISIONS:
+    if total < COLD_START_DECISIONS or min(len(closed), len(kept)) < MIN_PER_OUTCOME:
         return {'probability': None, 'confidence': 'cold_start', 'total_decisions': total}
 
     closed_centroid = compute_centroid(closed, NUMERIC_FEATURES)

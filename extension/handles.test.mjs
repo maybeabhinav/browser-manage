@@ -215,5 +215,12 @@ r = await get({ name: 'site', url: 'https://site.example/settings' });
 assert.deepStrictEqual([r.how, r.tab_id !== home, local.tabHandles.site.match], ['opened', true, 'site.example/settings'], JSON.stringify(r));
 console.log('PASS a custom match that covers the new url is kept; a default one is re-pointed');
 
+// The default match drops a trailing slash: a url ending in "/" finds the open page without it
+tabs.push(tab(7, 'https://wiki.example/guide'));
+calls.length = 0;
+r = await get({ name: 'guide', url: 'https://wiki.example/guide/' });
+assert.deepStrictEqual([r.how, r.tab_id, local.tabHandles.guide.match, calls.length], ['found', 7, 'wiki.example/guide', 0], JSON.stringify(r));
+console.log('PASS a default match without its trailing slash');
+
 console.log('handles OK');
 process.exit(0); // tracking.js (imported through tabs.js) keeps a persist timer

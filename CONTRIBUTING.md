@@ -6,5 +6,8 @@
 - Tests wait on conditions, not time: the virtual clock (`extension/virtual-clock.mjs`) in browserless JS tests,
   `time.monotonic()` with generous upper bounds in Python.
 - One logical change per commit, one-line commit messages. Note user-visible changes under "Unreleased" in CHANGELOG.md.
-- Releases: bump `extension/manifest.json`, rename "Unreleased" in CHANGELOG.md to that version, publish a GitHub release
-  `v<version>`; the release workflow checks the tag, runs every check and attaches the extension zip.
+  A PR of several logical changes is rebase-merged, so each commit stays bisectable on main. What a PR shows beyond CI
+  (the browser_action comparison, a live check, the review summary, each with the commit it ran on): docs/releasing.md.
+- Releases (docs/releasing.md): bump `extension/manifest.json`, rename "Unreleased" in CHANGELOG.md to that version, merge,
+  then push the tag `v<version>`. The release workflow checks the tag, runs every check, loads the unzipped extension zip
+  with the real native host, drafts the release with the zip and publishes it only then. Never publish a release by hand.

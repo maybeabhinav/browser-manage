@@ -16,9 +16,8 @@ os.environ["TAB_MANAGER_DIR"] = tempfile.mkdtemp(prefix="tm-tools-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import analysis  # noqa: E402
+import ipc  # noqa: E402
 import server  # noqa: E402,F401  (registers every tool)
-import tools.learning as learning  # noqa: E402
-import tools.tabs as tabs  # noqa: E402
 from tools import dispatch  # noqa: E402
 
 GCP = "https://console.cloud.google.com/logs/query?project="
@@ -138,7 +137,7 @@ def fake_send(action, payload, timeout=10, profile=None):
     return {"data": []}
 
 
-tabs.send_extension_command = learning.send_extension_command = fake_send
+ipc.send_extension_command = fake_send
 
 
 def main():

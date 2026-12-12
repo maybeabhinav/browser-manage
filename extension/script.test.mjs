@@ -14,6 +14,7 @@ let tabUrl = 'https://example.com/';
 let pageHost = 'example.com'; // location.hostname in the page when the script is about to run
 let attachError = null;
 let frozenProbes = 0; // task probes a frozen page leaves unanswered before it runs tasks again
+let pageEvalSilent = false; // the page-eval fallback gets no answer at all (a page that takes no scripts)
 const ran = []; // scripts that reached the page: [path, code]
 const sentMethods = [];
 globalThis.chrome = {
@@ -39,7 +40,7 @@ globalThis.chrome = {
     executeScript: async ({ func, args }) => {
       if (func.name !== 'pageEval') return [{ result: pageHost }]; // the fallback's own hostname check
       ran.push(['page-eval', args[0]]);
-      return [{ result: { ok: true, s: '42', t: 'number' } }];
+      return [pageEvalSilent ? {} : { result: { ok: true, s: '42', t: 'number' } }];
     },
   },
 };
@@ -75,6 +76,10 @@ assert.deepStrictEqual(r, { error: 'tab navigated to a non-allowlisted domain', 
 assert.strictEqual(ran.length, 0);
 pageHost = 'app.other.example';
 assert.deepStrictEqual(await runScript(2, '6 * 7', 2000), { result: 42, type: 'number', mode: 'page-eval' });
+// No answer from the page at all: says so, not "Cannot read properties of undefined"
+pageEvalSilent = true;
+assert.deepStrictEqual(await runScript(2, '6 * 7', 2000), { error: 'page returned nothing (not scriptable: browser/extension page?)', mode: 'page-eval' });
+pageEvalSilent = false;
 attachError = null;
 console.log('PASS a tab that navigated off the list is refused at the run (debugger and page-eval paths)');
 
@@ -90,6 +95,30 @@ r = await runScript(1, '6 * 7', 2000);
 assert.deepStrictEqual(r, { result: 42, type: 'number', woke: 'tab was frozen (sleeping); woke it before running' });
 assert.ok(sentMethods.includes('Page.setWebLifecycleState'));
 console.log('PASS a frozen tab is woken first');
+
+// pageEval, the fallback's in-page body, run here in node. Code that ran is never run again: a top-level await whose
+// value rejects with a SyntaxError (r.json() on an HTML error page) fetched once and reports that error, not the parse
+// error of the first try; a SyntaxError thrown while running (no await) too
+const { pageEval } = await import('./src/page.js');
+const realFetch = globalThis.fetch;
+let fetches = 0;
+globalThis.fetch = async () => { fetches++; return { json: async () => JSON.parse('<!doctype html>') }; };
+r = await pageEval('await fetch("/api/x").then(r => r.json())');
+globalThis.fetch = realFetch;
+assert.deepStrictEqual([fetches, r.ok, /is not valid JSON/.test(r.err)], [1, false, true], JSON.stringify(r));
+globalThis.runs = 0;
+r = await pageEval('globalThis.runs++; JSON.parse("return")');
+assert.deepStrictEqual([globalThis.runs, r.ok, /is not valid JSON/.test(r.err)], [1, false, true], JSON.stringify(r));
+// The three forms still run: a script, a top-level await expression, a body with return
+const answer = { ok: true, s: '42', t: 'number' };
+assert.deepStrictEqual(await pageEval('6 * 7'), answer);
+assert.deepStrictEqual(await pageEval('await Promise.resolve(6 * 7)'), answer);
+assert.deepStrictEqual(await pageEval('const x = await Promise.resolve(6);\nreturn x * 7;'), answer);
+assert.deepStrictEqual(await pageEval('if (true) return 42'), answer);
+// A script that doesn't parse in any form reports its own parse error
+r = await pageEval('6 *');
+assert.deepStrictEqual([r.ok, /^SyntaxError/.test(r.err)], [false, true], JSON.stringify(r));
+console.log('PASS pageEval runs code once: a runtime SyntaxError is reported, never retried');
 
 console.log('script OK');
 process.exit(0); // the debugger session's idle-detach timer would otherwise keep node alive for 30s

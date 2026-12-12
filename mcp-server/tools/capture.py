@@ -5,9 +5,6 @@ import binascii
 import contextlib
 import json
 import os
-import re
-import shutil
-import stat
 import sys
 import time
 import traceback
@@ -17,33 +14,27 @@ from typing import Any, cast
 
 from mcp.types import ImageContent
 
-from ipc import ACTION_TIMEOUT_S, BASE_DIR, SHOT_TIMEOUT_S, send_extension_command
-from tools.files import new_tmp_file, out_path_error, write_out
+from ipc import ACTION_TIMEOUT_S, BASE_DIR, SHOT_TIMEOUT_S
+from tools.files import RUN_FILE_PREFIXES, new_tmp_file, out_path_error, prune_run_dir, write_out
 from tools.registry import tool
-from tools.results import Args, Content, Failed, ext_call, fail, text
+from tools.results import Args, Content, Failed, ext_call, ext_send, fail, text
 from tools.schemas import REF_PROP, TAB_ID, schema
-from tools.shapes import Shot
+from tools.shapes import Shot, typed_fields
 
 
 # Called after every successful capture as fn(tab_id, profile, result, label, at); recording subscribes here
 FRAME_LISTENERS: list[Callable[[int, str | None, Shot, str, dict[str, Any] | None], None]] = []
 # Full-page tiles per call: 10 × 8000px covers 80k CSS px; anything taller is a feed, not a page
 MAX_TILES = 10
-# Default-path screenshots: <SHOT_DIR>/<SHOT_PREFIX><tab>-<ts>-<random>.<ext>, pruned after SHOT_TTL_S
+# Default-path screenshots: <SHOT_DIR>/<SHOT_PREFIX><tab>-<ts>-<random>.<ext>, pruned after a day (files.prune_run_dir)
 SHOT_DIR = BASE_DIR
 SHOT_PREFIX = "tab-manager-shot-"
-SHOT_TTL_S = 24 * 3600
-# Recording files there too (record.py): default GIFs, and frame dirs (deleted at exit, so only a crash leaves one); pruned
-# the same way, except the frame dirs of live recordings in KEEP_DIRS and those of another server process still running
-# (another MCP client's server shares this dir): a frame dir is named <REC_PREFIX><tab>-p<pid of its server>-...
-REC_PREFIX = "tab-manager-rec-"
-KEEP_DIRS: set[str] = set()
-_REC_OWNER_RE = re.compile(rf"{REC_PREFIX}\d+-p(\d+)-")
+RUN_FILE_PREFIXES.add(SHOT_PREFIX)
 
 
 def _capture(tab_id: int, profile: str | None, payload: dict[str, Any]) -> Shot:
     """One screenshot call to the extension; returns its result dict (error included)."""
-    result = send_extension_command("screenshot", {"tabId": tab_id, **payload}, timeout=SHOT_TIMEOUT_S, profile=profile)
+    result = ext_send("screenshot", {"tabId": tab_id, **payload}, profile, timeout=SHOT_TIMEOUT_S)
     if not isinstance(result, dict):
         return {"error": str(result)}
     if "error" not in result and not result.get("data"):
@@ -53,42 +44,7 @@ def _capture(tab_id: int, profile: str | None, payload: dict[str, Any]) -> Shot:
             base64.b64decode(result["data"], validate=True)
         except (binascii.Error, ValueError, TypeError):
             return {"error": "the extension sent image data that isn't valid base64"}
-    return cast(Shot, result)
-
-
-def _other_server_owns(name: str) -> bool:
-    """Whether a recording frame dir's name carries the pid of another process that is still running."""
-    m = _REC_OWNER_RE.match(name)
-    if not m or int(m[1]) == os.getpid():
-        return False
-    try:
-        os.kill(int(m[1]), 0)
-    except (OSError, OverflowError):
-        # Gone, or another user's process (not one of this user's servers). A reused pid only keeps a crash's leftover longer
-        return False
-    return True
-
-
-def _prune_shots() -> None:
-    """Delete default-path screenshots (every action saves one, ~1MB each) and recording files older than a day."""
-    cutoff = time.time() - SHOT_TTL_S
-    try:
-        names = os.listdir(SHOT_DIR)
-    except OSError:
-        return
-    for name in names:
-        full = os.path.join(SHOT_DIR, name)
-        if not name.startswith((SHOT_PREFIX, REC_PREFIX)) or full in KEEP_DIRS or _other_server_owns(name):
-            continue
-        try:
-            st = os.lstat(full)
-            if st.st_mtime < cutoff:
-                if stat.S_ISDIR(st.st_mode):
-                    shutil.rmtree(full, ignore_errors=True)
-                else:
-                    os.remove(full)
-        except OSError:
-            pass
+    return cast(Shot, result if "error" in result else typed_fields(result, Shot))
 
 
 def _save(result: Shot, path: str, overwrite: bool, own: bool) -> tuple[int, str | None]:
@@ -134,7 +90,7 @@ def screenshot(tab_id: int, profile: str | None, full_page: bool = False, fmt: s
             traceback.print_exc(file=sys.stderr)
     default_path = not path
     if not path:
-        _prune_shots()
+        prune_run_dir()
         # A random part: two shots in one second don't collide, and names can't be guessed
         try:
             path = new_tmp_file(f"{SHOT_PREFIX}{tab_id}-{int(time.time())}-", f".{ext}")
@@ -232,7 +188,7 @@ async def browser_set_viewport(args: Args) -> Content:
     if not args.get("reset") and (args.get("width") is None) != (args.get("height") is None):
         return fail("Error: give both width and height")
     payload: dict[str, Any] = {"tabId": tab_id, **{k: args[k] for k in ("width", "height", "dpr", "mobile", "reset") if k in args}}
-    r = ext_call(send_extension_command, "setViewport", payload, args, timeout=ACTION_TIMEOUT_S, expect=object)
+    r = ext_call("setViewport", payload, args, timeout=ACTION_TIMEOUT_S, expect=object)
     if isinstance(r, Failed):
         return r
     return [text(json.dumps(r))]

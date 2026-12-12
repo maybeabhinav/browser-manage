@@ -9,7 +9,7 @@
 // tab stays exempt from discarding (autoDiscardable is not restored)
 import {
   withDebugger, pin, unpin, evalValue, inEveryFrame, getDialog, SCREENCAST_TINY, ackFrame, onDebuggerEvent, onDebuggerDetach,
-  onLeftoverCleanup, HAS_DEBUGGER, noDebuggerResult,
+  onLeftoverCleanup, HAS_DEBUGGER, noDebuggerResult, pageCall,
 } from './cdp.js';
 import { sleep, serialByKey, clampNumber } from './util.js';
 
@@ -48,7 +48,7 @@ const SPOOF = `(() => {
   return 'on';
 })()`;
 function unspoof() { return window.__bmVisible ? (window.__bmVisible.off(), 'off') : 'none'; }
-const UNSPOOF = `(${unspoof})()`;
+const UNSPOOF = pageCall(unspoof);
 // A session left from before a worker restart: its page may still be spoofed
 onLeftoverCleanup(UNSPOOF);
 

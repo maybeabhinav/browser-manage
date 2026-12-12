@@ -38,11 +38,23 @@ REGISTRY_FILE = os.path.join(BASE_DIR, "tab-manager-registry.json")
 TIMEOUT_ERROR = "timeout waiting for extension"
 # A registry entry as host.py writes it: {browser, profile, name, sock, pid, last_seen}
 ProfileEntry = dict[str, Any]
-# Actions that only read, so sending one again after a lost answer can't act twice (readConsole may start capture,
-# which is idempotent; readConsole with clear=true is not retried, see _after_timeout). test_extension_drift checks
-# every name is an action in extension/src/main.js, and that each new action gets classified here or there
-READ_ONLY_ACTIONS = {"getTabs", "getTabsWithMemory", "getTabActivity", "getStaleTabs", "readPage", "findInPage", "getPageText",
-                     "screenshot", "readConsole", "getScriptInfo", "resolveTab"}
+
+
+def contract_path(here: str) -> str:
+    """contract.json in `here` (ipc.py's dir; a built wheel ships it there), else the checkout's ../extension/contract.json."""
+    beside = os.path.join(here, "contract.json")
+    return beside if os.path.isfile(beside) else os.path.join(os.path.dirname(here), "extension", "contract.json")
+
+
+# Every extension action with its traits (inPage, readOnly, keys): extension/contract.json, the one place they are written
+# (the extension reads them through its generated src/contract.js). Run from the checkout, the server reads it there; an
+# installed wheel (pyproject.toml force-includes it) has its copy beside ipc.py
+CONTRACT_FILE = contract_path(os.path.dirname(os.path.abspath(__file__)))
+with open(CONTRACT_FILE, encoding="utf-8") as _contract:
+    ACTION_CONTRACT: dict[str, dict[str, Any]] = json.load(_contract)["actions"]
+# Actions that only read (readOnly), so sending one again after a lost answer can't act twice (readConsole may start
+# capture, which is idempotent; readConsole with clear=true is not retried, see _after_timeout)
+READ_ONLY_ACTIONS = frozenset(a for a, t in ACTION_CONTRACT.items() if t["readOnly"])
 PING_TIMEOUT_S = 3
 RECOVER_WAIT_S = 30
 # After a lost answer (_after_timeout): a ping (PING_TIMEOUT_S), then up to RECOVER_WAIT_S for a silent extension to answer
@@ -70,11 +82,10 @@ TRANSFER_S = 30
 # The longest IPC wait any call gets; host.py keeps a request's bookkeeping longer than this (PENDING_TTL_S). The longest
 # call: this plus AFTER_TIMEOUT_S on a hung extension, or plus REPLY_TRANSFER_S while a big answer is still arriving
 MAX_TIMEOUT_S = 150
-# Extension actions that run inside the tab's page (main.js ACTIONS entries whose inPage trait isn't false; test_extension_drift
-# checks): each first waits for a never-loaded tab to load. A trait that depends on the payload (debugCapture: only
-# mode=start; waitFor: not url_contains alone) is listed too: the load wait is then an upper bound, never too short
-IN_PAGE_ACTIONS = {"getTabMetrics", "screenshot", "action", "runScript", "readPage", "findInPage", "getPageText", "waitFor",
-                   "uploadFiles", "debugCapture", "readConsole", "readNetwork", "setViewport", "download"}
+# Extension actions that run inside the tab's page (inPage isn't false): each first waits for a never-loaded tab to load.
+# One whose inPage depends on the payload ("payload": debugCapture only for mode=start, waitFor not for url_contains
+# alone) counts too: the load wait is then an upper bound, never too short
+IN_PAGE_ACTIONS = frozenset(a for a, t in ACTION_CONTRACT.items() if t["inPage"] is not False)
 # A registry entry whose host saw no pong for this long is gone (hosts ping every 30s)
 STALE_ENTRY_S = 300
 # The browser closes the native port on a host-to-extension message over 1MB (host.py refuses those too)
@@ -85,8 +96,13 @@ REPLY_IDLE_S = 5
 REPLY_TRANSFER_S = 30
 
 
-def get_active_profiles() -> list[ProfileEntry]:
-    """Registry entries of the browser profiles whose host answered recently."""
+# The types get_active_profiles holds an entry's fields to (last_seen it needs); NoneType: JSON null
+ENTRY_TYPES: dict[str, type | tuple[type, ...]] = {"browser": str, "profile": str, "name": (str, type(None)), "sock": (str, type(None)),
+                                                  "pid": int, "last_seen": (int, float)}
+
+
+def read_registry() -> list[ProfileEntry]:
+    """The registry's well-formed entries, stale ones included (get_active_profiles keeps the live ones)."""
     try:
         with open(REGISTRY_FILE) as f:
             # Only a registry this user wrote: another user's could point clients at their socket
@@ -97,10 +113,32 @@ def get_active_profiles() -> list[ProfileEntry]:
         return []
     if not isinstance(registry, dict):
         return []
-    now = time.time()
-    # A hand-edited or corrupt entry (last_seen not a number) is skipped like a stale one
+    # A hand-edited or corrupt entry (last_seen not a number, a sock that isn't a path: os.stat(5) reads fd 5) is skipped
+    # like a stale one
     return [v for v in registry.values() if isinstance(v, dict) and isinstance(v.get('last_seen'), (int, float))
-            and now - v['last_seen'] < STALE_ENTRY_S]
+            and all(isinstance(v[k], t) for k, t in ENTRY_TYPES.items() if k in v)]
+
+
+def get_active_profiles(entries: list[ProfileEntry] | None = None) -> list[ProfileEntry]:
+    """Registry entries (or those of `entries`, as read_registry gave them) whose host answered recently, or still runs and answers a ping now."""
+    now = time.time()
+    # A Mac that slept froze the host and the browser, so last_seen is old though both are back (the next heartbeat, up to
+    # HEARTBEAT_S after wake, refreshes it): a stale entry whose host process still runs gets one quick ping instead of
+    # being called gone ("Profile 'personal' not found. Active: []" right after wake)
+    return [v for v in (read_registry() if entries is None else entries)
+            if now - v['last_seen'] < STALE_ENTRY_S or (_host_running(v) and _alive(v))]
+
+
+def _host_running(entry: ProfileEntry) -> bool:
+    """Whether the entry's host process still exists (and is this user's)."""
+    pid = entry.get('pid')
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except OSError:  # gone, or another user's (PermissionError): not ours to trust
+        return False
+    return True
 
 
 def profile_key(p: ProfileEntry) -> str:
@@ -108,12 +146,20 @@ def profile_key(p: ProfileEntry) -> str:
     return f"{p.get('browser')}-{p.get('profile')}"
 
 
+def named_by(profile: str, entries: list[ProfileEntry]) -> list[ProfileEntry]:
+    """The entries `profile` could name (popup name, or a part of the key): the only ones match_profiles picks from."""
+    needle = profile.strip().lower()
+    return [p for p in entries if p.get('name') == needle or needle in profile_key(p).lower()] if needle else []
+
+
 def match_profiles(profile: str, active: list[ProfileEntry] | None = None) -> list[ProfileEntry]:
     """Active entries (or those of `active`) `profile` names: popup name (e.g. 'work'), else the exact key, else every key containing it."""
     needle = profile.strip().lower()
     if not needle:
         return []
-    active = get_active_profiles() if active is None else active
+    # Only the entries it could name are checked for life (a stale one gets a ping): a profile whose extension hangs slows
+    # the calls naming it, not every call
+    active = get_active_profiles(named_by(profile, read_registry())) if active is None else active
     named = [p for p in active if p.get('name') == needle]
     if named:
         return named
@@ -176,16 +222,21 @@ def send_to_entry(entry: ProfileEntry, action: str, payload: dict[str, Any], tim
 
 def send_extension_command(action: str, payload: dict[str, Any], timeout: float = DEFAULT_TIMEOUT_S, profile: str | None = None) -> Any:
     """Send a command to the extension of `profile` and return its result (timeout: the action's own budget)."""
-    active = [profile_label(p) for p in get_active_profiles()]
+    # The registry is read once, and only the entries `profile` could name are checked for life (a stale one gets a quick
+    # ping): a profile whose extension hangs slows the calls naming it, not every call. Errors list every live profile
+    entries = read_registry()
     # No default: with several profiles a guess acts on the wrong browser
     if not profile:
-        return {"error": f"no profile given: pass profile (--profile=...), one of {active}"}
-    matches = match_profiles(profile)
+        return {"error": f"no profile given: pass profile (--profile=...), one of {[profile_label(p) for p in get_active_profiles(entries)]}"}
+    candidates = named_by(profile, entries)
+    matches = match_profiles(profile, get_active_profiles(candidates))
     if len(matches) > 1:
         # Same rule as no profile: never guess which of several browsers to act on
         return {"error": f"Profile '{profile}' matches several: {[profile_label(p) for p in matches]}; pass a full key or popup name"}
     if not matches:
-        return {"error": f"Profile '{profile}' not found. Active: {active}"}
+        # None of the candidates is live (one would have matched), so the live profiles are among the others: no second ping
+        others = [p for p in entries if not any(p is c for c in candidates)]
+        return {"error": f"Profile '{profile}' not found. Active: {[profile_label(p) for p in get_active_profiles(others)]}"}
     # An in-page action may first wait for a never-loaded tab to load
     timeout = min(timeout + (LOAD_WAIT_S if action in IN_PAGE_ACTIONS else 0), MAX_TIMEOUT_S)
     result = send_to_entry(matches[0], action, payload, timeout)

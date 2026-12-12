@@ -1,5 +1,6 @@
-"""Tool input schemas: schema() and the properties tools share (profile, tab ids, refs, the observe options)."""
+"""Tool input schemas: schema() and the properties tools share (profile, tab ids, refs, the observe options), and clamp()."""
 
+import math
 from typing import Any
 
 # profile param of extension-backed tools: not in `required`, but ipc refuses a call without it
@@ -12,7 +13,7 @@ PROFILE_PROP = {
 # List-of-tab-IDs schema shared by tab tools (ids or handle names)
 TAB_IDS = {"type": "array", "items": {"type": ["integer", "string"]}}
 # Schema entries shared by in-tab tools: spread with **TAB_ID / **REF_PROP. A name is resolved in dispatch(), so handlers see an int
-TAB_ID = {"tab_id": {"type": ["integer", "string"], "description": "Tab id or handle name"}}
+TAB_ID = {"tab_id": {"type": ["integer", "string"], "description": "Tab id or handle"}}
 REF_PROP = {"ref": {"type": ["string", "integer"]}}
 
 # After an action (browser_action, browser_upload): settle, wait for an expected change, report what changed
@@ -39,11 +40,16 @@ def schema(properties: dict[str, Any] | None = None, required: list[str] | None 
     return s
 
 
+def clamp(value: object, default: int, lo: int, hi: int) -> int:
+    """An int argument within [lo, hi]; default when it isn't a finite number (a bool isn't one), as the extension's clampNumber."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return default
+    return min(max(int(value), lo), hi)
+
+
 def observe_payload(args: dict[str, Any], wait_until: bool = True) -> dict[str, Any]:
     """The extension's camelCase payload for OBSERVE_PROPS (and wait_until), defaults filled in so both sides agree."""
-    lo, hi = OBSERVE_TIMEOUT_RANGE_MS
-    timeout_ms = args.get("timeout_ms")
-    p: dict[str, Any] = {"timeoutMs": min(max(int(timeout_ms) if isinstance(timeout_ms, (int, float)) else OBSERVE_TIMEOUT_MS, lo), hi),
+    p: dict[str, Any] = {"timeoutMs": clamp(args.get("timeout_ms"), OBSERVE_TIMEOUT_MS, *OBSERVE_TIMEOUT_RANGE_MS),
          "paint": args.get("paint") is not False, "report": args.get("report") is not False, "expectGone": bool(args.get("expect_gone"))}
     if wait_until:
         p["waitUntil"] = args.get("wait_until") or "load"

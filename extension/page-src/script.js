@@ -2,18 +2,27 @@
 
 // runScript fallback body: indirect eval in the page's main world (subject to the page's own CSP).
 // Top-level await/return are SyntaxErrors for eval: retry as an awaited expression, then as an async
-// function body (there the value comes from `return`, since eval can't report a body's last expression)
+// function body (there the value comes from `return`, since eval can't report a body's last expression).
+// Only a parse error moves on to the next form: eval throws it before any of the code runs, and a wrapper that parses
+// never throws (its errors reject the promise it returns). The value is awaited apart from that, so code that ran is
+// never run again, whatever it throws (JSON.parse's SyntaxError included). One contrived case still runs twice: code that
+// itself throws a SyntaxError with one of these messages while running (its own `eval("await 1")`) looks like a parse
+// error and runs again in the wrapper; telling them apart needs a parse that doesn't run the code, which eval has not
 export async function pageEval(c) {
-  const run = async src => { const v = await (0, eval)(src); return { ok: true, s: JSON.stringify(v) ?? 'undefined', t: typeof v }; };
-  try { return await run(c); }
-  catch (err) {
-    if (err instanceof SyntaxError && /await|return/.test(err.message)) {
-      for (const src of [`(async () => (${c}\n))()`, `(async () => {\n${c}\n})()`]) {
-        try { return await run(src); }
-        catch (e2) { if (!(e2 instanceof SyntaxError)) return { ok: false, err: String(e2) }; }
-      }
+  const parse = src => { try { return { v: (0, eval)(src) }; } catch (err) { return { err }; } };
+  let r = parse(c);
+  if (r.err instanceof SyntaxError && /await is only valid|Illegal return/.test(r.err.message)) {
+    for (const src of [`(async () => (${c}\n))()`, `(async () => {\n${c}\n})()`]) {
+      const w = parse(src);
+      if (!(w.err instanceof SyntaxError)) { r = w; break; }
     }
-    return { ok: false, err: String(err) };
+  }
+  if (r.err) return { ok: false, err: String(r.err) };
+  try {
+    const v = await r.v;
+    return { ok: true, s: JSON.stringify(v) ?? 'undefined', t: typeof v };
+  } catch (e) {
+    return { ok: false, err: String(e) };
   }
 }
 

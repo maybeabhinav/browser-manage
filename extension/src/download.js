@@ -5,12 +5,12 @@
 // page's fetch throws (CORS, network: a TypeError) or the page can't run it (no debugger and its CSP refuses eval, a
 // frozen tab): the service worker fetches with credentials (host permission <all_urls>), only from a host the script
 // allowlist allows. Downloads a navigation starts (no downloads permission) and POST forms are not covered
-import { inPage } from './cdp.js';
+import { inPage, pageCall } from './cdp.js';
 import { markByText, unmarkText, linkTarget, pageDownload } from './page.js';
 import { runScriptCapped, hostAllowed } from './script.js';
 import { clampNumber, CDP_TIMEOUT_MS } from './util.js';
 import { SCRIPT_ALLOWLIST_DEFAULT } from './shared.js';
-import { targetSelector, notFound } from './read.js';
+import { targetSelector, notFound } from './target.js';
 
 const DOWNLOAD_TIMEOUT_MS = 30000;
 const DOWNLOAD_TIMEOUT_MAX_MS = 90000;
@@ -71,7 +71,7 @@ const timedOut = (url, ms) => ({
 // page mode: download's result, an error to stop at (allowlist, a timeout, HTTP 400+), or
 // { fallback: why } for extension mode to try. ms: what is left of the caller's budget; a timeout names the budget
 async function pageMode(tabId, url, ms, budgetMs) {
-  const r = await runScriptCapped(tabId, `(${pageDownload})(${JSON.stringify(url)}, ${DOWNLOAD_MAX_BYTES})`, ms, PAGE_ANSWER_CAP);
+  const r = await runScriptCapped(tabId, pageCall(pageDownload, url, DOWNLOAD_MAX_BYTES), ms, PAGE_ANSWER_CAP);
   if (r.allowlist) return r;
   if (r.error) return /timed out/.test(r.error) ? timedOut(url, budgetMs) : { fallback: r.error.split('\n')[0].slice(0, 200) };
   const v = r.result;

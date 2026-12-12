@@ -1,7 +1,7 @@
 // --- Tab time tracking, decision log, domain stats, periodic checkpoint ---
 // tabs.js imports this module (its closes are logged as the extension's), so this one doesn't import tabs.js: the
 // listing callers pass in the tabs (getTabs) themselves
-import { getDomainFromUrl, serialQueue } from './util.js';
+import { getDomainFromUrl, serialQueue, sessionBootId } from './util.js';
 import { tabFeatures } from './shared.js';
 
 // All mutable module state lives here; storage writes go only through the Persistence section below
@@ -15,6 +15,7 @@ const state = {
   flushQueue: serialQueue(),
   // Stored entries as loaded at worker start: a close that woke the worker still finds its tab's entry
   storedAtStart: {},
+  boot: null, // this browser session's id (sessionBootId), stored with the entries: their tab ids hold only in it
   initialized: false, // listeners wait for initTracking only until it is done, then run synchronously
 };
 
@@ -56,7 +57,7 @@ function newTrackingEntry(tab) {
 }
 
 // --- Persistence: one writer per storage key ---
-// 'tabTracking' + 'activeTabId' are written only by persistTracking; 'decisionLog' + 'domainStats' only by flushDecisions
+// 'tabTracking' + 'activeTabId' + 'trackingBoot' are written only by persistTracking; 'decisionLog' + 'domainStats' only by flushDecisions
 
 function persistTracking() {
   // Batch writes: at most one per 5s, at most 5s after a change (a debounce that restarted on every change never
@@ -67,7 +68,7 @@ function persistTracking() {
     // activeTabId goes with the entries: a restarted worker must know whose focus (focusStartedAt) is still running.
     // A failed write (quota) is logged; the next change writes everything again
     Promise.resolve()
-      .then(() => chrome.storage.local.set({ tabTracking: state.tabTracking, activeTabId: state.activeTabId }))
+      .then(() => chrome.storage.local.set({ tabTracking: state.tabTracking, activeTabId: state.activeTabId, trackingBoot: state.boot }))
       .catch(e => console.error('tab tracking save failed', e));
   }, 5000);
 }
@@ -181,15 +182,21 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
 
 // Startup: stored entries, then backfill existing tabs that predate tracking + migrate old entries. The listeners
 // above await it: a tab event is often what wakes the worker, and handled before the load it made a fresh entry
-// that replaced the stored one (history lost). Stored entries whose tab is gone are dropped (tab ids are reused
-// after a browser restart, so a new tab would inherit them)
+// that replaced the stored one (history lost). Stored entries whose tab is gone are dropped. A browser restart
+// renumbers tabs, so a stored id may now be another tab: entries stored in this browser session (same boot id) keep
+// their tab; any others (a restart, or an extension reload or update, which change the boot id too while the tabs stay)
+// only when that tab is still on the entry's domain, and their focus still running is dropped
 async function initTracking() {
-  const { tabTracking: stored = {}, activeTabId: storedActive = null } = await chrome.storage.local.get(['tabTracking', 'activeTabId']);
-  const tabs = await chrome.tabs.query({});
-  const live = new Set(tabs.map(t => String(t.id)));
-  state.storedAtStart = stored;
-  for (const [id, e] of Object.entries(stored)) if (live.has(id) && !state.tabTracking[id]) state.tabTracking[id] = e;
-  restoreFocus(stored, storedActive);
+  const { tabTracking: stored = {}, activeTabId: storedActive = null, trackingBoot = null } =
+    await chrome.storage.local.get(['tabTracking', 'activeTabId', 'trackingBoot']);
+  const [tabs, boot] = await Promise.all([chrome.tabs.query({}), sessionBootId().catch(() => null)]);
+  state.boot = boot;
+  const sameSession = !!boot && trackingBoot === boot;
+  const domains = new Map(tabs.map(t => [String(t.id), getDomainFromUrl(t.pendingUrl || t.url || '')]));
+  const theirs = (id, e) => domains.has(id) && (sameSession || domains.get(id) === e?.domain);
+  state.storedAtStart = sameSession ? stored : {};
+  for (const [id, e] of Object.entries(stored)) if (theirs(id, e) && !state.tabTracking[id]) state.tabTracking[id] = e;
+  restoreFocus(stored, sameSession ? storedActive : null);
   for (const tab of tabs) {
     if (!state.tabTracking[tab.id]) {
       state.tabTracking[tab.id] = newTrackingEntry(tab);
@@ -204,21 +211,15 @@ async function initTracking() {
 const ready = initTracking().catch(e => console.error('tab tracking init failed', e)).finally(() => { state.initialized = true; });
 
 // A focus that was running when the worker stopped (focusStartedAt of the stored active tab) must end exactly once:
-// with no activation since the restart it is still running, so activeTabId comes back with it and the next
-// activation ends it; an activation that already came in (it is what woke the worker) ended it then. Any other
-// running focus in storage has no known end: dropped, since it would otherwise count until the tab closes
+// activeTabId comes back with it, so the next activation ends it. That includes an activation that came in before
+// this load (it is often what woke the worker): its listener read the clock before waiting for the load, so the focus
+// ends at that activation. Any other running focus in storage has no known end: dropped, since it would otherwise
+// count until the tab closes
 function restoreFocus(stored, storedActive) {
   for (const [id, e] of Object.entries(stored)) {
     if (state.tabTracking[id] !== e || !e.focusStartedAt) continue; // a live entry won, or no focus was running
-    if (Number(id) === storedActive && state.activeTabId == null) {
-      state.activeTabId = storedActive;
-      continue;
-    }
-    if (Number(id) === storedActive) {
-      const endedAt = state.tabTracking[state.activeTabId]?.focusStartedAt ?? Date.now();
-      e.totalFocusMs = (e.totalFocusMs || 0) + Math.max(0, endedAt - e.focusStartedAt);
-    }
-    e.focusStartedAt = null;
+    if (Number(id) === storedActive) state.activeTabId = storedActive;
+    else e.focusStartedAt = null;
   }
 }
 

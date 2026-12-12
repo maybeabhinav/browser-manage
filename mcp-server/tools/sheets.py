@@ -6,17 +6,21 @@ import io
 import json
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
-from ipc import ACTION_TIMEOUT_S, CDP_S, send_extension_command
+from ipc import ACTION_TIMEOUT_S, CDP_S
 from tools.registry import tool
-from tools.results import Args, Content, Failed, ext_call, ext_error, fail, text
+from tools.results import Args, Content, Failed, ext_call, ext_error, ext_send, fail, text
 from tools.schemas import TAB_ID, schema
 from tools.shapes import tab_list
 
-CELL_RE = re.compile(r"^\$?[A-Za-z]{1,3}\$?[0-9]{1,7}$")
+# Used with fullmatch: `$` would also match before a trailing newline, which typing then sends as Enter
+CELL_RE = re.compile(r"\$?[A-Za-z]{1,3}\$?[0-9]{1,7}")
 SHEET_RE = re.compile(r"/spreadsheets/d/([A-Za-z0-9_-]+)")
 GID_RE = re.compile(r"[#&?]gid=([0-9]+)")
 SAVE_WAIT_S = 1.5
+# Each type/key step settles this long (ms) before the next one
+STEP_SETTLE_MS = 200
 # The gviz read-back script's own limit (ms), and its IPC wait (that plus an attach and slack)
 READ_SCRIPT_MS = 30000
 READ_TIMEOUT_S = READ_SCRIPT_MS / 1000 + CDP_S + 2
@@ -46,7 +50,7 @@ return ed.innerText;"""
 def _act(tab_id: int, profile: str | None, **p: Any) -> tuple[str | None, str | None]:
     """One type/key step in the tab: (its 'Error: ...' text or None, its warning or None)."""
     # report=false: the read-back checks every cell, so the per-step change report would only cost time
-    r = send_extension_command("action", {"tabId": tab_id, "wait": 200, "report": False, **p}, timeout=2 * ACTION_TIMEOUT_S, profile=profile)
+    r = ext_send("action", {"tabId": tab_id, "wait": STEP_SETTLE_MS, "report": False, **p}, profile, timeout=2 * ACTION_TIMEOUT_S)
     if (err := ext_error(r, dict)):
         return err, None
     return None, r.get("warning")
@@ -60,7 +64,7 @@ def _dialog(tab_id: int, profile: str | None, accept_warning: bool) -> tuple[dic
 
 def _js(tab_id: int, profile: str | None, code: str) -> tuple[Any, str | None]:
     """Run a small snippet in the tab: (its result, None), or (None, its 'Error: ...' text: allowlist, debugger, a throw)."""
-    r = send_extension_command("runScript", {"tabId": tab_id, "code": code}, timeout=ACTION_TIMEOUT_S, profile=profile)
+    r = ext_send("runScript", {"tabId": tab_id, "code": code}, profile, timeout=ACTION_TIMEOUT_S)
     if (err := ext_error(r, dict)):
         return None, err
     return r.get("result"), None
@@ -100,7 +104,7 @@ def _write_cell(tab_id: int, profile: str | None, ref: str, value: str, accept: 
         return {"failed": f"reading the name box failed: {err}; nothing typed"}
     if now != _norm(ref):
         # Sheets picked another cell (a filter hides the row, or a merge): typing now would write the wrong cell
-        if not CELL_RE.match(now):
+        if not CELL_RE.fullmatch(now):
             # The name box names a range instead of showing an address: a named range covers this cell
             return {"aborted": f"the name box shows {now!r} instead of {ref}: a named range covers the selected cell (Data > Named ranges), so the selection can't be confirmed; nothing typed"}
         return {"aborted": f"Sheets selected {now} instead of {ref} (its row or column is hidden, by a filter or manually, or it is inside a merged cell); nothing typed"}
@@ -142,7 +146,7 @@ def _read(tab_id: int, profile: str | None, sheet_id: str, gid: str | None, refs
     gid_q = f"&gid={gid}" if gid else ""
     code = (f"const out = {{}}; for (const ref of {json.dumps(refs)}) {{ const r = await fetch('/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&headers=0{gid_q}"
             f"&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {{cache: 'no-store'}}); out[ref] = await r.text(); }} return out;")
-    r = send_extension_command("runScript", {"tabId": tab_id, "code": code, "timeoutMs": READ_SCRIPT_MS}, timeout=READ_TIMEOUT_S, profile=profile)
+    r = ext_send("runScript", {"tabId": tab_id, "code": code, "timeoutMs": READ_SCRIPT_MS}, profile, timeout=READ_TIMEOUT_S)
     if (err := ext_error(r, dict)) or not isinstance(r.get("result"), dict):
         return err or f"Error: read-back failed: {r}"
     return {ref: _first_cell(v if isinstance(v, str) else "") for ref, v in r["result"].items()}
@@ -175,15 +179,17 @@ async def browser_sheets_write(args: Args) -> Content:
     tab_id, profile, cells = args["tab_id"], args.get("profile"), args.get("cells") or {}
     if not isinstance(cells, dict) or not cells:
         return fail("Error: cells must be a non-empty object of cell ref -> value")
-    bad = [k for k, v in cells.items() if not CELL_RE.match(str(k)) or not isinstance(v, str)]
+    bad = [k for k, v in cells.items() if not CELL_RE.fullmatch(str(k)) or not isinstance(v, str)]
     if bad:
         return fail(f"Error: bad cells {bad}: refs like F25, values strings")
-    tabs = ext_call(send_extension_command, "getTabs", {}, args, expect=list)
+    tabs = ext_call("getTabs", {}, args, expect=list)
     if isinstance(tabs, Failed):
         return tabs
     url = next((t["url"] for t in tab_list(tabs) if t["id"] == tab_id), "")
-    m = SHEET_RE.search(url)
-    if "docs.google.com" not in url or not m:
+    # The host itself, not a substring: docs.google.com in another site's path or query is no Sheet
+    parts = urlsplit(url)
+    m = SHEET_RE.search(parts.path)
+    if parts.hostname != "docs.google.com" or not m:
         return fail(f"Error: tab {tab_id} isn't a Google Sheet ({url[:80]})")
     gid = (GID_RE.search(url) or [None, None])[1]
 
@@ -194,21 +200,24 @@ async def browser_sheets_write(args: Args) -> Content:
         return fail(f"{err} (checking the sheet before writing; nothing written)")
     filter_on = filter_on is True
     pending, got, stops = list(cells), {}, {}
+    # The cells this pass writes: all of them, then only the misses worth a retry
+    todo = pending
     accept = bool(args.get("accept_protection_warning"))
     for _ in range(2):
-        for ref in pending:
+        for ref in todo:
             if (stop := _write_cell(tab_id, profile, ref, cells[ref], accept)):
                 stops[ref] = stop
             else:
                 stops.pop(ref, None)
         await asyncio.sleep(SAVE_WAIT_S)
-        read = _read(tab_id, profile, m[1], gid, pending)
+        read = _read(tab_id, profile, m[1], gid, todo)
         if isinstance(read, str):
             return fail(read)
         got.update(read)
         pending = [ref for ref in pending if not _landed(cells[ref], got.get(ref, ""))]
         # Aborted cells and refusals would only repeat (and an abort must never turn into a guess): retry the rest
-        if not [ref for ref in pending if "aborted" not in stops.get(ref, {}) and "dialog" not in stops.get(ref, {})]:
+        todo = [ref for ref in pending if not {"aborted", "dialog"} & stops.get(ref, {}).keys()]
+        if not todo:
             break
     report = {ref: {"value": cells[ref], "read_back": got.get(ref, ""), "landed": ref not in pending,
                     **(stops[ref] if ref in stops and ref in pending else {})} for ref in cells}

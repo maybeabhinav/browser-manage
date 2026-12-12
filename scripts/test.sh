@@ -6,10 +6,12 @@
 # process.env.CHROME is a Chrome test. Works with the stock macOS bash 3.2 and without GNU coreutils.
 # Env: CHROME=/path (else found), ALLOW_SKIP_CHROME=1 (no Chrome or Chrome for Testing: skip those suites instead of failing),
 #      CFT=/path (a Chrome for Testing binary for smoke; else downloaded, see below), CFT_VERSION (default stable),
-#      CFT_CACHE (download dir, default ~/.cache/browser-manage/chrome-for-testing),
+#      CFT_CACHE (download dir, default ~/.cache/browser-manage/chrome-for-testing), EXT_DIR=/path (smoke: load that
+#      unpacked extension instead of extension/, e.g. the unzipped release), BM_PYTHON=/path (smoke: a Python 3.10+ for
+#      host.py and the ipc.py client; default python3),
 #      SKIP_TESTS="a.test.mjs ..." (basenames to skip, printed), PY39=/path (a Python 3.9 for py39),
 #      COVERAGE=1 (py under coverage.py, report + floor from mcp-server/.coveragerc; js/chrome: a c8 report of
-#      extension/src + preview.js from the node tests' V8 coverage, no floor)
+#      extension/src (without page.js, which runs in tabs) + preview.js from the node tests' V8 coverage; js has a floor)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 what="${1:-all}"
@@ -51,16 +53,20 @@ scratch() {
   if [[ -z $tmp_root ]]; then tmp_root=$(mktemp -d "${TMPDIR:-/tmp}/bm-test.XXXXXX"); trap 'rm -rf "$tmp_root"' EXIT; fi
   mkdir -p "$tmp_root/$1"
 }
-# COVERAGE=1 for node tests: each writes V8 coverage (child processes too), and c8 reports the extension's share
+# COVERAGE=1 for node tests: each writes V8 coverage (child processes too), and c8 reports the extension's share.
+# page.js is left out: its functions run inside Chrome's tabs, where node can't see them (page.test covers them there)
 node_coverage() {
   [[ ${COVERAGE:-} == 1 ]] || return 0
   scratch "v8-$1"
   export NODE_V8_COVERAGE="$tmp_root/v8-$1"
 }
+# node_coverage_report TARGET [c8 options, e.g. a floor]
 node_coverage_report() {
   [[ ${COVERAGE:-} == 1 ]] || return 0
   unset NODE_V8_COVERAGE
-  check run npx --yes "c8@$C8_VERSION" report --temp-directory "$tmp_root/v8-$1" --include 'extension/src/**' --include extension/preview.js --reporter text
+  local target=$1; shift
+  check run npx --yes "c8@$C8_VERSION" report --temp-directory "$tmp_root/v8-$target" --include 'extension/src/**' --include extension/preview.js \
+    --exclude extension/src/page.js --reporter text "$@"
 }
 
 skipped() { [[ " ${SKIP_TESTS:-} " == *" $(basename "$1") "* ]] && echo "== SKIP $1 (SKIP_TESTS)"; }
@@ -90,7 +96,8 @@ if want js; then
     check run bounded 60 node "$t"; n=$((n + 1))
   done
   ((n > 0)) || fail "no browserless node tests found"
-  node_coverage_report js
+  # The floor: a bit under what the browserless tests measured (2026-12: lines 93.6%, branches 83.0%, functions 90.9%)
+  node_coverage_report js --check-coverage --lines 90 --branches 80 --functions 88
 fi
 if want chrome; then
   # Real headless Chrome; each test cleans up its own Chrome and temp profile (also on SIGTERM)
@@ -118,7 +125,8 @@ if want chrome; then
   fi
 fi
 # The real extension, loaded unpacked into Chrome for Testing (branded Chrome ignores --load-extension) with a
-# throwaway profile: CFT=/path, else @puppeteer/browsers (pinned) downloads chrome@${CFT_VERSION:-stable} into CFT_CACHE
+# throwaway profile, talking to the real native host (host.py, through the profile's own NativeMessagingHosts dir) and
+# ipc.py: CFT=/path, else @puppeteer/browsers (pinned) downloads chrome@${CFT_VERSION:-stable} into CFT_CACHE
 # (once per Chrome version; resolving "stable" needs the network)
 if want smoke; then
   if [[ -z ${CFT:-} ]]; then

@@ -3,8 +3,7 @@
 import re
 from typing import Any
 
-from ipc import send_extension_command
-from tools.results import Args, Failed, ext_error, fail
+from tools.results import Args, Failed, ext_error, ext_send, fail
 
 # Tab handle names: a letter first, so a shell CLI can't turn one into a number
 HANDLE_RE = re.compile(r"[a-z][a-z0-9_.-]{0,39}")
@@ -27,7 +26,7 @@ def _resolve_tab(key: str, value: Any, profile: Any, names: dict[str, int]) -> A
         return fail(f"Error: {key} {value!r} is neither a tab id nor a handle name (a letter, then letters, digits, _ . -; at most 40)")
     if name not in names:
         # Resolving never opens a tab: a handle without an open tab is an error naming browser_tab
-        r = send_extension_command("resolveTab", {"name": name}, profile=profile)
+        r = ext_send("resolveTab", {"name": name}, profile)
         if (err := ext_error(r, dict)):
             return fail(err, r)
         if not isinstance(r.get("tabId"), int) or isinstance(r.get("tabId"), bool):

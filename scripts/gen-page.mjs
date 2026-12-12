@@ -12,6 +12,9 @@
 // first line when that ends with `;`. A constant spread over indented lines (a long string, a Set) ends at its last
 // line ending with `;` before the next column-0 line. A helper is used where its name appears as an identifier
 // (not a property after `.` or `?.`; a spread `...name` is a use) on a line that isn't a `//` comment.
+// That is text, not a parse: the name in a string literal or a trailing `//` comment counts as a use too (the helper is
+// copied in for nothing, harmless), while a use on a line that starts with `//` (one inside a multi-line template
+// string, say) is missed, and fails in the page with a ReferenceError. Keep such a line from starting with `//`.
 import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';

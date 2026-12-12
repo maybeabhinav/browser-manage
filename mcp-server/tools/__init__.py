@@ -3,7 +3,7 @@
 # server.py, bm.py and the tests import from here; tool modules import from the submodules (results, shapes, schemas, files,
 # registry, args, handles, dispatch), which never import this facade's names, so there is no import cycle through it
 
-from tools.results import Args, Content, Failed, as_json, ext_call, ext_error, ext_result, fail, tab_id_error, text, text_of, unwrap
+from tools.results import Args, Content, Failed, as_json, ext_call, ext_error, ext_result, ext_send, fail, tab_id_error, text, text_of, unwrap
 from tools.shapes import Tab, as_list, tab_list, tab_row
 from tools.schemas import (OBSERVE_PROPS, OBSERVE_TIMEOUT_MS, OBSERVE_TIMEOUT_RANGE_MS, PROFILE_PROP, REF_PROP, TAB_ID, TAB_IDS,
                            observe_payload, schema)
@@ -16,7 +16,7 @@ from tools.dispatch import dispatch
 
 __all__ = [
     # results
-    "Args", "Content", "Failed", "text", "text_of", "as_json", "fail", "ext_error", "ext_result", "ext_call", "unwrap", "tab_id_error",
+    "Args", "Content", "Failed", "text", "text_of", "as_json", "fail", "ext_error", "ext_result", "ext_call", "ext_send", "unwrap", "tab_id_error",
     # shapes
     "Tab", "as_list", "tab_list", "tab_row",
     # schemas

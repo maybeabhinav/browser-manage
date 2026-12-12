@@ -21,6 +21,7 @@ import tools  # noqa: E402
 import tools.actions  # noqa: E402
 import tools.debug  # noqa: E402
 import tools.download  # noqa: E402
+import tools.learning  # noqa: E402
 import tools.page  # noqa: E402
 import tools.script  # noqa: E402
 import tools.tabs  # noqa: E402
@@ -46,29 +47,23 @@ def js_num(name: str, pattern: str) -> int:
     return int(m.group(1))
 
 
-def js_in_page() -> set[str]:
-    """The main.js ACTIONS entries whose inPage trait isn't false (true, or a function of the payload)."""
-    return set(re.findall(r"^  (\w+): \{\s*inPage: (?!false)", js("main.js"), re.M))
-
-
 def check_timeouts() -> None:
     assert js_const("tabs.js", "LOAD_WAIT_MS") == ipc.LOAD_WAIT_S * 1000
     assert js_const("util.js", "CDP_TIMEOUT_MS") == ipc.CDP_S * 1000
     assert js_const("capture.js", "OFFSCREEN_SHOT_TIMEOUT_MS") == ipc.OFFSCREEN_SHOT_S * 1000
-    assert js_in_page() == ipc.IN_PAGE_ACTIONS, js_in_page() ^ ipc.IN_PAGE_ACTIONS
     assert host.PENDING_TTL_S > ipc.MAX_TIMEOUT_S, (host.PENDING_TTL_S, ipc.MAX_TIMEOUT_S)
     # send_extension_command adds the load wait to in-page actions, and no call waits past MAX_TIMEOUT_S
     waits = []
     entry = {"browser": "edge", "profile": "p"}
     saved = ipc.match_profiles, ipc.send_to_entry
-    ipc.match_profiles, ipc.send_to_entry = lambda p: [entry], lambda e, a, p, timeout=10: waits.append(timeout) or {"ok": True}
+    ipc.match_profiles, ipc.send_to_entry = lambda p, active=None: [entry], lambda e, a, p, timeout=10: waits.append(timeout) or {"ok": True}
     for action, timeout in (("readPage", ipc.DEFAULT_TIMEOUT_S), ("getTabs", ipc.DEFAULT_TIMEOUT_S), ("runScript", 140)):
         ipc.send_extension_command(action, {}, timeout, profile="p")
     ipc.match_profiles, ipc.send_to_entry = saved
     assert waits == [ipc.DEFAULT_TIMEOUT_S + ipc.LOAD_WAIT_S, ipc.DEFAULT_TIMEOUT_S, ipc.MAX_TIMEOUT_S], waits
     # readPage's worst case in the extension: the load wait, then one in-page script
     assert waits[0] > ipc.LOAD_WAIT_S + ipc.CDP_S
-    print("PASS timeout budget: load/CDP/offscreen waits and IN_PAGE match the extension; in-page calls get the load wait; host TTL > max wait")
+    print("PASS timeout budget: load/CDP/offscreen waits match the extension; in-page calls get the load wait; host TTL > max wait")
 
 
 def check_defaults() -> None:
@@ -86,7 +81,22 @@ def check_defaults() -> None:
     # both sides cap the file so that, with 64 KiB for the other fields, it still fits
     assert js_const("download.js", "DOWNLOAD_MAX_BYTES") == tools.download.DOWNLOAD_MAX_BYTES
     assert -(-tools.download.DOWNLOAD_MAX_BYTES // 3) * 4 + (64 << 10) <= host.MAX_FROM_EXTENSION_BYTES, tools.download.DOWNLOAD_MAX_BYTES
-    print("PASS defaults: read_page/page_text chars, wait_for and script timeouts, capture duration, stale hours, download size cap match the extension")
+    # The popup's dispose classifier (preview.js, through shared.js) and the server's: same cold start, per-outcome minimum and threshold
+    assert js_const("shared.js", "COLD_START_DECISIONS") == analysis.COLD_START_DECISIONS
+    assert js_const("shared.js", "MIN_PER_OUTCOME") == analysis.MIN_PER_OUTCOME
+    m = re.search(r"^export const DISPOSE_THRESHOLD = ([\d.]+);", js("shared.js"), re.M)
+    assert m and float(m.group(1)) == analysis.DISPOSE_THRESHOLD, (m and m.group(1), analysis.DISPOSE_THRESHOLD)
+    # Limits the Python side names (in tool texts, the settle-wait cap, the scroll default in captions)
+    for js_file, const, value in (("debug.js", "DEBUG_BUFFER_CAP", tools.debug.DEBUG_BUFFER_CAP), ("debug.js", "BODY_CAP", tools.debug.BODY_CAP),
+                                  ("script.js", "SCRIPT_RESULT_CAP", tools.script.SCRIPT_RESULT_CAP),
+                                  ("tracking.js", "DECISION_LOG_CAP", tools.learning.DECISION_LOG_CAP),
+                                  ("limits.js", "MAX_WAIT_MS", tools.actions.MAX_WAIT_MS), ("limits.js", "SCROLL_DELTA_Y", tools.actions.SCROLL_DELTA_Y),
+                                  ("limits.js", "PAINT_MIN_MS", tools.actions.PAINT_RANGE_MS[0]), ("limits.js", "PAINT_MAX_MS", tools.actions.PAINT_RANGE_MS[1]),
+                                  ("visible.js", "MAX_MS", tools.actions.VISIBLE_MAX_MS)):
+        assert js_const(js_file, const) == value, (js_file, const, value)
+    print("PASS defaults: read_page/page_text chars, wait_for and script timeouts, capture duration, stale hours, download size cap, "
+          "buffer/body/result/decision-log caps, settle cap, scroll default, paint/visible ranges and the dispose classifier's "
+          "cold start, per-outcome minimum and threshold match the extension")
 
 
 # Pairs of URLs and whether the duplicate rule calls them the same page: the exact full URL, query and hash included
@@ -102,14 +112,15 @@ SAME_PAGE = [
 
 
 def sent(module, tool: str, args: dict) -> tuple[dict, float]:
-    """(payload, IPC timeout s) of the extension call a tool makes for args; the stub extension answers {"ok": true}."""
+    """(payload, IPC timeout s) of the extension call a tool (defined in `module`) makes for args; the stub extension answers {"ok": true}."""
     got = []
-    saved = module.send_extension_command
-    module.send_extension_command = lambda action, payload, timeout=10, profile=None: got.append((payload, timeout)) or {"ok": True}
+    # Every tool module calls through ipc's transport, looked up at call time (tools.results.ext_send)
+    saved = ipc.send_extension_command
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: got.append((payload, timeout)) or {"ok": True}
     try:
         asyncio.run(tools.dispatch(tool, {"profile": "p", **args}))
     finally:
-        module.send_extension_command = saved
+        ipc.send_extension_command = saved
     assert got, f"{tool} {args} sent nothing"
     return got[0]
 
@@ -183,26 +194,32 @@ def check_duplicate_rule() -> None:
     print(f"PASS duplicate rule: shared.js duplicateKey is the identity, and the server's rule agrees on {len(SAME_PAGE)} URL pairs")
 
 
-# Extension actions ipc never resends after a lost answer: they act (resending could act twice), or, like waitFor and the
-# learning reads, nobody has needed a retry; every other action is in ipc.READ_ONLY_ACTIONS
-NOT_RETRIED = {"ping", "getTabMetrics", "closeTabs", "action", "runScript", "openTabs", "createGroup", "addToGroup",
-          "getDecisionLog", "getDomainStats", "getTabTracking", "recordCleanupResult", "reloadExtension", "waitFor",
-          "uploadFiles", "debugCapture", "readNetwork", "setViewport", "setProfileName", "tabHandle", "download"}
-
-
-def check_action_names() -> None:
-    # The keys of main.js's ACTIONS registry (its top-level `  name:` lines)
-    block = re.search(r"^export const ACTIONS = \{\n(.*?)^\};", js("main.js"), re.S | re.M)
-    assert block, "ACTIONS not found in main.js"
-    actions = set(re.findall(r"^  (\w+):", block.group(1), re.M))
-    assert len(actions) > 25, actions
-    assert ipc.READ_ONLY_ACTIONS <= actions, f"not extension actions: {ipc.READ_ONLY_ACTIONS - actions}"
-    assert ipc.IN_PAGE_ACTIONS <= actions, f"not extension actions: {ipc.IN_PAGE_ACTIONS - actions}"
-    assert not ipc.READ_ONLY_ACTIONS & NOT_RETRIED, ipc.READ_ONLY_ACTIONS & NOT_RETRIED
-    unclassified = actions - ipc.READ_ONLY_ACTIONS - NOT_RETRIED
-    assert not unclassified, f"new extension actions {unclassified}: add each to ipc.READ_ONLY_ACTIONS (safe to resend) or to NOT_RETRIED here"
-    assert not NOT_RETRIED - actions, f"gone from main.js: {NOT_RETRIED - actions}"
-    print(f"PASS action names: READ_ONLY_ACTIONS and IN_PAGE_ACTIONS are main.js actions, and all {len(actions)} actions are classified")
+def check_action_contract() -> None:
+    """ipc's action sets come from extension/contract.json, the file the extension's generated contract.js renders."""
+    actions = ipc.ACTION_CONTRACT
+    assert len(actions) > 25 and "ping" in actions, sorted(actions)
+    for name, t in actions.items():
+        # registry.test checks main.js handles exactly these, with these traits; gen-contract.mjs checks the same shape
+        assert sorted(t) == ["inPage", "keys", "readOnly"], (name, t)
+        assert t["inPage"] in (True, False, "payload") and isinstance(t["readOnly"], bool), (name, t)
+        assert isinstance(t["keys"], list) and all(isinstance(k, str) for k in t["keys"]) and len(set(t["keys"])) == len(t["keys"]), (name, t)
+    assert ipc.READ_ONLY_ACTIONS == {a for a, t in actions.items() if t["readOnly"]}
+    assert ipc.IN_PAGE_ACTIONS == {a for a, t in actions.items() if t["inPage"] is not False}
+    # Anchors: what a wrong load of the file (or a flipped trait) would break first
+    assert {"getTabs", "readPage", "screenshot"} <= ipc.READ_ONLY_ACTIONS and not {"action", "runScript", "closeTabs"} & ipc.READ_ONLY_ACTIONS
+    assert {"action", "runScript", "screenshot", "waitFor"} <= ipc.IN_PAGE_ACTIONS and not {"getTabs", "openTabs"} & ipc.IN_PAGE_ACTIONS
+    # Found beside ipc.py first (an installed wheel ships it there, pyproject.toml force-includes it), else in the checkout
+    assert ipc.CONTRACT_FILE == os.path.join(ROOT, "extension", "contract.json"), ipc.CONTRACT_FILE
+    with tempfile.TemporaryDirectory() as d:
+        here = os.path.join(d, "site-packages")
+        os.mkdir(here)
+        assert ipc.contract_path(here) == os.path.join(d, "extension", "contract.json")
+        open(os.path.join(here, "contract.json"), "w").close()
+        assert ipc.contract_path(here) == os.path.join(here, "contract.json")
+    with open(os.path.join(ROOT, "mcp-server", "pyproject.toml")) as f:
+        assert '\n[tool.hatch.build.targets.wheel.force-include]\n"../extension/contract.json" = "contract.json"\n' in f.read()
+    print(f"PASS action contract: {len(actions)} actions in extension/contract.json with inPage/readOnly/keys; "
+          f"{len(ipc.READ_ONLY_ACTIONS)} read-only, {len(ipc.IN_PAGE_ACTIONS)} in-page; looked up beside ipc.py, then in the checkout")
 
 
 def check_runtime_dir() -> None:
@@ -234,7 +251,7 @@ def check_runtime_dir() -> None:
 
 if __name__ == "__main__":
     check_runtime_dir()
-    check_action_names()
+    check_action_contract()
     check_timeouts()
     check_defaults()
     check_clamps()

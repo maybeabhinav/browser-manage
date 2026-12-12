@@ -226,6 +226,9 @@ export function unpin(tabId, owner) {
   release(s, { keep: false });
 }
 
+// What a caller answers when inPage got no answer at all: the page couldn't be scripted
+export const NOT_SCRIPTABLE = 'page returned nothing (not scriptable: browser/extension page?)';
+
 // Run a function in the page without the debugger: its main world, or world='ISOLATED' (the extension's own)
 export async function inPage(tabId, func, args, ms = CDP_TIMEOUT_MS, world = 'MAIN') {
   const [r] = await withTimeout(chrome.scripting.executeScript({ target: { tabId }, world, func, args }), ms, 'executeScript');

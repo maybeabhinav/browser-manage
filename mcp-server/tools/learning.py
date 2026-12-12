@@ -5,24 +5,26 @@ from typing import Any
 
 from analysis import (COLD_START_DECISIONS, DISPOSE_THRESHOLD, HIGH_CONFIDENCE_DECISIONS, categorize_tabs,
                       extract_features_server_side, predict_dispose_probability)
-from ipc import send_extension_command
 from tools.registry import tool
-from tools.results import Args, Content, Failed, as_json, ext_call, ext_error, ext_result, fail, text_of, unwrap
+from tools.results import Args, Content, Failed, as_json, ext_call, ext_error, ext_result, ext_send, fail, text_of, unwrap
 from tools.schemas import schema
 from tools.shapes import tab_list
+
+# The extension keeps this many decisions (tracking.js; test_extension_drift checks)
+DECISION_LOG_CAP = 500
 
 
 def learning_data(profile: str | None) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]] | Failed:
     """Decision log, domain stats and tab tracking for a profile, unwrapped from the extension's {data: ...}; Failed if a read failed."""
     # A failed read is an error, never empty data: that would pass for a cold start. Each stops the next (a hung extension
     # would cost every one its whole timeout)
-    decisions = send_extension_command("getDecisionLog", {}, profile=profile)
+    decisions = ext_send("getDecisionLog", {}, profile)
     if (err := ext_error(decisions)):
         return fail(err, decisions)
-    domain_stats = send_extension_command("getDomainStats", {}, profile=profile)
+    domain_stats = ext_send("getDomainStats", {}, profile)
     if (err := ext_error(domain_stats)):
         return fail(err, domain_stats)
-    tab_tracking = send_extension_command("getTabTracking", {}, profile=profile)
+    tab_tracking = ext_send("getTabTracking", {}, profile)
     if (err := ext_error(tab_tracking)):
         return fail(err, tab_tracking)
     return [d for d in unwrap(decisions, list) if isinstance(d, dict)], unwrap(domain_stats, dict), unwrap(tab_tracking, dict)
@@ -41,7 +43,7 @@ def predict_tabs(tabs: Sequence[Mapping[str, Any]], decision_log: list[dict[str,
 def cleanup_report(args: Args) -> Content:
     """Report kind=cleanup: tabs by category with the ids safe to close, and predictions for the kept ones."""
     profile = args.get("profile")
-    tabs = ext_call(send_extension_command, "getTabs", {}, args, expect=list)
+    tabs = ext_call("getTabs", {}, args, expect=list)
     if isinstance(tabs, Failed):
         return tabs
     tabs = tab_list(tabs)
@@ -94,17 +96,17 @@ async def smart_cleanup(args: Args) -> Content:
 
 def decisions_report(args: Args) -> Content:
     """Report kind=decisions: the extension's decision log as is."""
-    return ext_result(send_extension_command("getDecisionLog", {}, profile=args.get("profile")))
+    return ext_result(ext_send("getDecisionLog", {}, args.get("profile")))
 
 
-@tool("browser_get_decision_log", "Get raw decision log (last 500 tab close/keep decisions with features).", schema(), hidden=True)
+@tool("browser_get_decision_log", f"Get raw decision log (last {DECISION_LOG_CAP} tab close/keep decisions with features).", schema(), hidden=True)
 async def get_decision_log(args: Args) -> Content:
     return decisions_report(args)
 
 
 def domains_report(args: Args) -> Content:
     """Report kind=domains: the extension's per-domain stats as is."""
-    return ext_result(send_extension_command("getDomainStats", {}, profile=args.get("profile")))
+    return ext_result(ext_send("getDomainStats", {}, args.get("profile")))
 
 
 @tool("browser_get_domain_stats", "Get per-domain aggregates: close rate, avg lifespan, avg activations.", schema(), hidden=True)
@@ -119,13 +121,13 @@ async def get_domain_stats(args: Args) -> Content:
 }), hidden=True)
 async def record_cleanup(args: Args) -> Content:
     payload = {"kept": args.get("kept", []), "closed": args.get("closed", [])}
-    return ext_result(send_extension_command("recordCleanupResult", payload, profile=args.get("profile")))
+    return ext_result(ext_send("recordCleanupResult", payload, args.get("profile")))
 
 
 def predictions_report(args: Args) -> Content:
     """Report kind=predictions: every tab's dispose probability, most disposable first."""
     profile = args.get("profile")
-    tabs = ext_call(send_extension_command, "getTabs", {}, args, expect=list)
+    tabs = ext_call("getTabs", {}, args, expect=list)
     if isinstance(tabs, Failed):
         return tabs
     tabs = tab_list(tabs)

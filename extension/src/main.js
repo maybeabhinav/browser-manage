@@ -5,7 +5,7 @@ import { doAction, isTabLevel, uploadReported } from './actions.js';
 import { screenshotTab } from './capture.js';
 import { runScript, getScriptInfo } from './script.js';
 import {
-  getTabs, getTabsWithMemory, getTabMemoryViaDebugger, closeTabs, openTabs, createGroup, addToGroup, ensureLoaded,
+  getTabs, getTabsWithMemory, closeTabs, openTabs, createGroup, addToGroup, ensureLoaded,
 } from './tabs.js';
 import {
   getTabTracking, getTabActivity, getStaleTabs, getDecisionLog, getDomainStats, recordCleanupResult, runCheckpoint,
@@ -15,6 +15,7 @@ import { readPage, findInPage, getPageText, waitFor } from './read.js';
 import { setViewport } from './viewport.js';
 import { tabHandle, resolveTab, addHandles } from './handles.js';
 import { download } from './download.js';
+import { ACTION_CONTRACT } from './contract.js';
 
 const NATIVE_HOST = 'com.tabmanager.host';
 let port = null;
@@ -23,15 +24,6 @@ let reconnectTimer = null;
 const RECONNECT_MIN_MS = 2000, RECONNECT_MAX_MS = 30000;
 let reconnectDelay = RECONNECT_MIN_MS;
 
-// Every action is { inPage, run }, plus keys where run passes the payload on whole. run(payload, ctx): ctx.source is
-// 'native' (an agent via the host) or 'popup' (a human, via an extension page); ctx.sender is the runtime sender for
-// popup calls. inPage: the action works inside the tab's page (page scripts or the debugger), so dispatch first
-// refuses a browser page (it would only hit the browser's refusal, or hang) and loads a never-loaded or discarded tab
-// (ensureLoaded); true, false, or a function of the payload. Every entry declares it (registry.test checks).
-// keys: every payload key the handler reads, for a handler that hands the payload on (`p` rather than `p.<key>`):
-// mcp-server/tests/test_contract.py checks each key Python sends against them (and against the p.<key> reads of the
-// other handlers), so a misspelt key fails a test instead of being dropped silently. Literal strings only (it parses
-// them)
 // One message to the native host carries at most 64 MiB (Chrome's limit; host.py refuses bigger frames too). A bigger
 // reply was dropped and the caller waited out its whole timeout as if the tab hung: answer with what went wrong instead
 export const NATIVE_REPLY_MAX = 64 * 1024 * 1024 - 64 * 1024;
@@ -50,116 +42,86 @@ export function sizedReply(id, result, max = NATIVE_REPLY_MAX) {
   return { id, result: { error } };
 }
 
-export const ACTIONS = {
+// Every action's handler: run(payload, ctx). ctx.source is 'native' (an agent via the host) or 'popup' (a human, via an
+// extension page); ctx.sender is the runtime sender for popup calls. An action's traits are in extension/contract.json
+// (through the generated contract.js), the one place both sides read them: inPage (the action works inside the tab's
+// page, through page scripts or the debugger, so dispatch first refuses a browser page, where it would only hit the
+// browser's refusal or hang, and loads a never-loaded or discarded tab: ensureLoaded), readOnly (the server may resend
+// it after a lost answer) and keys (every payload key it reads: registry.test checks the handlers against them, and
+// mcp-server/tests/test_contract.py what the server sends, so a misspelt key fails a test instead of being dropped
+// silently). A new action goes in both; registry.test fails until it is
+export const HANDLERS = {
   // native + popup
-  ping: { inPage: false, run: () => 'pong' },
+  ping: () => 'pong',
   // rows carry the name of the tab's handle (browser_tab), or null
-  getTabs: { inPage: false, run: async () => addHandles(await getTabs()) },
+  getTabs: async () => addHandles(await getTabs()),
   // Attaches to tabs itself, skipping browser pages and never-loaded tabs
-  getTabsWithMemory: { inPage: false, run: () => getTabsWithMemory() },
-  // getTabMetrics has no caller in the popup or the MCP server any more; kept for older callers (registry.test locks it in)
-  getTabMetrics: { inPage: true, run: p => getTabMemoryViaDebugger(p.tabId, true) },
-  closeTabs: { inPage: false, run: p => closeTabs(p.tabIds) },
-  // browser_action: in the page, except its tab-level sub-actions (navigate, back, forward, activate)
-  action: {
-    inPage: p => !isTabLevel(p.action),
-    keys: ['tabId', 'action', 'x', 'y', 'selector', 'ref', 'text', 'clear', 'key', 'url', 'deltaX', 'deltaY', 'double', 'button',
-      'real', 'hard', 'accept', 'ms', 'method', 'wait', 'allowFocus',
-      'timeoutMs', 'paint', 'report', 'waitUntil', 'expectText', 'expectSelector', 'expectUrl', 'expectGone'],
-    run: (p, ctx) => doAction(p.tabId, p, ctx),
-  },
-  screenshot: {
-    inPage: true,
-    keys: ['tabId', 'fullPage', 'format', 'quality', 'selector', 'ref', 'clip', 'tileY'],
-    run: p => screenshotTab(p.tabId, p),
-  },
-  runScript: { inPage: true, run: p => runScript(p.tabId, p.code, p.timeoutMs, !!p.full) }, // full: no result cap (out_path)
-  getScriptInfo: { inPage: false, run: () => getScriptInfo() },
-  openTabs: {
-    inPage: false,
-    keys: ['urls', 'active', 'allowFocus', 'waitUntil', 'timeoutMs'],
-    run: (p, ctx) => (p.active && focusBlocked(p, ctx, 'open_tabs active=true'))
-      || openTabs(p.urls, p.active, { waitUntil: p.waitUntil, timeoutMs: p.timeoutMs }),
-  },
-  createGroup: { inPage: false, run: p => createGroup(p.name, p.color, p.tabIds) },
-  addToGroup: { inPage: false, run: p => addToGroup(p.groupId, p.tabIds) },
-  getTabActivity: { inPage: false, run: async () => getTabActivity(await getTabs()) },
-  getStaleTabs: { inPage: false, run: async p => getStaleTabs(await getTabs(), p.thresholdHours || 2) },
-  getDecisionLog: { inPage: false, run: async () => ({ data: await getDecisionLog() }) },
-  getDomainStats: { inPage: false, run: async () => ({ data: await getDomainStats() }) },
-  getTabTracking: { inPage: false, run: () => ({ data: getTabTracking() }) },
-  recordCleanupResult: { inPage: false, run: p => recordCleanupResult(p.kept || [], p.closed || []) },
+  getTabsWithMemory: () => getTabsWithMemory(),
+  closeTabs: p => closeTabs(p.tabIds),
+  // browser_action (inPage per IN_PAGE_WHEN)
+  action: (p, ctx) => doAction(p.tabId, p, ctx),
+  screenshot: p => screenshotTab(p.tabId, p),
+  runScript: p => runScript(p.tabId, p.code, p.timeoutMs, !!p.full), // full: no result cap (out_path)
+  getScriptInfo: () => getScriptInfo(),
+  openTabs: (p, ctx) => (p.active && focusBlocked(p, ctx, 'open_tabs active=true'))
+    || openTabs(p.urls, p.active, { waitUntil: p.waitUntil, timeoutMs: p.timeoutMs }),
+  createGroup: p => createGroup(p.name, p.color, p.tabIds),
+  addToGroup: p => addToGroup(p.groupId, p.tabIds),
+  getTabActivity: async () => getTabActivity(await getTabs()),
+  getStaleTabs: async p => getStaleTabs(await getTabs(), p.thresholdHours || 2),
+  getDecisionLog: async () => ({ data: await getDecisionLog() }),
+  getDomainStats: async () => ({ data: await getDomainStats() }),
+  getTabTracking: () => ({ data: getTabTracking() }),
+  recordCleanupResult: p => recordCleanupResult(p.kept || [], p.closed || []),
   // The reply is sent as soon as this resolves; the reload fires after, so the caller still gets an ack
   // (the port then dies with the worker and the host exits on EOF)
-  reloadExtension: {
-    inPage: false,
-    run: () => {
-      setTimeout(() => chrome.runtime.reload(), 200);
-      return { reloading: true };
-    },
+  reloadExtension: () => {
+    setTimeout(() => chrome.runtime.reload(), 200);
+    return { reloading: true };
   },
   // page reading, wait_for, upload
-  readPage: { inPage: true, keys: ['tabId', 'filter', 'maxChars', 'ref'], run: p => readPage(p.tabId, p) },
-  findInPage: { inPage: true, run: p => findInPage(p.tabId, p.query) },
-  getPageText: {
-    inPage: true,
-    keys: ['tabId', 'selector', 'ref', 'offset', 'maxChars', 'timeoutMs'],
-    run: p => getPageText(p.tabId, p),
-  },
-  // url_contains alone reads only the tab's URL: a discarded tab isn't reloaded for it
-  waitFor: {
-    inPage: p => !!(p.selector || p.ref || p.text),
-    keys: ['tabId', 'selector', 'ref', 'text', 'urlContains', 'gone', 'timeoutMs', 'paint'],
-    run: p => waitFor(p.tabId, p),
-  },
+  readPage: p => readPage(p.tabId, p),
+  findInPage: p => findInPage(p.tabId, p.query),
+  getPageText: p => getPageText(p.tabId, p),
+  waitFor: p => waitFor(p.tabId, p),
   // with browser_action's change report and expect_* (actions.js)
-  uploadFiles: {
-    inPage: true,
-    keys: ['tabId', 'selector', 'ref', 'paths', 'files',
-      'timeoutMs', 'paint', 'report', 'waitUntil', 'expectText', 'expectSelector', 'expectUrl', 'expectGone'],
-    run: p => uploadReported(p.tabId, p),
-  },
+  uploadFiles: p => uploadReported(p.tabId, p),
   // console/network capture
-  // Only start works in the page: status and stop read the extension's own state, so a discarded tab stays as it is
-  debugCapture: { inPage: p => p.mode === 'start', keys: ['tabId', 'mode', 'reload', 'durationMs'], run: p => debugCapture(p.tabId, p) },
-  readConsole: {
-    inPage: true,
-    keys: ['tabId', 'pattern', 'onlyErrors', 'limit', 'clear', 'pageOnly'],
-    run: p => readConsole(p.tabId, p),
-  },
-  readNetwork: {
-    inPage: true,
-    keys: ['tabId', 'urlPattern', 'onlyFailed', 'limit', 'clear', 'requestId', 'full'],
-    run: p => readNetwork(p.tabId, p),
-  },
+  debugCapture: p => debugCapture(p.tabId, p),
+  readConsole: p => readConsole(p.tabId, p),
+  readNetwork: p => readNetwork(p.tabId, p),
   // viewport / device emulation
-  setViewport: {
-    inPage: true,
-    keys: ['tabId', 'width', 'height', 'dpr', 'mobile', 'reset'],
-    run: p => setViewport(p.tabId, p),
-  },
+  setViewport: p => setViewport(p.tabId, p),
   // named tab handles (handles.js): browser_tab, and a name in another tool's tab_id
-  tabHandle: {
-    inPage: false,
-    keys: ['op', 'name', 'url', 'match', 'group', 'color', 'tabId', 'open', 'waitUntil', 'timeoutMs', 'paint'],
-    run: p => tabHandle(p),
-  },
-  resolveTab: { inPage: false, keys: ['name'], run: p => resolveTab(p) },
+  tabHandle: p => tabHandle(p),
+  resolveTab: p => resolveTab(p),
   // fetch with the page's session (download.js); the server writes the file
-  download: { inPage: true, keys: ['tabId', 'url', 'selector', 'ref', 'text', 'timeoutMs'], run: p => download(p.tabId, p) },
+  download: p => download(p.tabId, p),
 
   // popup / extension pages
   // Popup: name this profile; the host puts it in the registry so --profile=<name> finds it
-  setProfileName: {
-    inPage: false,
-    run: async p => {
-      const name = String(p.name || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
-      await chrome.storage.local.set({ profileName: name || null });
-      if (port) port.postMessage({ action: 'rename', payload: { name: name || null } });
-      return { ok: true, name: name || null };
-    },
+  setProfileName: async p => {
+    const name = String(p.name || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    await chrome.storage.local.set({ profileName: name || null });
+    if (port) port.postMessage({ action: 'rename', payload: { name: name || null } });
+    return { ok: true, name: name || null };
   },
 };
+
+// inPage for the actions whose contract says "payload": whether the call works inside the page depends on it
+export const IN_PAGE_WHEN = {
+  // browser_action: in the page, except its tab-level sub-actions (navigate, back, forward, activate)
+  action: p => !isTabLevel(p.action),
+  // url_contains alone reads only the tab's URL: a discarded tab isn't reloaded for it
+  waitFor: p => !!(p.selector || p.ref || p.text),
+  // Only start works in the page: status and stop read the extension's own state, so a discarded tab stays as it is
+  debugCapture: p => p.mode === 'start',
+};
+
+// The registry dispatch runs: every contract action as { inPage (true, false or a function of the payload), keys, run }
+export const ACTIONS = Object.fromEntries(Object.entries(ACTION_CONTRACT).map(([name, t]) => [name, {
+  inPage: t.inPage === 'payload' ? IN_PAGE_WHEN[name] : t.inPage, keys: t.keys, run: HANDLERS[name],
+}]));
 
 // A call that works inside a tab's page, from its action's inPage trait
 function inPageCall(action, p) {
@@ -295,7 +257,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     connectNative();
     return;
   }
-  if (alarm.name === 'checkpoint') await runCheckpoint();
+  // Logged like the decision flushes: a failed tab query must not be an unhandled rejection
+  if (alarm.name === 'checkpoint') await runCheckpoint().catch(e => console.error('checkpoint failed', e));
 });
 
 // Connect on startup

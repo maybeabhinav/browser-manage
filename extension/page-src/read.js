@@ -1,5 +1,5 @@
 // In-page functions for reading pages: read_page/find, page text, wait_for (read.js) and download's link target (download.js)
-import { clean, deepQuery } from './lib/dom.js';
+import { clean, deepQuery, normText, renderedText } from './lib/dom.js';
 import { REF_ATTR, collectNodes, findResult, pageMeta, queryTokens, refCounter, snapshotLine, treeResult } from './lib/snapshot.js';
 
 // read_page / find: compact role+name tree with stable refs (data-bm-ref), walking open shadow roots.
@@ -31,16 +31,10 @@ export function pageText(opts) {
   const { selector = null, scope = ' (selector)', offset = 0, maxChars = 8000 } = opts || {};
   // Keeps line breaks (unlike the whitespace-collapsing `clean` of the other in-page functions)
   const tidy = t => (t || '').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  // [text, fromTextContent]: a tab that never painted can report empty innerText while its text is there, so the
-  // text nodes are read then (not those of scripts and styles)
+  // [text, fromTextContent]: the rendered text, tidied (text nodes in a tab that never painted: renderedText)
   const textOf = e => {
-    const t = tidy(e && e.innerText);
-    if (t || !e) return [t, false];
-    let s = '';
-    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode());) if (!n.parentElement.closest('script,style,noscript,template')) s += n.data + ' ';
-    const c = tidy(s.replace(/[ \t]+/g, ' '));
-    return [c, !!c];
+    const [raw, fromContent] = renderedText(e);
+    return [tidy(fromContent ? raw.replace(/[ \t]+/g, ' ') : raw), fromContent];
   };
   const main = () => {
     const body = document.body;
@@ -68,7 +62,10 @@ export function pageText(opts) {
   };
 }
 
-// wait_for probe: is the selector present (open shadow roots included) / is the text on the page?
+// wait_for probe: is the selector present (open shadow roots included) / is the text on the page? Text is a substring of
+// the rendered text (or the text nodes of a tab that never painted), whitespace runs collapsed, in "smart case": with a
+// capital in it, case counts ("Saved" isn't met by "Unsaved changes", "Error" is gone from "0 errors found"); all lower
+// case, case is ignored as click text= ignores it (normText)
 export function waitProbe(p) {
   const out = {};
   try {
@@ -76,7 +73,10 @@ export function waitProbe(p) {
   } catch (e) {
     return { error: `bad selector: ${e.message}` };
   }
-  if (p.text) out.text = !!document.body && document.body.innerText.includes(p.text);
+  if (p.text) {
+    const fold = p.text === p.text.toLowerCase() ? normText : clean;
+    out.text = !!document.body && fold(renderedText(document.body)[0]).includes(fold(p.text));
+  }
   return out;
 }
 

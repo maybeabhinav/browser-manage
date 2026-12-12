@@ -10,12 +10,12 @@ import re
 from typing import cast
 from urllib.parse import unquote, urlsplit
 
-from ipc import CDP_S, TRANSFER_S, send_extension_command
+from ipc import CDP_S, TRANSFER_S
 from tools.files import out_path_error, path_policy_error, write_out
 from tools.registry import tool
-from tools.results import Args, Content, ext_error, fail, text
-from tools.schemas import REF_PROP, TAB_ID, schema
-from tools.shapes import Download
+from tools.results import Args, Content, ext_error, ext_send, fail, text
+from tools.schemas import REF_PROP, TAB_ID, clamp, schema
+from tools.shapes import Download, b64_bytes, typed_fields
 
 # Default and range of the fetch's own time limit; the IPC wait adds a CDP call and the transfer (ipc.MAX_TIMEOUT_S caps it)
 DOWNLOAD_TIMEOUT_MS = 30000
@@ -27,8 +27,11 @@ DOWNLOAD_MAX_BYTES = (64 * 1024 * 1024 - 64 * 1024) * 3 // 4
 # The cap in MB, rounded down, for the texts
 DOWNLOAD_MAX_MB = DOWNLOAD_MAX_BYTES * 10 // (1 << 20) / 10
 NAME_MAX = 120
-# Not allowed in a file name made from a server's or URL's name (path separators, Windows-reserved, control chars)
-UNSAFE_CHARS = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f]')
+# ext4 and most Linux file systems take at most 255 bytes per name (APFS counts characters): 120 CJK characters are 360
+NAME_MAX_BYTES = 255
+# Not allowed in a file name made from a server's or URL's name (path separators, Windows-reserved, control chars, and
+# bidi controls, which can make "invoice<RLO>fdp.exe" display as "invoiceexe.pdf")
+UNSAFE_CHARS = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]')
 # The built-in table only: every machine picks the same extension (system mime.types files differ)
 MIME_TYPES = mimetypes.MimeTypes()
 HTML_WARNING = "the server sent an HTML page; if you expected a file, the session may have expired"
@@ -59,13 +62,17 @@ def disposition_name(header: str | None) -> str | None:
 
 
 def safe_name(name: str | None) -> str:
-    """name as a safe file name: last path part, unsafe chars as _, no leading dot, at most NAME_MAX chars ('' if nothing is left)."""
+    """name as a safe file name: last path part, unsafe chars as _, no leading dot, at most NAME_MAX chars and NAME_MAX_BYTES bytes."""
     base = re.split(r"[/\\]", name or "")[-1]
     base = UNSAFE_CHARS.sub("_", base).strip().lstrip(".").strip()
-    if len(base) > NAME_MAX:
+    if len(base) > NAME_MAX or len(base.encode()) > NAME_MAX_BYTES:
         stem, ext = os.path.splitext(base)
         ext = ext if len(ext) <= 16 else ""
-        base = stem[:NAME_MAX - len(ext)] + ext
+        stem = stem[:NAME_MAX - len(ext)]
+        # The extension stays; the stem loses characters until the UTF-8 name fits
+        while stem and len((stem + ext).encode()) > NAME_MAX_BYTES:
+            stem = stem[:-1]
+        base = stem + ext
     return base
 
 
@@ -125,23 +132,23 @@ async def browser_download(args: Args) -> Content:
     into_dir = os.path.isabs(out_path) and os.path.isdir(out_path)
     if not into_dir and (err := out_path_error(out_path, overwrite)):
         return fail(err)
-    lo, hi = DOWNLOAD_TIMEOUT_RANGE_MS
-    timeout_ms = min(max(int(args.get("timeout_ms") or DOWNLOAD_TIMEOUT_MS), lo), hi)
+    # 0 counts as not given (the default), as before, not as the minimum
+    timeout_ms = clamp(args.get("timeout_ms") or None, DOWNLOAD_TIMEOUT_MS, *DOWNLOAD_TIMEOUT_RANGE_MS)
     target = targets[0]
-    answer = send_extension_command("download", {"tabId": args["tab_id"], **{target: args[target]}, "timeoutMs": timeout_ms},
-                                    timeout=timeout_ms / 1000 + CDP_S + TRANSFER_S, profile=args.get("profile"))
+    answer = ext_send("download", {"tabId": args["tab_id"], **{target: args[target]}, "timeoutMs": timeout_ms}, args.get("profile"),
+                      timeout=timeout_ms / 1000 + CDP_S + TRANSFER_S)
     if (err := ext_error(answer, dict)):
         if isinstance(answer, dict) and isinstance(answer.get("status"), int) and answer["status"] >= 400:
-            return _http_error(cast(Download, answer), args.get("url"))
+            return _http_error(cast(Download, typed_fields(answer, Download)), args.get("url"))
         return fail(err, answer)
-    r = cast(Download, answer)
+    r = cast(Download, typed_fields(answer, Download))
     if isinstance(r.get("status"), int) and r["status"] >= 400:
         return _http_error(r, args.get("url"))
     b64 = r.get("b64")
     if not isinstance(b64, str):
         return fail(f"Error: the extension sent no file data: {str(r)[:200]}")
     try:
-        data = base64.b64decode(b64.split(",", 1)[1] if b64.startswith("data:") else b64, validate=True)
+        data = b64_bytes(b64)
     except (binascii.Error, ValueError) as e:
         return fail(f"Error: the file data isn't valid base64: {e}; nothing written")
     if len(data) > DOWNLOAD_MAX_BYTES:
@@ -154,7 +161,7 @@ async def browser_download(args: Args) -> Content:
             return fail(err)
     else:
         path, source = out_path, "out_path"
-    if (err := write_out(path, data, overwrite)):
+    if (err := write_out(path, data, overwrite, quarantine=True)):
         return fail(err)
     result = {"path": path, "bytes": len(data), "mime": mime, "status": r.get("status"), "url": r.get("url"), "filename_from": source, "mode": r.get("mode")}
     if mime.split(";")[0].strip().lower() == "text/html":

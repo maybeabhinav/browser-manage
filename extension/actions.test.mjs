@@ -574,6 +574,37 @@ console.log('PASS text clicks: marked selector clicked, textMatches, released on
 }
 console.log('PASS domResult: notFound by target, <action> (<mode>): <answer>, page errors, synthetic vs nothing-changed warning');
 
+// --- The real domAction (page.js) on a fake document: type clear=true replaces the field's text, as the CDP path does ---
+{
+  const { domAction } = await import('./src/page.js');
+  const doc = globalThis.document = {
+    activeElement: null,
+    querySelectorAll: () => [],
+    // insertText replaces the selection, else adds at the end; selectAll selects the focused editor's content
+    execCommand(cmd, _, text) {
+      const a = doc.activeElement;
+      if (!a) return false;
+      if (cmd === 'selectAll') { a.selected = true; return true; }
+      if (cmd !== 'insertText') return false;
+      a.value = a.selected ? text : a.value + text;
+      a.selected = false;
+      return true;
+    },
+  };
+  const field = o => ({ tagName: 'INPUT', value: '', selected: false, focus() { doc.activeElement = this; }, select() { this.selected = true; }, ...o });
+  for (const [what, el] of [['input', field()], ['textarea', field({ tagName: 'TEXTAREA' })],
+    ['contenteditable', field({ tagName: 'DIV', isContentEditable: true, select: undefined })]]) {
+    doc.querySelectorAll = q => (q === '#q' ? [el] : []);
+    for (const [clear, want] of [[true, 'new'], [false, 'oldnew']]) {
+      el.value = 'old';
+      assert.strictEqual(domAction({ action: 'type', selector: '#q', text: 'new', clear }), 'ok', `${what} clear=${clear}`);
+      assert.strictEqual(el.value, want, `${what} clear=${clear}`);
+    }
+  }
+  delete globalThis.document;
+}
+console.log('PASS domAction type: clear=true replaces the text (input, textarea, contenteditable), clear=false adds to it');
+
 // --- Result key order (JSON order is what agents read) ---
 {
   // Visible click
@@ -644,6 +675,17 @@ for (const [wait, want] of [[undefined, limits.SETTLE_MS], [0, 0], [1000, 1000]]
 }
 console.log('PASS settle wait: SETTLE_MS by default, the caller\'s wait otherwise');
 
+// --- The settle after a load: 500ms without a DOM change on a still page, cut at 2s on one that keeps changing (on the
+// virtual clock, so page.test's real-Chrome navigation needs no tight bound) ---
+{
+  let n = 0;
+  let r = await act(newTab({ active: true, page: { domSize: () => [++n, 100] } }), { action: 'navigate', url: 'https://example.com/busy' });
+  assert.ok(r.ok && r.settled_ms >= 2000 && r.settled_ms < 2100, show(r));
+  r = await act(newTab({ active: true }), { action: 'navigate', url: 'https://example.com/still' });
+  assert.ok(r.ok && r.settled_ms >= 500 && r.settled_ms < 700, show(r));
+}
+console.log('PASS load settle: 500ms quiet, at most 2s');
+
 // --- Expectations through doAction: failure shape, budgets, behind a dialog ---
 {
   // Not met: an error that keeps changed, expect and where the tab is; the budget starts after the action (wait included)
@@ -678,6 +720,20 @@ console.log('PASS expect: failure shape and key order, budget after the action, 
   assert.strictEqual(r.warning, `the click opened a alert dialog ("${'x'.repeat(120)}"), which blocks the page; answer it with action=dialog accept=true|false`);
   assert.deepStrictEqual(r.changed.js_dialog, { type: 'alert', message: `${'x'.repeat(79)}…` });
   emit(id, 'Page.javascriptDialogClosed');
+  // Once that dialog is answered (the press returns), the rest of the click isn't sent after it
+  id = newTab({ active: true });
+  let pressed;
+  tab(id).onCommand = (m, p) => {
+    if (m !== 'Input.dispatchMouseEvent' || p.type !== 'mousePressed') return undefined;
+    emit(id, 'Page.javascriptDialogOpening', { type: 'confirm', message: 'Go?' });
+    return new Promise(res => { pressed = () => res({}); });
+  };
+  r = await act(id, { action: 'click', selector: '#b' });
+  assert.match(r.warning, /^the click opened a confirm dialog/, show(r));
+  emit(id, 'Page.javascriptDialogClosed');
+  pressed();
+  await sleep(50);
+  assert.deepStrictEqual(mouse(id), ['mouseMoved', 'mousePressed'], 'the release went out after the dialog');
   // Typing stops at the key that raised it
   id = newTab({ active: true });
   tab(id).onCommand = (m, p) => {
@@ -702,8 +758,31 @@ console.log('PASS expect: failure shape and key order, budget after the action, 
   assert.deepStrictEqual(r.expect, { met: false, last: null });
   assert.ok(took < 1000, `waited ${took}ms behind the dialog`);
   emit(id, 'Page.javascriptDialogClosed');
+  // Answering it (action=dialog) reports what the answer changed: against the page before the click that raised it, or,
+  // for a dialog no reported action raised, what the page shows after it. Never just unknown
+  const rowsPage = rows => ({ url: tab(id).url, title: tab(id).title, dialogs: [], notes: rows, target: null, focus: null, elements: 10 + rows.length, text: 100 });
+  let rows = ['Row A', 'Row B'];
+  id = newTab({ active: true, page: { pageState: () => rowsPage(rows) } });
+  tab(id).onCommand = (m, p) => {
+    if (m === 'Input.dispatchMouseEvent' && p.type === 'mousePressed') {
+      emit(id, 'Page.javascriptDialogOpening', { type: 'confirm', message: 'Delete Row B?' });
+      return hang();
+    }
+    if (m !== 'Page.handleJavaScriptDialog') return undefined;
+    if (p.accept) rows = ['Row A'];
+    emit(id, 'Page.javascriptDialogClosed');
+    return {};
+  };
+  r = await act(id, { action: 'click', selector: '#delete' });
+  assert.deepStrictEqual(r.changed, { js_dialog: { type: 'confirm', message: 'Delete Row B?' } }, show(r));
+  r = await act(id, { action: 'dialog', accept: true });
+  assert.deepStrictEqual([r.ok, r.accepted, r.changed], [true, true, { disappeared: ['Row B'], elements: -1 }], show(r));
+  rows = ['Row A', 'Row B'];
+  emit(id, 'Page.javascriptDialogOpening', { type: 'confirm', message: 'Delete Row B?' });
+  r = await act(id, { action: 'dialog', accept: true });
+  assert.deepStrictEqual([r.ok, r.changed], [true, { appeared: ['Row A'] }], show(r));
 }
-console.log('PASS dialogs: the race wins over a hung input, typing stops, expect behind a dialog');
+console.log('PASS dialogs: the race wins over a hung input, typing stops, expect behind a dialog, answering it reports its change');
 
 // --- A navigation the action started: not waited for behind a dialog; its warning joins the action's own ---
 {

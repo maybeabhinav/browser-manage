@@ -7,6 +7,11 @@ export const KEY_CODES = {
 // Common short names for keys, as the DOM key values events need (an unknown name would send a key nothing handles)
 const KEY_ALIASES = { Esc: 'Escape', Space: ' ', Spacebar: ' ', Del: 'Delete', Return: 'Enter' };
 export const MODIFIER_BITS = { alt: 1, option: 1, control: 2, ctrl: 2, meta: 4, cmd: 4, command: 4, shift: 8 };
+// A bare modifier pressed on its own (action=key "Shift"): the DOM key, code and key code of its left key, by any of its names
+const ALT = { key: 'Alt', code: 'AltLeft', vk: 18 }, CONTROL = { key: 'Control', code: 'ControlLeft', vk: 17 };
+const META = { key: 'Meta', code: 'MetaLeft', vk: 91 };
+const MODIFIER_KEYS = { alt: ALT, option: ALT, control: CONTROL, ctrl: CONTROL, meta: META, cmd: META, command: META,
+  shift: { key: 'Shift', code: 'ShiftLeft', vk: 16 } };
 export const IS_MAC = /Mac/.test(globalThis.navigator?.userAgent || '');
 
 // US-layout keystroke for a printable character: apps that react to keydown (Google Sheets opens a cell's editor
@@ -52,14 +57,15 @@ export const selectAllEvent = (isMac = IS_MAC) =>
 const MAC_COMMANDS = { a: 'selectAll', c: 'copy', x: 'cut', v: 'paste', z: 'undo' };
 
 // action=key: "Enter", "Shift+Tab", "Control+a" (everything before the last + is a modifier). base is shared by
-// keyDown and keyUp; extra is keyDown-only (the text it types, the Mac editing command)
+// keyDown and keyUp; extra is keyDown-only (the text it types, the Mac editing command, a bare modifier's own bit)
 export function keyEvent(spec, isMac = IS_MAC) {
   const parts = String(spec).split('+');
   const named = parts.pop() || '+';
   // A chord's capital letter names the letter key: "Control+A" is Ctrl+A (select all), not Ctrl+Shift+A. Shift
   // counts only when it's written out
   const chord = parts.some(Boolean) && !parts.some(x => x.toLowerCase() === 'shift');
-  const key = chord && /^[A-Z]$/.test(named) ? named.toLowerCase() : KEY_ALIASES[named] ?? named;
+  const mod = MODIFIER_KEYS[named.toLowerCase()];
+  const key = mod ? mod.key : chord && /^[A-Z]$/.test(named) ? named.toLowerCase() : KEY_ALIASES[named] ?? named;
   // A misspelled modifier used to count as none, so "Ctl+a" typed a plain "a" (and fired single-key site shortcuts);
   // an unknown key name was sent as a key nothing handles and still reported ok
   const badMods = parts.filter(x => x && !(x.toLowerCase() in MODIFIER_BITS)); // empty parts: the "+" key itself
@@ -72,13 +78,14 @@ export function keyEvent(spec, isMac = IS_MAC) {
       + 'ArrowUp/Down/Left/Right, Home, End, PageUp, PageDown, F1-F12, Space, or a bare modifier');
   }
   const ck = key.length === 1 ? charKey(key) : null;
-  const vk = KEY_CODES[key] ?? ck?.vk;
+  const vk = mod?.vk ?? KEY_CODES[key] ?? ck?.vk;
   const modifiers = parts.reduce((m, x) => m | (MODIFIER_BITS[x.toLowerCase()] || 0), 0) | (ck?.shift ? MODIFIER_BITS.shift : 0);
-  const base = { key, code: ck?.code ?? key, modifiers, ...(vk ? { windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk } : {}) };
+  const base = { key, code: mod?.code ?? ck?.code ?? key, modifiers, ...(vk ? { windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk } : {}) };
   // Enter types "\r" on a real keyboard (Sheets commits a cell on it); other named keys carry no text, and neither
-  // does a Ctrl/Cmd chord
+  // does a Ctrl/Cmd chord. A bare modifier sets its own bit on its keydown (released again on its keyup), as a keyboard does
   const shortcut = modifiers & (MODIFIER_BITS.ctrl | MODIFIER_BITS.meta);
-  const extra = key === 'Enter' ? { text: '\r', unmodifiedText: '\r' } : key.length === 1 && !shortcut ? { text: key } : {};
+  const extra = key === 'Enter' ? { text: '\r', unmodifiedText: '\r' } : key.length === 1 && !shortcut ? { text: key }
+    : mod ? { modifiers: modifiers | MODIFIER_BITS[named.toLowerCase()] } : {};
   const command = isMac && (modifiers & MODIFIER_BITS.meta) && MAC_COMMANDS[key.toLowerCase()];
   if (command) extra.commands = [command === 'undo' && (modifiers & MODIFIER_BITS.shift) ? 'redo' : command];
   return { base, extra };

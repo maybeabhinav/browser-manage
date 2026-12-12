@@ -1,11 +1,11 @@
 // --- Named tab handles (browser_tab): a name an agent gives a tab, which finds the tab again after the browser
 // restarts and renumbers its tabs ---
 // Handles live in chrome.storage.local (per profile; at most 100, the least recently updated evicted). A handle's tab id
-// counts only in the browser session that bound it: the session's boot id is kept in chrome.storage.session, which
-// the browser clears when it restarts (a worker restart keeps it), so an id from before a restart, which may now be
+// counts only in the browser session that bound it: the session's boot id (util.js sessionBootId) changes when the
+// browser restarts (and when the extension reloads or updates), so an id from before a restart, which may now be
 // another tab, is never trusted; the tab is found again by the handle's last URL, then its match. Resolving a name
 // for another tool never opens a tab; browser_tab opens one, always in the background
-import { clampNumber, stillLoading, serialQueue } from './util.js';
+import { clampNumber, stillLoading, serialQueue, sessionBootId as bootId } from './util.js';
 import { openTabs, joinGroupByTitle } from './tabs.js';
 import { waitLoaded } from './observe.js';
 
@@ -35,19 +35,6 @@ function defaultMatch(url) {
 function globMatcher(match) {
   const re = new RegExp(String(match).toLowerCase().split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*'));
   return url => re.test(String(url || '').toLowerCase());
-}
-
-// This browser session's id (see the top): made on first use after a restart
-let making = null;
-async function bootId() {
-  const { bootId: id } = await chrome.storage.session.get('bootId');
-  if (id) return id;
-  making ||= (async () => {
-    const fresh = crypto.randomUUID();
-    await chrome.storage.session.set({ bootId: fresh });
-    return fresh;
-  })().finally(() => { making = null; });
-  return making;
 }
 
 // Tab ids bound in this browser session, so the frequent onUpdated events skip storage for every other tab

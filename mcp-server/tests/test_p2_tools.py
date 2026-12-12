@@ -17,11 +17,13 @@ import time
 os.environ["TAB_MANAGER_DIR"] = tempfile.mkdtemp(prefix="tm-tools-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import jsonschema  # noqa: E402
 from PIL import Image  # noqa: E402
 
+import ipc  # noqa: E402
 import tools.capture as capture  # noqa: E402
-import tools.actions as actions  # noqa: E402
-import tools.debug as debug  # noqa: E402
+import tools.actions  # noqa: E402,F401  (registers its tools)
+import tools.debug  # noqa: E402,F401  (registers its tools)
 import tools.batch  # noqa: E402,F401
 import tools.record as record  # noqa: E402
 import tools.script as script  # noqa: E402
@@ -75,8 +77,7 @@ def fake_send(action, payload, timeout=10, profile=None):
     return {"error": f"unexpected {action}"}
 
 
-for mod in (capture, actions, debug):
-    mod.send_extension_command = fake_send
+ipc.send_extension_command = fake_send
 
 
 def run(name, args):
@@ -172,6 +173,26 @@ def test_record():
     gif.seek(0)
     plain = gif.convert("RGB").getpixel((120 + 14, 60))
     assert abs(plain[0] - plain[1]) < 30, plain  # no marker on the start frame (grey, not red)
+    # fps outside 0.1-50 (PIL raised struct.error for -1 and 0.001) is clamped; the schema refuses it up front
+    for fps, ms in ((-1, 10000), (0.001, 10000), (1000, 20)):
+        r = record.export_gif(rec["frames"], path, fps=fps, overwrite=True)
+        assert "error" not in r and Image.open(path).info["duration"] == ms, (fps, r)
+    fps_prop = tools.REGISTRY["browser_record"].tool.input_schema["properties"]["fps"]
+    assert (fps_prop["minimum"], fps_prop["maximum"]) == record.FPS_RANGE == (0.1, 50), fps_prop
+    # An MCP call checks the schema first (server.py): fps 0 (once "the default") and 60 are refused there, not clamped.
+    # NaN passes the schema's bounds, and export refuses it
+    for fps in (0, 60, float("nan")):
+        refused = False
+        try:
+            jsonschema.validate({"tab_id": 7, "action": "export", "fps": fps}, tools.REGISTRY["browser_record"].tool.input_schema)
+        except jsonschema.ValidationError:
+            refused = True
+        assert refused == (fps == fps), fps
+    out = texts(run("browser_record", {"tab_id": 7, "action": "export", "path": path, "overwrite": True, "fps": float("nan")}))[0]
+    assert out == "Error: fps must be a number from 0.1 to 50", out
+    # A click point that isn't numbers draws no marker instead of raising (TypeError) out of export
+    odd = [{**f, "at": {"x": "a", "y": None}} for f in rec["frames"]] + [{**rec["frames"][1], "at": "x"}]
+    assert "error" not in record.export_gif(odd, path, overwrite=True)
     frames_dir = rec["dir"]
     run("browser_record", {"tab_id": 7, "action": "start", "profile": "edge-aaa"})  # restart discards old frames
     assert not os.path.exists(frames_dir) and len(record.RECORDINGS[("edge-aaa", 7)]["frames"]) == 1
@@ -234,7 +255,9 @@ def test_shot_paths():
 
 
 def test_prune():
-    # Default-path files older than a day go: screenshots, default GIFs and frame dirs a crash left; a live recording stays
+    # Default-path files older than a day go: screenshots, default GIFs and frame dirs a crash left; a live recording stays.
+    # tools.files prunes the run dir; capture and record register their file prefixes there
+    assert tools.files.RUN_FILE_PREFIXES == {capture.SHOT_PREFIX, record.REC_PREFIX}, tools.files.RUN_FILE_PREFIXES
     run("browser_record", {"tab_id": 9, "action": "start", "profile": "edge-aaa"})
     live = record.RECORDINGS[("edge-aaa", 9)]["dir"]
     old_shot, old_gif, new_gif = (os.path.join(capture.SHOT_DIR, n) for n in ("tab-manager-shot-1-1-x.jpg", "tab-manager-rec-1-1-x.gif", "tab-manager-rec-2-2-y.gif"))
@@ -246,7 +269,7 @@ def test_prune():
         os.mkdir(dir_)
     for f in (old_shot, old_gif, new_gif, os.path.join(orphan, "0000.jpg")):
         open(f, "wb").close()
-    day_ago = time.time() - capture.SHOT_TTL_S - 60
+    day_ago = time.time() - tools.files.RUN_FILE_TTL_S - 60
     for f in (old_shot, old_gif, orphan, live, others, gone):
         os.utime(f, (day_ago, day_ago))
     run("browser_screenshot", {"tab_id": 3})
@@ -287,7 +310,7 @@ def test_shot_tiles():
         if y in plan:
             return plan[y]
         return {"data": shot, "format": "jpeg", "fullPage": True, "truncated": True, "pageHeight": plan["height"], "tileY": y, "tileHeight": 1000}
-    capture.send_extension_command = tile_send
+    ipc.send_extension_command = tile_send
     d = tempfile.mkdtemp(prefix="tm-p2-")
     try:
         # 3500px: tiles at 0, 1000, 2000; the 4th fails. The call still succeeds with the 3 it has, and says what was lost
@@ -310,8 +333,9 @@ def test_shot_tiles():
         plan.update(height=50_000)
         sent.clear()
         out = run("browser_screenshot", {"tab_id": 1, "full_page": True, "tile": True, "path": os.path.join(d, "feed.jpg")})
-        assert len(images(out)) == capture.MAX_TILES and len(sent) == capture.MAX_TILES, (len(images(out)), sent)
-        assert texts(out)[0].endswith(f"stopped at {capture.MAX_TILES} tiles ({capture.MAX_TILES * 1000} of 50000px); use clip/selector for the rest"), texts(out)
+        # 10 tiles, written out: a changed cap (each tile is an extension call and an image in the reply) changes this test too
+        assert len(images(out)) == 10 and len(sent) == 10, (len(images(out)), sent)
+        assert texts(out)[0].endswith("stopped at 10 tiles (10000 of 50000px); use clip/selector for the rest"), texts(out)
         # A later tile answer without the numbers to step by ends the loop; a first one without them fails the call
         plan[1000] = {"data": shot, "format": "jpeg"}
         out = run("browser_screenshot", {"tab_id": 1, "full_page": True, "tile": True, "path": os.path.join(d, "odd.jpg")})
@@ -336,7 +360,7 @@ def test_shot_tiles():
         for t in tiles:
             os.remove(t)
     finally:
-        capture.send_extension_command = fake_send
+        ipc.send_extension_command = fake_send
         shutil.rmtree(d, ignore_errors=True)
     print("PASS tiled full page: steps by tileHeight, a lost later tile keeps the rest, MAX_TILES cap, bad tile answers, save failure, default-path tiles")
 
@@ -370,7 +394,7 @@ def test_sheets_steps():
         if "gviz" in code:
             return {"result": {"B2": '"hi"' if state.get("landed") else ""}}
         return {"result": None}
-    sheets.send_extension_command = sheets_send
+    ipc.send_extension_command = sheets_send
     sheets.SAVE_WAIT_S = 0
     summary, report = texts(run("browser_sheets_write", {"tab_id": 5, "cells": {"B2": "hi"}}))
     assert summary == "1/1 cells landed" and json.loads(report)["ok"], (summary, report)
@@ -386,6 +410,7 @@ def test_sheets_steps():
     out = run("browser_batch", {"actions": [{"tool": "browser_sheets_write", "args": {"tab_id": 5, "cells": {"B2": "hi"}}},
                                             {"tool": "browser_debug", "args": {"tab_id": 1}}]})
     assert isinstance(out, tools.Failed) and "[0] browser_sheets_write FAILED" in texts(out) and "[1] browser_debug" not in texts(out), texts(out)
+    ipc.send_extension_command = fake_send
     print("PASS sheets: a failed step stops the cell with its error (reported as failed) and the cell is retried once")
 
 
@@ -402,6 +427,11 @@ def test_debug_output():
     out = run("browser_read_network", {"tab_id": 1, "out_path": p})
     assert isinstance(out, tools.Failed) and texts(out)[0].startswith("Error: out_path needs request_id"), texts(out)
     assert len(CALLS) == n and not os.path.exists(p), CALLS[n:]
+    # A path the policy refuses is refused before the extension is asked for the (up to 60 MB) body
+    for bad in ("net.json", os.path.join(os.path.dirname(p), "no-such-dir", "net.json")):
+        out = run("browser_read_network", {"tab_id": 1, "request_id": "r1", "out_path": bad})
+        assert isinstance(out, tools.Failed) and texts(out)[0].startswith("Error: out_path must be an absolute path"), (bad, texts(out))
+    assert len(CALLS) == n, CALLS[n:]
     assert texts(run("browser_debug", {"tab_id": 13, "action": "start"}))[0].startswith("Error: Console/network capture needs the debugger")
     assert json.loads(texts(run("browser_debug", {"tab_id": 1, "action": "start", "reload": True}))[0]) == {"capturing": True, "started": True}
     sent = [c for c in CALLS if c[0] == "debugCapture"][-1][1]
@@ -412,7 +442,7 @@ def test_debug_output():
 def test_run_script_raw():
     answer = [None]
     sent = []
-    script.send_extension_command = lambda action, payload, timeout=10, profile=None: (sent.append((action, payload, timeout)), answer[0])[1]
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: (sent.append((action, payload, timeout)), answer[0])[1]
 
     def raw(value):
         """run_script raw=true's content for the extension answering `value`."""
@@ -452,6 +482,7 @@ def test_run_script_raw():
     assert texts(run("browser_run_script", {"profile": "p"}))[0].startswith("Error: tab_id (integer) and code")
     assert "required" not in tools.REGISTRY["browser_run_script"].tool.input_schema
     assert tools.REGISTRY["browser_script_info"].hidden and not isinstance(run("browser_script_info", {"profile": "p"}), tools.Failed)
+    ipc.send_extension_command = fake_send
     print("PASS run_script raw: string verbatim, object/array compact, literals, undefined empty, NaN text, cut + note; envelope hint; non-dict error; info")
 
 
@@ -474,19 +505,19 @@ def test_action_observe():
 
     # IPC budget: the action's own time plus the load/expect budget and the settle wait
     budgets = []
-    actions.send_extension_command = lambda a, p, timeout=10, profile=None: (budgets.append(timeout), {"ok": True})[1]
+    ipc.send_extension_command = lambda a, p, timeout=10, profile=None: (budgets.append(timeout), {"ok": True})[1]
     run("browser_action", {"tab_id": 1, "action": "click", "x": 1, "y": 1, "profile": "p", "timeout_ms": 60000, "wait": 30000})
     assert budgets == [30 + 60 + 30], budgets
 
     # An expectation that wasn't met: isError, the extension's error first, then changed/expect/url/title as JSON
-    actions.send_extension_command = lambda a, p, timeout=10, profile=None: {
+    ipc.send_extension_command = lambda a, p, timeout=10, profile=None: {
         "error": 'click done, but expect_text "Saved" did not appear within 15000ms. The click was sent; don\'t repeat it blindly.',
         "changed": {"nothing": True}, "expect": {"met": False, "last": {"text": False}}, "url": "https://t/", "title": "T"}
     out = run("browser_action", {"tab_id": 1, "action": "click", "selector": "#go", "profile": "p", "expect_text": "Saved", "screenshot": True})
     assert isinstance(out, tools.Failed) and texts(out)[0].startswith('Error: click done, but expect_text "Saved" did not appear'), texts(out)
     assert json.loads(texts(out)[1]) == {"changed": {"nothing": True}, "expect": {"met": False, "last": {"text": False}}, "url": "https://t/", "title": "T"}
     assert not images(out)
-    actions.send_extension_command = fake_send
+    ipc.send_extension_command = fake_send
     print("PASS browser_action: settle/expect/report args as camelCase payload (defaults filled), budget, screenshot only on request, expect failure isError with changed")
 
 

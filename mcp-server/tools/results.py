@@ -1,10 +1,11 @@
 """What tools return: content blocks, failed calls, and extension answers turned into them."""
 
 import json
-from collections.abc import Callable
 from typing import Any, TypeVar, overload
 
 from mcp.types import ImageContent, TextContent
+
+import ipc
 
 # A tool call's arguments: the client's JSON, coerced to the schema by prepare()
 Args = dict[str, Any]
@@ -50,21 +51,28 @@ def ext_error(result: Any, expect: type | tuple[type, ...] = object) -> str | No
     return None
 
 
+def ext_send(action: str, payload: Any, profile: str | None, *, timeout: float | None = None) -> Any:
+    """One extension call, its answer as is (an {error} too): ipc.send_extension_command (the action's default timeout unless given)."""
+    # Every tool reaches the extension through here, ipc's function looked up at call time: a test patches the transport
+    # once, in ipc, and a new tool module can't bind its own copy that the patch misses
+    if timeout is None:
+        return ipc.send_extension_command(action, payload, profile=profile)
+    return ipc.send_extension_command(action, payload, timeout=timeout, profile=profile)
+
+
 @overload
-def ext_call(send: Callable[..., Any], action: str, payload: Any, args: Args, *, timeout: float | None = None) -> dict[str, Any] | Failed:
+def ext_call(action: str, payload: Any, args: Args, *, timeout: float | None = None) -> dict[str, Any] | Failed:
     ...
 
 
 @overload
-def ext_call(send: Callable[..., Any], action: str, payload: Any, args: Args, *, timeout: float | None = None, expect: type[T]) -> T | Failed:
+def ext_call(action: str, payload: Any, args: Args, *, timeout: float | None = None, expect: type[T]) -> T | Failed:
     ...
 
 
-def ext_call(send: Callable[..., Any], action: str, payload: Any, args: Args, *, timeout: float | None = None, expect: type[Any] = dict) -> Any:
+def ext_call(action: str, payload: Any, args: Args, *, timeout: float | None = None, expect: type[Any] = dict) -> Any:
     """One extension call with the caller's profile: its answer, or Failed when it is {error} or not an `expect` instance."""
-    # send is the calling module's own send_extension_command, passed at call time: tests that patch it there still reach it
-    profile = args.get("profile")
-    result = send(action, payload, profile=profile) if timeout is None else send(action, payload, timeout=timeout, profile=profile)
+    result = ext_send(action, payload, args.get("profile"), timeout=timeout)
     if (err := ext_error(result, expect)):
         return fail(err, result)
     return result

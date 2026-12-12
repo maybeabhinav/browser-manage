@@ -18,6 +18,6 @@ omit =
 [report]
 skip_empty = true
 sort = cover
-# Measured 84.4% with branches (91% without bm.py, the untested personal CLI) on macOS in 2026-12. The floor is a bit
-# under that: Linux CI takes other platform branches in host.py/ipc.py, and some host paths depend on timing
-fail_under = 82
+# Measured 93% with branches on macOS in 2026-12 (87% on macOS and Linux before bm.py and install.sh got tests). The
+# floor is a bit under that: Linux CI takes other platform branches in host.py/ipc.py, and some host paths depend on timing
+fail_under = 90

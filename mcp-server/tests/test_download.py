@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -14,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ipc  # noqa: E402
 import server  # noqa: E402,F401  (registers every tool)
 import tools.download as dl  # noqa: E402
-from tools import Failed, dispatch  # noqa: E402
+from tools import Failed, dispatch, write_out  # noqa: E402
 
 PDF = b"%PDF-1.7 statement"
 sent = []
@@ -27,7 +28,7 @@ def fake_send(action, payload, timeout=10, profile=None):
     return dict(answer)
 
 
-dl.send_extension_command = fake_send
+ipc.send_extension_command = fake_send
 
 
 def ok(data=PDF, mime="application/pdf", url="https://bank.test/doc/abc.pdf", disposition=None, **extra):
@@ -116,7 +117,10 @@ def check_names():
         assert dl.disposition_name(header) == want, (header, dl.disposition_name(header), want)
     unsafe = [("../../.ssh/authorized_keys", "authorized_keys"), (".bashrc", "bashrc"), ("..", ""), ("C:\\Windows\\evil.exe", "evil.exe"),
               ('a:b*?"<>|.pdf', "a_b______.pdf"), ("tab\there\x00.pdf", "tab_here_.pdf"), ("  spaced.pdf ", "spaced.pdf"),
-              ("x" * 200 + ".pdf", "x" * 116 + ".pdf")]
+              ("x" * 200 + ".pdf", "x" * 116 + ".pdf"), ("invoice\u202efdp.exe", "invoice_fdp.exe"),
+              ("a\u2066b\u2069\u200f\u061c.txt", "a_b___.txt"),
+              # 255 bytes at most (ext4): 110 CJK chars are 330 bytes, cut to 83 (249) plus the extension
+              ("文" * 110 + ".pdf", "文" * 83 + ".pdf"), ("é" * 119 + ".tar", "é" * 116 + ".tar")]
     for raw, want in unsafe:
         assert dl.safe_name(raw) == want, (raw, dl.safe_name(raw), want)
     assert dl.url_name("https://x.test/files/report%202026.pdf?x=1#y") == "report 2026.pdf" and dl.url_name("https://x.test/dir/") == ""
@@ -160,13 +164,25 @@ def check_answers():
     answer.update(ok(b64="@@not base64@@"))
     out = run({"url": "https://bank.test/doc/z.pdf", "out_path": d})
     assert isinstance(out, Failed) and "isn't valid base64" in out[0].text and not os.path.exists(os.path.join(d, "z.pdf")), out
+    for b64, data in (("data:", None), ("data:application/pdf;base64," + base64.b64encode(PDF).decode(), PDF)):
+        answer.clear()
+        answer.update(ok(b64=b64))
+        out = run({"url": "https://bank.test/doc/z.pdf", "out_path": d})
+        if data is None:
+            # A data: URL with no comma: the same refusal, not an IndexError
+            assert isinstance(out, Failed) and "isn't valid base64: a data: URL without a comma" in out[0].text, out
+            assert not os.path.exists(os.path.join(d, "z.pdf")), os.listdir(d)
+        else:
+            path = json.loads(out[0].text)["path"]
+            assert read(path) == data, out
+            os.remove(path)
     answer.clear()
     answer.update({"status": 200, "mime": "application/pdf"})
     assert run({"url": "https://bank.test/doc/z.pdf", "out_path": d})[0].text.startswith("Error: the extension sent no file data")
     for odd in ([1], "oops"):
-        dl.send_extension_command = lambda a, p, timeout=10, profile=None, odd=odd: odd
+        ipc.send_extension_command = lambda a, p, timeout=10, profile=None, odd=odd: odd
         assert run({"url": "https://bank.test/doc/z.pdf", "out_path": d})[0].text.startswith("Error: unexpected result")
-    dl.send_extension_command = fake_send
+    ipc.send_extension_command = fake_send
     # Past the cap (its base64 wouldn't fit one 64 MiB native message): refused, nothing written
     answer.clear()
     answer.update(ok(data=bytes(dl.DOWNLOAD_MAX_BYTES + 1)))
@@ -182,8 +198,38 @@ def check_answers():
           "over the size cap, one target")
 
 
+def quarantine_of(path):
+    """The file's com.apple.quarantine value, or None."""
+    r = subprocess.run(["/usr/bin/xattr", "-p", "com.apple.quarantine", path], capture_output=True, text=True, check=False)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def check_quarantine():
+    """macOS: a downloaded file (and run_script / read_network out_path files) carry com.apple.quarantine, like a browser's downloads."""
+    if sys.platform != "darwin":
+        print("SKIP quarantine: macOS only")
+        return
+    d = tempfile.mkdtemp(prefix="tm-dl-")
+    answer.clear()
+    answer.update(ok())
+    for overwrite in (False, True):
+        r = json.loads(run({"url": "https://bank.test/doc/abc.pdf", "out_path": os.path.join(d, "q.pdf"), "overwrite": overwrite})[0].text)
+        tag = quarantine_of(r["path"])
+        assert tag and tag.startswith("0081;") and tag.endswith(";browser-manage;"), (overwrite, tag)
+    ipc.send_extension_command = lambda a, p, timeout=10, profile=None: {"result": "page data", "type": "string"}
+    out = os.path.join(d, "s.txt")
+    assert json.loads(asyncio.run(dispatch("browser_run_script", {"tab_id": 1, "code": "x", "out_path": out, "profile": "p"}))[0].text)["path"] == out
+    assert quarantine_of(out), out
+    ipc.send_extension_command = fake_send
+    # The server's own files (screenshots, GIFs) aren't tagged
+    own = os.path.join(d, "own.bin")
+    assert write_out(own, b"x", own=True) is None and quarantine_of(own) is None
+    print("PASS quarantine: downloads (new and replaced) and run_script out_path files carry com.apple.quarantine; own files don't")
+
+
 if __name__ == "__main__":
     check_file_and_dir()
     check_policy()
     check_names()
     check_answers()
+    check_quarantine()

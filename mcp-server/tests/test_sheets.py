@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import ipc  # noqa: E402
 import server  # noqa: E402,F401  (registers every tool)
 import tools.sheets as sheets  # noqa: E402
 from tools import dispatch  # noqa: E402
@@ -49,7 +50,9 @@ class FakeSheet:
         """Answer one send_extension_command like the extension and Sheets would."""
         self.calls.append((action, payload, profile))
         if action == "getTabs":
-            return [{"id": 4, "url": "https://example.com/"}, {"id": TAB, "url": URL}]
+            return [{"id": 4, "url": "https://example.com/"}, {"id": TAB, "url": URL},
+                    {"id": 6, "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"},
+                    {"id": 7, "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"}]
         assert payload.get("tabId") == TAB and profile == "work", (action, payload, profile)
         if action == "action":
             return self.act(payload)
@@ -157,7 +160,7 @@ class FakeSheet:
 
 def write(sheet, cells, **args):
     """Run browser_sheets_write on sheet; (summary text, parsed JSON report or None)."""
-    sheets.send_extension_command = sheet.send
+    ipc.send_extension_command = sheet.send
     out = asyncio.run(dispatch("browser_sheets_write", {"tab_id": TAB, "profile": "work", "cells": cells, **args}))
     texts = [c.text for c in out]
     return texts[0], json.loads(texts[1]) if len(texts) > 1 else None
@@ -233,7 +236,13 @@ s = FakeSheet(lose_always={"C3"})
 summary, r = write(s, {"C3": "y"})
 assert not r["ok"] and r["cells"]["C3"] == {"value": "y", "read_back": "", "landed": False} and len(s.steps("commit")) == 2, (r, s.log)
 assert summary == "Error: 0/1 cells landed; NOT landed: ['C3']", summary
-print("PASS retry: a lost write is retried once (and only once); landed cells aren't rewritten")
+# A retry pass for one cell leaves the aborted and dialog-refused cells alone (typed into once, never again)
+s = FakeSheet(steal_keys={"B2"}, protected={"C3": "error"}, lose_once={"D4"})
+summary, r = write(s, {"B2": "x", "C3": "y", "D4": "z"})
+assert [n for n in s.steps("name_box") if n[0] == "B2"] == [("B2",)], s.log
+assert [c for c in s.steps("commit") if c[0] == "C3"] == [("C3", "y")] and s.cells["D4"] == "z", s.log
+assert "aborted" in r["cells"]["B2"] and "dialog" in r["cells"]["C3"] and r["cells"]["D4"]["landed"], r
+print("PASS retry: a lost write is retried once (and only once); landed, aborted and refused cells aren't rewritten")
 
 # Formula read-back: an error result doesn't count as landed
 s = FakeSheet()
@@ -257,17 +266,24 @@ print("PASS a failing snippet: allowlist refusal stops before typing; name box, 
 
 # Refused up front: no tab id, bad refs or values, a tab that isn't a Sheet, a failing read-back
 s = FakeSheet()
-sheets.send_extension_command = s.send
+ipc.send_extension_command = s.send
 assert asyncio.run(dispatch("browser_sheets_write", {"cells": {"B2": "x"}, "profile": "work"}))[0].text.startswith("Error: tab_id")
 assert write(s, {})[0].startswith("Error: cells must be a non-empty object")
 assert write(s, {"B2:C3": "x"})[0].startswith("Error: bad cells ['B2:C3']")
 assert write(s, {"B2": 5})[0].startswith("Error: bad cells ['B2']")
 assert write(s, {"ZZZZ1": "x"})[0].startswith("Error: bad cells")
+assert write(s, {"A1\n": "x"})[0].startswith("Error: bad cells ['A1\\n']")  # a trailing newline would be typed as Enter
 assert not [c for c in s.calls if c[0] != "getTabs"], "nothing sent to the page for refused input"
 s.calls.clear()
-sheets.send_extension_command = s.send
+ipc.send_extension_command = s.send
 out = asyncio.run(dispatch("browser_sheets_write", {"tab_id": 4, "profile": "work", "cells": {"B2": "x"}}))
 assert out[0].text.startswith("Error: tab 4 isn't a Google Sheet") and [c[0] for c in s.calls] == ["getTabs"], out[0].text
+# The host is compared, not searched for: docs.google.com in another site's query, or a lookalike host that starts with
+# it, is no Sheet
+out = asyncio.run(dispatch("browser_sheets_write", {"tab_id": 6, "profile": "work", "cells": {"B2": "x"}}))
+assert out[0].text.startswith("Error: tab 6 isn't a Google Sheet") and [c[0] for c in s.calls] == ["getTabs", "getTabs"], out[0].text
+out = asyncio.run(dispatch("browser_sheets_write", {"tab_id": 7, "profile": "work", "cells": {"B2": "x"}}))
+assert out[0].text.startswith("Error: tab 7 isn't a Google Sheet") and [c[0] for c in s.calls] == ["getTabs"] * 3, out[0].text
 s = FakeSheet(read_error=True)
 assert write(s, {"B2": "x"})[0] == "Error: read failed"
 s = FakeSheet()

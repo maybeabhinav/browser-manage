@@ -37,6 +37,9 @@ globalThis.chrome = {
       return r;
     },
     set: async items => { await jitter(); Object.assign(store, structuredClone(items)); },
+  }, session: {
+    // The browser session's id: the same across the worker restarts below
+    get: async () => ({ bootId: 'boot-1' }), set: async () => {},
   } },
   tabs: {
     onCreated: event('created'), onActivated: event('activated'), onRemoved: event('removed'), onUpdated: event('updated'),
@@ -105,8 +108,8 @@ assert.strictEqual((await getDomainStats())['big.com'].totalClosed, 600);
 // focus comes back with activeTabId, so the next activation ends it once; a running focus on any other stored entry
 // has no known end and is dropped instead of counting until the tab closes
 const t0 = Date.now() - 60000;
-const restart = async (n, tracking, activeTabId, tabs, during = () => {}) => {
-  Object.assign(store, { tabTracking: tracking, activeTabId });
+const restart = async (n, tracking, activeTabId, tabs, during = () => {}, trackingBoot = 'boot-1') => {
+  Object.assign(store, { tabTracking: tracking, activeTabId, trackingBoot });
   liveTabs.splice(0, liveTabs.length, ...tabs.map(id => ({ id, url: `https://t${id}.com/` })));
   const mod = await import(`./src/tracking.js?restart=${n}`);
   during(); // events that reach the new worker before its stored entries have loaded
@@ -134,6 +137,15 @@ tr = await restart(3, { 9001: { createdAt: 1, lastVisitedAt: 1, domain: 'mail.ex
 assert.deepStrictEqual([tr[9001].createdAt, tr[9001].domain, tr[9001].activationCount], [1, 'mail.example.com', 43], JSON.stringify(tr[9001]));
 await sleep(300); // the decision flush
 assert.deepStrictEqual(store.decisionLog.map(d => [d.domain, d.outcome]), [['gone.example.com', 'closed']], JSON.stringify(store.decisionLog));
+// Entries stored in another browser session (a restart renumbered the tabs; an extension reload changes the boot id too):
+// a live tab inherits one only while it is still on that entry's domain, and the focus that was running is dropped
+tr = await restart(4, { 9101: { createdAt: 1, lastVisitedAt: 1, domain: 'stranger.example.com', activationCount: 7, activationTimestamps: [], totalFocusMs: 9 },
+  9102: { createdAt: 1, lastVisitedAt: 1, domain: 't9102.com', activationCount: 5, activationTimestamps: [], totalFocusMs: 3, focusStartedAt: t0 } },
+9102, [9101, 9102], () => {}, 'boot-0');
+assert.deepStrictEqual([tr[9101].domain, tr[9101].activationCount, tr[9101].totalFocusMs], ['t9101.com', 0, 0], JSON.stringify(tr[9101]));
+assert.deepStrictEqual([tr[9102].activationCount, tr[9102].totalFocusMs, tr[9102].focusStartedAt], [5, 3, null], JSON.stringify(tr[9102]));
+await sleep(5100); // the tracking persist
+assert.strictEqual(store.trackingBoot, 'boot-1', 'stored with the boot id of this browser session');
 
 console.log('tracking decision queue + focus restore after a worker restart OK');
 process.exit(0); // the 5s tabTracking persist debounce would otherwise keep node alive

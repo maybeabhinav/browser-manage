@@ -1,7 +1,7 @@
 // --- Script execution (console-like), gated by a human-managed domain allowlist ---
 // Default allowlist is ['*'] (all sites: SCRIPT_ALLOWLIST_DEFAULT in shared.js). To lock down, remove '*' in the popup
 // and add domains; the list is only editable from the popup, so the MCP side cannot widen it again.
-import { withDebugger, inPage, evalValue, sendDebuggerCommand, isDebuggerUnavailable, getDialog } from './cdp.js';
+import { withDebugger, inPage, evalValue, sendDebuggerCommand, isDebuggerUnavailable, getDialog, NOT_SCRIPTABLE } from './cdp.js';
 import { pageEval } from './page.js';
 import { withTimeout, isTimeout, TimeoutError, sleep, clampNumber, serialQueue } from './util.js';
 import { SCRIPT_ALLOWLIST_DEFAULT } from './shared.js';
@@ -69,6 +69,7 @@ async function evalInPage(tabId, code, timeoutMs, allowed, cap = SCRIPT_RESULT_C
       return { error: 'tab navigated to a non-allowlisted domain', mode: 'page-eval' };
     }
     const r = await inPage(tabId, pageEval, [code], timeoutMs);
+    if (!r) return { error: NOT_SCRIPTABLE, mode: 'page-eval' };
     if (!r.ok) return { error: r.err, mode: 'page-eval' };
     if (r.s.length > cap) return { result: r.s.slice(0, cap), truncated: true, length: r.s.length, type: r.t, mode: 'page-eval' };
     return { result: r.s === 'undefined' ? undefined : JSON.parse(r.s), type: r.t, mode: 'page-eval' };

@@ -1,5 +1,5 @@
 // In-page functions behind browser_action's input (actions.js) and download's text target (download.js)
-import { CLICKABLE, DIALOG_SEL, clean, deepActive, isEditable, pick, shadowRoots } from './lib/dom.js';
+import { CLICKABLE, DIALOG_SEL, deepActive, isEditable, normText, pick, shadowRoots } from './lib/dom.js';
 
 // type's target: focus it and report whether it really holds focus and takes text (self-contained: runs in the page)
 export function focusForTyping(sel) {
@@ -58,7 +58,15 @@ export function domAction(p) {
     const inDialog = el.closest(DIALOG_SEL) ? ' (in dialog)' : '';
     return { ok: true, hit: el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (tid ? `[data-testid="${tid}"]` : '') + inDialog };
   }
-  if (p.action === 'type') { el.focus?.(); return document.execCommand('insertText', false, p.text) ? 'ok' : 'insertText failed'; }
+  if (p.action === 'type') {
+    el.focus?.();
+    // clear=true: what the field holds is selected first, so the text replaces it (the CDP path sends Cmd/Ctrl+A)
+    if (p.clear) {
+      if (el.isContentEditable) document.execCommand('selectAll');
+      else el.select?.();
+    }
+    return document.execCommand('insertText', false, p.text) ? 'ok' : 'insertText failed';
+  }
   if (p.action === 'key') {
     const o = { key: p.key, code: p.key, bubbles: true, cancelable: true };
     const go = el.dispatchEvent(new KeyboardEvent('keydown', o)); el.dispatchEvent(new KeyboardEvent('keyup', o));
@@ -74,11 +82,10 @@ export function domAction(p) {
 // click; unmarkText removes it afterwards. textContent, not innerText: a background tab that never painted can
 // report empty innerText
 export function markByText(text, mark) {
-  const norm = s => clean(s).toLowerCase();
-  const want = norm(text);
+  const want = normText(text);
   if (!want) return { error: 'text is empty' };
   const shown = e => !e.closest('[hidden],[aria-hidden=true]') && (!e.checkVisibility || e.checkVisibility({ visibilityProperty: true }));
-  const label = e => norm([e.getAttribute('aria-label'), e.getAttribute('title'), e.tagName === 'INPUT' ? e.value : '']
+  const label = e => normText([e.getAttribute('aria-label'), e.getAttribute('title'), e.tagName === 'INPUT' ? e.value : '']
     .filter(Boolean).join(' '));
   // An element's cleaned text, or null once it passes 200 chars. Read node by node so it stops there: this runs for
   // every text node holding the first word, and a big ancestor's whole textContent costs its whole subtree
@@ -88,9 +95,9 @@ export function markByText(text, mark) {
     let s = '';
     for (let n; (n = w.nextNode());) {
       s += n.data.replace(/\s+/g, ' ');
-      if (s.length > MAX_TEXT && norm(s).length > MAX_TEXT) return null;
+      if (s.length > MAX_TEXT && normText(s).length > MAX_TEXT) return null;
     }
-    return norm(s);
+    return normText(s);
   };
   // Text nodes holding the first word, climbed (a few levels, short texts only) to the element whose whole text
   // has the wanted text: "View <b>Statement</b>" splits across nodes. Labels (aria-label, title, button value) too.

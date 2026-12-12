@@ -276,9 +276,10 @@ try {
   fakeUrl = 'https://test.local/';
   const dl = await runScript(1, 'alert("stuck here"); 1', 2000);
   assert.match(dl.error, /showing a alert dialog \("stuck here"\)/, JSON.stringify(dl));
+  // At once, not after its 20s timeout (the ceiling leaves a busy runner 10s)
   const t0 = Date.now();
-  assert.match((await runScript(1, '1 + 1', 2000)).error, /alert dialog/);
-  assert.ok(Date.now() - t0 < 1000, 'fails fast while the dialog is open');
+  assert.match((await runScript(1, '1 + 1', 20000)).error, /alert dialog/);
+  assert.ok(Date.now() - t0 < 10000, `fails fast while the dialog is open (${Date.now() - t0}ms)`);
   const hd = await doAction(1, { action: 'dialog', accept: true, wait: 0 }, { source: 'native' });
   assert.deepStrictEqual([hd.ok, hd.dialog.type], [true, 'alert'], JSON.stringify(hd));
   assert.deepStrictEqual(await runScript(1, '1 + 1'), { result: 2, type: 'number' });

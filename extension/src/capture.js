@@ -1,8 +1,8 @@
 // --- Screenshots via the debugger, so background tabs work without activating them ---
-import { withDebugger, inPage, evalValue, isDebuggerUnavailable, isDebuggerMissing, unavailableReason } from './cdp.js';
+import { withDebugger, inPage, evalValue, pageCall, isDebuggerUnavailable, isDebuggerMissing, unavailableReason } from './cdp.js';
 import { saveScroll, restoreScroll, cropBox } from './page.js';
 import { sleep, withTimeout, clampNumber, CDP_TIMEOUT_MS } from './util.js';
-import { targetSelector, notFound } from './read.js';
+import { targetSelector, notFound } from './target.js';
 import { getViewportOverride } from './viewport.js';
 import { isVisibleMode } from './visible.js';
 
@@ -94,7 +94,7 @@ function captureTarget(p) {
 // The crop box, measured in the page (scroll=true first scrolls a clipped element into view), or { error }; an
 // element too big for one image (a whole long page) is refused here, before the capture
 async function cropArea(cmd, shot, scroll) {
-  const b = await evalValue(cmd, `(${cropBox})(${JSON.stringify(shot.selector || null)}, ${JSON.stringify(shot.clip)}, ${scroll})`);
+  const b = await evalValue(cmd, pageCall(cropBox, shot.selector || null, shot.clip, scroll));
   if (!b.error) {
     const big = oversize(b.width, b.height, shot.dpr);
     return big ? { error: big } : b;
@@ -122,14 +122,14 @@ async function captureOnScreen(cmd, shot) {
 // render offscreen. That temporarily resizes the viewport, which clamps 100vh app-shell scrollers
 // (Grafana, GCP) to the top, so every scroll position is saved first and put back afterwards
 async function captureOffscreen(cmd, shot, tileY) {
-  await cmd('Runtime.evaluate', { expression: `(${saveScroll})()` });
+  await cmd('Runtime.evaluate', { expression: pageCall(saveScroll) });
   let out, restored;
   try {
     out = await offscreenShot(cmd, shot, tileY);
   } finally {
     // Let the viewport return to its real size first, or the restore lands on the enlarged layout
     await sleep(150);
-    restored = await cmd('Runtime.evaluate', { expression: `(${restoreScroll})()` }).then(() => true, () => false);
+    restored = await cmd('Runtime.evaluate', { expression: pageCall(restoreScroll) }).then(() => true, () => false);
   }
   if (out.error || restored) return out;
   const warning = "the page's scroll positions may not have been put back after the capture";

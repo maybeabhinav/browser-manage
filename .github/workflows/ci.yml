@@ -42,10 +42,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24   # >= 22.4: global WebSocket + ESM syntax detection for src/*.js
-      - name: Browserless tests (every extension/*.test.* that doesn't need Chrome), with a c8 coverage report (no floor yet)
+          node-version: 24
+      - name: Browserless tests (every extension/*.test.* that doesn't need Chrome), with a c8 coverage report and its floor (test.sh)
         env:
           COVERAGE: "1"
+        run: scripts/test.sh js
+
+  node-unit-min:
+    # README's minimum Node, 22.13 (ESLint 10's floor; the tests need its global WebSocket, ESM syntax detection and
+    # node:test's mocked Date): the browserless tests on it, so the stated minimum is one CI runs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.13"
+      - name: Browserless tests on Node 22.13
         run: scripts/test.sh js
 
   node-chrome:
@@ -73,9 +86,9 @@ jobs:
         run: scripts/test.sh chrome
 
   extension-smoke:
-    # The real extension loaded into Chrome for Testing (manifest, module service worker, chrome.runtime messaging).
-    # test.sh downloads Chrome for Testing with @puppeteer/browsers (pinned there): the runners' branded Chrome
-    # ignores --load-extension
+    # The real extension loaded into Chrome for Testing (manifest, module service worker, chrome.runtime messaging),
+    # then the real native host (host.py) and the server's ipc.py through it. test.sh downloads Chrome for Testing with
+    # @puppeteer/browsers (pinned there): the runners' branded Chrome ignores --load-extension
     strategy:
       fail-fast: false
       matrix:
@@ -90,9 +103,14 @@ jobs:
       - name: Let Chrome's sandbox start on Ubuntu 24.04 (AppArmor blocks unprivileged user namespaces)
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Load the extension in headless Chrome for Testing
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: py
+        with:
+          python-version: "3.13"   # host.py and the ipc.py client (ipc.py needs 3.10+)
+      - name: Load the extension in headless Chrome for Testing, with the native host
         env:
           CFT_CACHE: ${{ runner.temp }}/chrome-for-testing
+          BM_PYTHON: ${{ steps.py.outputs.python-path }}
         run: scripts/test.sh smoke
 
   python:

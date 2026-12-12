@@ -1,4 +1,4 @@
-// In-page functions for browser_upload (read.js)
+// In-page functions for browser_upload (upload.js)
 import { DIALOG_SEL, deepAll, deepQuery } from './lib/dom.js';
 
 // upload, debugger path: the file input itself (Runtime.evaluate keeps it as a remote object), or an error string
@@ -15,13 +15,14 @@ export function uploadTarget(sel) {
   return inputs.find(x => x.closest(DIALOG_SEL)) || inputs[0];
 }
 
-// Describes the file input an upload went into, with how many inputs the selector matched (this = the input)
+// Describes the file input an upload went into, with how many elements the selector matched, open shadow roots
+// included like the pick (this = the input)
 export function describeUploadTarget(sel) {
   const tid = this.getAttribute('data-testid');
   return {
     target: 'input' + (tid ? `[data-testid="${tid}"]` : '') + (this.accept ? `[accept="${this.accept.slice(0, 40)}"]` : '')
       + (this.closest(DIALOG_SEL) ? ' (in dialog)' : ''),
-    matches: document.querySelectorAll(sel).length,
+    matches: deepAll(sel).length,
   };
 }
 

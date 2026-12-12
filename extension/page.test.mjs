@@ -65,7 +65,7 @@ const ROUTES = { '/a': HTML('Page A', '<h1>Alpha</h1><p>first page</p>'), '/b': 
     <button id="al">Alert</button> <input id="cb" type="checkbox" aria-label="Agree"> <input id="up" type="file">
     <script>
       document.getElementById('open').onclick = () => document.body.insertAdjacentHTML('beforeend', '<div role="dialog" aria-label="Download statement"><p>Choose a format</p><button>PDF</button></div>');
-      document.getElementById('save').onclick = () => setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p role="status">Saved</p>'), 300);
+      document.getElementById('save').onclick = () => setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p role="status">Saved</p>'), 1000);
       document.getElementById('al').onclick = () => alert('Are you sure?');
       document.getElementById('up').onchange = e => document.body.insertAdjacentHTML('beforeend', '<p role="status">Uploaded ' + e.target.files.length + '</p>');
     </script>`),
@@ -83,8 +83,8 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (path === '/forbidden') { res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Forbidden: session expired'); return; }
-  // Answers after 3s: a navigation that is still loading when its timeout_ms runs out
-  if (path === '/slow') { setTimeout(() => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(HTML('Slow', '<h1>Slow</h1>')); }, 3000).unref(); return; }
+  // Answers after 20s: a navigation that is still loading when its timeout_ms runs out
+  if (path === '/slow') { setTimeout(() => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(HTML('Slow', '<h1>Slow</h1>')); }, 20000).unref(); return; }
   if (!ROUTES[path]) { res.writeHead(404); res.end('not found'); return; }
   res.writeHead(200, { 'content-type': 'text/html' });
   res.end(ROUTES[path]);
@@ -185,7 +185,8 @@ try {
     windows: { get: async id => ({ id, state: 'normal', focused: true }) },
     storage: { local: { get: async () => ({}), set: async () => {} } },
   };
-  const { readPage, findInPage, getPageText, waitFor, uploadFiles } = await import('./src/read.js');
+  const { readPage, findInPage, getPageText, waitFor } = await import('./src/read.js');
+  const { uploadFiles } = await import('./src/upload.js');
   const { doAction } = await import('./src/actions.js');
   const { screenshotTab } = await import('./src/capture.js');
   const { domAction } = await import('./src/page.js');
@@ -301,13 +302,33 @@ try {
   assert(r.ok, JSON.stringify(r)); assert.strictEqual(await settles('window.clicks', 2), 2);
   assert.strictEqual(await settles(MARKS, 0), 0);
   // A common first word on a big page: each hit's ancestors are read only until their text is too long (reading
-  // the whole wrapper's text for every hit took over 1s here)
+  // the whole wrapper's text for every hit took over 1s here). Measured as the text the page's getters hand out during
+  // the click, not in ms on a shared runner: about 1M chars when reads stop early, 3000 hits x the wrapper's 40k chars
+  // (over 100M) when they don't
   await evaluate(`const big = document.createElement('div'); big.id = 'big'; big.innerHTML = '<div>' + Array.from({ length: 3000 }, (_, i) => '<p>the item ' + i + '</p>').join('') + '</div><span style="cursor:pointer" onclick="window.needle = 1">the needle</span>'; document.body.append(big), 1`);
-  const tBig = Date.now();
+  await evaluate(`window.textRead = 0; window.textGetters = [[Node.prototype, 'textContent'], [Node.prototype, 'nodeValue'],
+    [CharacterData.prototype, 'data'], [Text.prototype, 'wholeText'], [HTMLElement.prototype, 'innerText']].map(([o, k]) => {
+    const d = Object.getOwnPropertyDescriptor(o, k);
+    Object.defineProperty(o, k, { ...d, get() { const v = d.get.call(this); if (typeof v === 'string') window.textRead += v.length; return v; } });
+    return [o, k, d];
+  }), 1`);
   r = await doAction(TAB, { action: 'click', text: 'the needle', wait: 0 }, native);
-  assert(r.ok && Date.now() - tBig < 1000, JSON.stringify({ ...r, ms: Date.now() - tBig }));
+  const textRead = await evaluate('window.textGetters.forEach(([o, k, d]) => Object.defineProperty(o, k, d)), window.textRead');
+  assert(r.ok && textRead > 0 && textRead < 12e6, JSON.stringify({ ...r, textRead }));
   assert.strictEqual(await evaluate('window.needle'), 1);
   await evaluate("document.getElementById('big').remove(), 1");
+  // Which element a text click picks: the exact text over a longer one holding it ("Save" over "Save draft", which comes
+  // first), and of two exact matches the visible one (a hidden "Save" comes first)
+  await evaluate(`document.body.insertAdjacentHTML('beforeend', '<div id="savebar"><button id="sd">Save draft</button><div style="display:none"><button id="sh">Save</button></div> <button id="sv">Save</button></div>');
+    window.saveHits = []; for (const b of document.querySelectorAll('#savebar button')) b.addEventListener('click', () => window.saveHits.push(b.id)); 1`);
+  r = await doAction(TAB, { action: 'click', text: 'Save', wait: 0 }, native);
+  assert(r.ok, JSON.stringify(r));
+  assert.strictEqual(await settles("window.saveHits.join(',')", 'sv'), 'sv');
+  // Only a longer text holds it: that one
+  r = await doAction(TAB, { action: 'click', text: 'save dra', wait: 0 }, native);
+  assert(r.ok, JSON.stringify(r));
+  assert.strictEqual(await settles("window.saveHits.join(',')", 'sv,sd'), 'sv,sd');
+  await evaluate("document.getElementById('savebar').remove(), 1");
   // no target at all, or one that resolves to <body>: refused instead of an ok for nothing
   assert.match((await doAction(TAB, { action: 'click', wait: 0 }, native)).error, /click needs a target/);
   assert.match(await evaluate(`document.activeElement.blur(), (${domAction})(${JSON.stringify({ action: 'click', x: 1, y: 2000 })})`), /no element|nothing clickable/);
@@ -363,9 +384,10 @@ try {
   r = await waitFor(TAB, { selector: '#late', timeoutMs: 5000 }); assert(r.ok, JSON.stringify(r));
   r = await waitFor(TAB, { selector: '#spinner', gone: true, timeoutMs: 5000 }); assert(r.ok, JSON.stringify(r));
   r = await waitFor(TAB, { text: 'Loaded later', urlContains: 'page.html' }); assert(r.ok && r.matched.includes('url'), JSON.stringify(r));
+  // Ends at its own 600ms, not the 10s default: the ceiling leaves a busy runner 5s
   const t0 = Date.now();
   r = await waitFor(TAB, { selector: '#never', timeoutMs: 600 });
-  assert(/timed out after 600ms/.test(r.error) && Date.now() - t0 < 2000, JSON.stringify(r));
+  assert(/timed out after 600ms/.test(r.error) && Date.now() - t0 < 6000, JSON.stringify({ ...r, ms: Date.now() - t0 }));
   assert.match((await waitFor(TAB, {})).error, /needs selector/);
 
   // visible mode: the live page is told it is visible (spoof installed), a second call extends, ms=0 removes it
@@ -409,7 +431,9 @@ try {
   // ended up, and reports the url and title change and what the new page shows
   r = await doAction(TAB, { action: 'navigate', url: `${base}/a` }, native);
   assert.deepStrictEqual([r.ok, r.action, r.tab_id, r.url, r.title, r.ready], [true, 'navigate', TAB, `${base}/a`, 'Page A', 'complete'], JSON.stringify(r));
-  assert(r.settled_ms >= 400 && r.settled_ms <= 2100 && r.painted === false, JSON.stringify(r));
+  // At least the 500ms quiet period; the 2s cap is pinned on the virtual clock (actions.test), so here only a ceiling a
+  // busy runner can't reach (the cap, plus a last 1.5s probe, plus 2.5s)
+  assert(r.settled_ms >= 400 && r.settled_ms < 6000 && r.painted === false, JSON.stringify(r));
   assert.deepStrictEqual(r.changed.url, { from: `file://${page}`, to: `${base}/a` });
   assert.deepStrictEqual(r.changed.title, { from: 'BM Test', to: 'Page A' });
   assert.deepStrictEqual(r.changed.appeared, ['heading "Alpha"'], JSON.stringify(r.changed));
@@ -439,11 +463,12 @@ try {
   } finally {
     globalThis.chrome.tabs.get = getTab;
   }
-  // Still loading when timeout_ms runs out: ready 'loading' and a warning, not an error
+  // Still loading when timeout_ms runs out: ready 'loading' and a warning, not an error. Back after its 1s, not the 20s
+  // load or the 15s default timeout (the ceiling leaves a busy runner 7s)
   const tSlow = Date.now();
   r = await doAction(TAB, { action: 'navigate', url: `${base}/slow`, timeoutMs: 1000 }, native);
   assert.deepStrictEqual([r.ok, r.ready, r.loading, /still loading/.test(r.warning), r.changed.unknown], [true, 'loading', true, true, 'the page is still loading'], JSON.stringify(r));
-  assert(Date.now() - tSlow < 2500, `slow navigate took ${Date.now() - tSlow}ms`);
+  assert(Date.now() - tSlow < 8000, `slow navigate took ${Date.now() - tSlow}ms`);
   r = await doAction(TAB, { action: 'navigate', url: `${base}/a` }, native);
   assert.strictEqual(r.title, 'Page A', JSON.stringify(r));
 
@@ -458,13 +483,15 @@ try {
   assert.strictEqual(r.changed.target, 'checked false→true', JSON.stringify(r.changed));
   r = await doAction(TAB, { action: 'click', selector: '#save', wait: 0, expectText: 'Saved' }, native);
   assert.deepStrictEqual([r.ok, r.expect.met, r.expect.matched, r.changed.appeared], [true, true, 'text "Saved"', ['status "Saved"']], JSON.stringify(r));
-  assert(r.expect.waited_ms >= 200 && r.expect.waited_ms < 3000, JSON.stringify(r.expect));
+  // "Saved" comes 1s after the click: the expectation waited for it (the bound leaves 0.8s from the click to the wait's start)
+  assert(r.expect.waited_ms >= 200, JSON.stringify(r.expect));
   // Not met: an error that says the click went through, with what changed (nothing) and what the last poll saw
   const tNo = Date.now();
   r = await doAction(TAB, { action: 'click', selector: '#noop', wait: 0, expectText: 'Never', timeoutMs: 1000 }, native);
   assert.strictEqual(r.error, 'click done, but expect_text "Never" did not appear within 1000ms. The click was sent; don\'t repeat it blindly.');
   assert.deepStrictEqual([r.changed, r.expect, r.title, r.url], [{ nothing: true }, { met: false, last: { text: false } }, 'UI', `${base}/ui`], JSON.stringify(r));
-  assert(Date.now() - tNo < 3000, `expect timeout took ${Date.now() - tNo}ms`);
+  // Its own 1s, not the 15s default timeout (the ceiling leaves a busy runner 7s)
+  assert(Date.now() - tNo < 8000, `expect timeout took ${Date.now() - tNo}ms`);
   r = await doAction(TAB, { action: 'click', selector: '#noop', wait: 0, expectSelector: '[role=dialog]', expectGone: true, timeoutMs: 1000 }, native);
   assert.match(r.error, /^click done, but expect_selector "\[role=dialog\]" did not disappear within 1000ms/, JSON.stringify(r));
   // A DOM-fallback click (hidden tab) that changed nothing says so, instead of the synthetic-events warning
@@ -476,10 +503,10 @@ try {
   } finally {
     globalThis.chrome.tabs.get = getTab;
   }
-  // alert(): the click returns as soon as the dialog opens (no 8s timeout), reported as js_dialog
+  // alert(): the click returns as soon as the dialog opens (not after the 8s command timeout), reported as js_dialog
   const tAl = Date.now();
   r = await doAction(TAB, { action: 'click', selector: '#al', wait: 0 }, native);
-  assert(Date.now() - tAl < 3000, `alert click took ${Date.now() - tAl}ms`);
+  assert(Date.now() - tAl < 6000, `alert click took ${Date.now() - tAl}ms`);
   assert.deepStrictEqual([r.ok, r.changed.js_dialog], [true, { type: 'alert', message: 'Are you sure?' }], JSON.stringify(r));
   assert.match(r.warning, /opened a alert dialog \("Are you sure\?"\)/);
   // With an expectation: an error naming the dialog, at once

@@ -57,13 +57,15 @@ def cmd_status(profile: str) -> None:
     readiness = len(closed) + len(kept)
     if readiness < COLD_START_DECISIONS:
         print(f'\nPredictions: COLD START ({COLD_START_DECISIONS - readiness} more decisions needed)')
+    elif not closed or not kept:
+        print('\nPredictions: COLD START (needs both closed and kept decisions)')
     elif readiness < HIGH_CONFIDENCE_DECISIONS:
         print(f'\nPredictions: LOW CONFIDENCE ({HIGH_CONFIDENCE_DECISIONS - readiness} more decisions to high)')
     else:
         print('\nPredictions: HIGH CONFIDENCE')
 
     if not kept:
-        print('\nWARNING: 0 "kept" decisions: the kept centroid is empty, so most tabs look disposable.')
+        print('\nWARNING: 0 "kept" decisions: no predictions until some tabs are recorded as kept.')
         print('Run: bm seed-kept <profile> to record kept tabs from current session.')
 
 
@@ -99,7 +101,7 @@ def cmd_predictions(profile: str) -> None:
         cold = preds[0].get('confidence', '') if preds else ''
         total = preds[0].get('total_decisions', 0) if preds else 0
         print(f'Predictions not ready: {cold} (total_decisions={total})')
-        print(f'Need {COLD_START_DECISIONS} closed + kept decisions before predicting.')
+        print(f'Need {COLD_START_DECISIONS} closed + kept decisions, some of each, before predicting.')
         return
 
     print(f'{"Prob":>5} {"Confidence":>10} {"Domain":<40} {"Title":<45}')

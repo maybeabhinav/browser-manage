@@ -99,3 +99,17 @@ export function focusBlocked(payload, ctx, what) {
   if (ctx?.source !== 'native' || payload?.allowFocus === true) return null;
   return { error: `${what} would take focus of the user's browser window; pass allow_focus=true to do it anyway` };
 }
+
+// This browser session's id, made on first use and kept in chrome.storage.session. The browser clears that when it
+// restarts (and renumbers its tabs), and when the extension is reloaded or updated; a worker restart keeps it
+let makingBootId = null;
+export async function sessionBootId() {
+  const { bootId: id } = await chrome.storage.session.get('bootId');
+  if (id) return id;
+  makingBootId ||= (async () => {
+    const fresh = crypto.randomUUID();
+    await chrome.storage.session.set({ bootId: fresh });
+    return fresh;
+  })().finally(() => { makingBootId = null; });
+  return makingBootId;
+}

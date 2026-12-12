@@ -1,7 +1,7 @@
 // --- browser_action as one pipeline: validate → normalize → (change report around:) resolve the target → act (input
 // through CDP or the DOM, or the sub-action's own run) → follow a navigation → expect_* → the result ---
 import { isDebuggerUnavailable, debuggerRefusal } from './cdp.js';
-import { refSelector, targetSelector, uploadFiles } from './read.js';
+import { uploadFiles } from './upload.js';
 import { setVisible } from './visible.js';
 import { keyEvent } from './keys.js';
 import { paintFor } from './observe.js';
@@ -9,7 +9,7 @@ import { handleDialog } from './dialog.js';
 import { activateTab, navigateTab, goHistory, reloadTab } from './navigation.js';
 import { actionTimeout, MAX_COORD, MAX_WAIT_MS, SETTLE_MS, SCROLL_DELTA_Y, UPLOAD_PAUSE_MS } from './limits.js';
 import { runInput } from './input.js';
-import { resolveTarget } from './target.js';
+import { refSelector, targetSelector, resolveTarget } from './target.js';
 import { reportAround } from './report.js';
 
 // browser_action's sub-actions, each with all of its traits:
@@ -117,7 +117,7 @@ async function runSub(sub, tabId, q, ctx) {
   }
 }
 
-// browser_upload: the file input gets the files (read.js), with browser_action's change report and expect_*; the
+// browser_upload: the file input gets the files (upload.js), with browser_action's change report and expect_*; the
 // page is given a moment to react before the second snapshot (a preview, a status line)
 export async function uploadReported(tabId, p = {}) {
   if (typeof tabId !== 'number') return { error: 'tabId (number) required' };

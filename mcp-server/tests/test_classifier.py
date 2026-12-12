@@ -13,7 +13,7 @@ sys.path.insert(0, SERVER_DIR)
 
 import analysis  # noqa: E402
 import server  # noqa: E402,F401  (registers every tool)
-import tools.learning as learning  # noqa: E402
+import ipc  # noqa: E402
 from tools import Failed, dispatch  # noqa: E402
 
 NOW_MS = 600000
@@ -75,7 +75,13 @@ def main():
     assert r == {"probability": None, "confidence": "cold_start", "total_decisions": 29}, r
     # Decisions with other outcomes don't count
     assert predict(closed(20) + kept(9) + decisions("skipped", 50))["total_decisions"] == 29
-    print("PASS cold start below 30 decisions")
+    # One outcome only predicts nothing: every close logs 'closed', but 'kept' comes only from browser_record_cleanup, and
+    # the empty class's centroid (all zeros) made every tab older than the closed ones look disposable. One of each is enough
+    for log in (closed(40), kept(40)):
+        r = predict(log, ageMinutes=700, idleMinutes=60, activationCount=3)
+        assert r == {"probability": None, "confidence": "cold_start", "total_decisions": 40}, r
+    assert predict(closed(39) + kept(1), ageMinutes=610, idleMinutes=640, activationCount=0)["probability"] > 0.9
+    print("PASS cold start below 30 decisions, or without both a closed and a kept decision")
 
     # Direction: a tab like the closed ones scores high, one like the kept ones low; between them it's in the middle
     log = closed(20) + kept(20)
@@ -123,7 +129,7 @@ def main():
                 "2": {"createdAt": 0, "lastVisitedAt": now - 5 * 60000, "activationCount": 15, "domain": "b.com"}}
     at(now)
     answers = {"getTabs": tabs, "getDecisionLog": {"data": log}, "getDomainStats": {"data": {}}, "getTabTracking": {"data": tracking}}
-    learning.send_extension_command = lambda action, payload, timeout=10, profile=None: answers[action]
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: answers[action]
     preds = json.loads(asyncio.run(dispatch("browser_get_predictions", {"profile": "p"}))[0].text)
     assert [p["id"] for p in preds] == [1, 2] and preds[0]["dispose_probability"] > 0.6 > preds[1]["dispose_probability"], preds
     report = json.loads(asyncio.run(dispatch("browser_smart_cleanup", {"profile": "p", "check_prs": False}))[0].text)

@@ -57,6 +57,18 @@ assert.deepStrictEqual(keyEvent('Space', false), keyEvent(' ', false));
 assert.deepStrictEqual([keyEvent('Shift+Del', false).base.key, keyEvent('Shift+Del', false).base.modifiers], ['Delete', SHIFT]);
 assert.deepStrictEqual([keyEvent('F5', false).base.windowsVirtualKeyCode, keyEvent('F12', false).base.windowsVirtualKeyCode, keyEvent('Insert', false).base.windowsVirtualKeyCode], [116, 123, 45]);
 
+// A bare modifier, by any of its names, is the DOM key of its left key with that key's code and key code; its own bit is
+// set on the keydown only (extra), as a keyboard sends it. Held after another modifier, both bits are on that keydown
+const { alt: ALT } = MODIFIER_BITS;
+for (const [spec, key, code, vk, bit] of [['Shift', 'Shift', 'ShiftLeft', 16, SHIFT], ['Ctrl', 'Control', 'ControlLeft', 17, CTRL],
+  ['control', 'Control', 'ControlLeft', 17, CTRL], ['Cmd', 'Meta', 'MetaLeft', 91, META], ['Meta', 'Meta', 'MetaLeft', 91, META],
+  ['Option', 'Alt', 'AltLeft', 18, ALT], ['Alt', 'Alt', 'AltLeft', 18, ALT]]) {
+  const ev = keyEvent(spec, true);
+  assert.deepStrictEqual(ev, { base: { key, code, modifiers: 0, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk }, extra: { modifiers: bit } }, spec);
+}
+k = keyEvent('Control+Shift', false);
+assert.deepStrictEqual([k.base.key, k.base.code, k.base.modifiers, k.extra], ['Shift', 'ShiftLeft', CTRL, { modifiers: CTRL | SHIFT }]);
+
 // Select all: Cmd on the Mac, Ctrl elsewhere
 assert.strictEqual(selectAllEvent(true).modifiers, META);
 assert.strictEqual(selectAllEvent(false).modifiers, CTRL);

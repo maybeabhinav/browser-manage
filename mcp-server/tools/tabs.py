@@ -3,12 +3,12 @@
 import json
 
 from analysis import find_duplicates
-from ipc import DEFAULT_TIMEOUT_S, send_extension_command
+from ipc import DEFAULT_TIMEOUT_S
 from tools.dispatch import dispatch
 from tools.handles import HANDLE_RE
 from tools.registry import tool
-from tools.results import Args, Content, Failed, as_json, ext_call, ext_error, ext_result, fail, text, text_of
-from tools.schemas import TAB_IDS, schema
+from tools.results import Args, Content, Failed, as_json, ext_call, ext_error, ext_result, ext_send, fail, text, text_of
+from tools.schemas import TAB_IDS, clamp, schema
 from tools.shapes import as_list, tab_list, tab_row
 
 
@@ -19,15 +19,19 @@ GROUP_COLOR = "blue"
 TAB_FIELDS = ("tab_id", "id", "title", "url", "group", "groupId", "groupInfo", "windowId", "active", "pinned", "discarded", "status", "handle")
 # open_tabs wait_until=load: all tabs load in parallel within this total (ms)
 OPEN_TIMEOUT_MS = 20000
+OPEN_TIMEOUT_MIN_MS = 1000
 OPEN_TIMEOUT_MAX_MS = 60000
 # browser_tab: load + settle wait for a tab it opens (ms)
 HANDLE_TIMEOUT_MS = 15000
+HANDLE_TIMEOUT_MIN_MS = 1000
 HANDLE_TIMEOUT_MAX_MS = 60000
+# Closing tabs: the IPC wait grows with their number up to this (s)
+CLOSE_TIMEOUT_MAX_S = 120
 
 
 def _close_timeout(n: int) -> float:
     """IPC wait for closing n tabs: Edge resolves one tabs.remove only after every tab is gone (50 took >10s)."""
-    return min(DEFAULT_TIMEOUT_S + 0.5 * n, 120)
+    return min(DEFAULT_TIMEOUT_S + 0.5 * n, CLOSE_TIMEOUT_MAX_S)
 
 
 @tool("browser_create_group", "Group tabs under a title (joins an existing group with that title).", schema({
@@ -40,23 +44,23 @@ async def create_group(args: Args) -> Content:
     if not group_name or not tab_ids:
         return fail("Error: name and tab_ids are required")
     # Check for existing group with same name first; without that listing a new group could duplicate one
-    existing = ext_call(send_extension_command, "getTabs", {}, args, expect=list)
+    existing = ext_call("getTabs", {}, args, expect=list)
     if isinstance(existing, Failed):
         return existing
     for t in tab_list(existing):
         gi = t['groupInfo']
         if gi and gi.get('title') == group_name:
-            result = ext_call(send_extension_command, "addToGroup", {"groupId": t['groupId'], "tabIds": tab_ids}, args, expect=object)
+            result = ext_call("addToGroup", {"groupId": t['groupId'], "tabIds": tab_ids}, args, expect=object)
             if isinstance(result, Failed):
                 return result
             return [text(f"Added {len(tab_ids)} tabs to existing group '{group_name}'")]
-    result = ext_call(send_extension_command, "createGroup", {"name": group_name, "color": args.get("color", GROUP_COLOR), "tabIds": tab_ids}, args, expect=object)
+    result = ext_call("createGroup", {"name": group_name, "color": args.get("color", GROUP_COLOR), "tabIds": tab_ids}, args, expect=object)
     if isinstance(result, Failed):
         return result
     return [text(f"Created group '{group_name}' with {len(tab_ids)} tabs")]
 
 
-@tool("browser_get_tabs_ext", "List tabs (tab_id, title, url, group, handle...; id = tab_id until v3.3). "
+@tool("browser_get_tabs_ext", "List tabs (tab_id, title, url, group, handle...; id = tab_id until v4.0). "
       "Filters: group (exact title), url_contains, title_contains.", schema({
     "group": {"type": "string"},
     "url_contains": {"type": "string"},
@@ -68,7 +72,7 @@ async def get_tabs_ext(args: Args) -> Content:
     fields = [f.strip() for f in (fields.split(",") if isinstance(fields, str) else as_list(fields)) if isinstance(f, str) and f.strip()]
     if bad := [f for f in fields if f not in TAB_FIELDS]:
         return fail(f"Error: unknown fields {bad}; valid: {', '.join(TAB_FIELDS)}")
-    result = ext_call(send_extension_command, "getTabs", {}, args, expect=list)
+    result = ext_call("getTabs", {}, args, expect=list)
     if isinstance(result, Failed):
         return result
     tabs = tab_list(result)
@@ -93,7 +97,7 @@ async def close_group(args: Args) -> Content:
     name = args.get("name")
     if not isinstance(name, str) or not name:
         return fail("Error: name (group title) is required")
-    tabs = ext_call(send_extension_command, "getTabs", {}, args, expect=list)
+    tabs = ext_call("getTabs", {}, args, expect=list)
     if isinstance(tabs, Failed):
         return tabs
     tabs = tab_list(tabs)
@@ -101,7 +105,7 @@ async def close_group(args: Args) -> Content:
     if not ids:
         titles = sorted({t["groupInfo"].get("title") or "(untitled)" for t in tabs if t["groupInfo"]})
         return fail(f"Error: no tab group titled {name!r}. Groups: {titles}")
-    result = ext_call(send_extension_command, "closeTabs", {"tabIds": ids}, args, timeout=_close_timeout(len(ids)), expect=object)
+    result = ext_call("closeTabs", {"tabIds": ids}, args, timeout=_close_timeout(len(ids)), expect=object)
     if isinstance(result, Failed):
         return result
     return [text(f"Closed {len(ids)} tabs in group {name!r}")]
@@ -109,13 +113,13 @@ async def close_group(args: Args) -> Content:
 
 @tool("browser_close_duplicates", "Find and close all duplicate tabs (same URL). Keeps one per URL.", schema(), hidden=True)
 async def close_duplicates(args: Args) -> Content:
-    tabs = ext_call(send_extension_command, "getTabs", {}, args, expect=list)
+    tabs = ext_call("getTabs", {}, args, expect=list)
     if isinstance(tabs, Failed):
         return tabs
     to_close = find_duplicates(tab_list(tabs))
     if not to_close:
         return [text("No duplicate tabs found")]
-    result = ext_call(send_extension_command, "closeTabs", {"tabIds": to_close}, args, timeout=_close_timeout(len(to_close)), expect=object)
+    result = ext_call("closeTabs", {"tabIds": to_close}, args, timeout=_close_timeout(len(to_close)), expect=object)
     if isinstance(result, Failed):
         return result
     return [text(f"Closed {len(to_close)} duplicate tabs")]
@@ -123,7 +127,7 @@ async def close_duplicates(args: Args) -> Content:
 
 def memory_report(args: Args) -> Content:
     """Report kind=memory: per-tab JS heap with hogs, sorted by memory."""
-    result = send_extension_command("getTabsWithMemory", {}, profile=args.get("profile"))
+    result = ext_send("getTabsWithMemory", {}, args.get("profile"))
     # A partial answer (some tabs measured, then an error) is still worth returning
     if (err := ext_error(result)) and not (isinstance(result, dict) and result.get("tabs")):
         return fail(err, result)
@@ -137,7 +141,7 @@ async def get_memory(args: Args) -> Content:
 
 def activity_report(args: Args) -> Content:
     """Report kind=activity: open time, last visit and idle time per tab."""
-    return ext_result(send_extension_command("getTabActivity", {}, profile=args.get("profile")))
+    return ext_result(ext_send("getTabActivity", {}, args.get("profile")))
 
 
 @tool("browser_get_tab_activity", "Get tab activity data: open duration, last visited, idle time for each tab.", schema(), hidden=True)
@@ -147,7 +151,7 @@ async def get_tab_activity(args: Args) -> Content:
 
 def stale_report(args: Args) -> Content:
     """Report kind=stale: tabs not visited for threshold_hours."""
-    return ext_result(send_extension_command("getStaleTabs", {"thresholdHours": args.get("threshold_hours", STALE_HOURS)}, profile=args.get("profile")))
+    return ext_result(ext_send("getStaleTabs", {"thresholdHours": args.get("threshold_hours", STALE_HOURS)}, args.get("profile")))
 
 
 @tool("browser_get_stale_tabs", "Find tabs not visited in X hours. Default threshold is 2 hours.", schema({
@@ -164,7 +168,7 @@ async def close_by_ids(args: Args) -> Content:
     tab_ids = args.get("tab_ids", [])
     if not tab_ids:
         return fail("Error: tab_ids is required (a non-empty list)")
-    result = ext_call(send_extension_command, "closeTabs", {"tabIds": tab_ids}, args, timeout=_close_timeout(len(tab_ids)), expect=object)
+    result = ext_call("closeTabs", {"tabIds": tab_ids}, args, timeout=_close_timeout(len(tab_ids)), expect=object)
     if isinstance(result, Failed):
         return result
     # The extension skips ids that no longer exist (closed meanwhile, or renumbered by a browser restart)
@@ -191,10 +195,11 @@ async def open_tabs(args: Args) -> Content:
     if not urls or not all(isinstance(u, str) and u for u in urls):
         return fail("Error: urls must be a non-empty list of URL strings")
     wait_until = args.get("wait_until") or "load"
-    timeout_ms = min(max(int(args.get("timeout_ms") or OPEN_TIMEOUT_MS), 1000), OPEN_TIMEOUT_MAX_MS)
+    # 0 counts as not given (the default), as before, not as the minimum
+    timeout_ms = clamp(args.get("timeout_ms") or None, OPEN_TIMEOUT_MS, OPEN_TIMEOUT_MIN_MS, OPEN_TIMEOUT_MAX_MS)
     payload = {"urls": urls, "active": args.get("active", False), "allowFocus": args.get("allow_focus", False),
                "waitUntil": wait_until, "timeoutMs": timeout_ms}
-    result = ext_call(send_extension_command, "openTabs", payload, args, timeout=DEFAULT_TIMEOUT_S + (timeout_ms / 1000 if wait_until == "load" else 0))
+    result = ext_call("openTabs", payload, args, timeout=DEFAULT_TIMEOUT_S + (timeout_ms / 1000 if wait_until == "load" else 0))
     if isinstance(result, Failed):
         return result
     tab_ids = [i for i in as_list(result.get("tabIds")) if isinstance(i, int)]
@@ -214,7 +219,7 @@ async def open_tabs(args: Args) -> Content:
         known = False
         if not isinstance(grouped, Failed):
             msg += f"; {text_of(grouped)}"
-            listing = send_extension_command("getTabs", {}, profile=profile)
+            listing = ext_send("getTabs", {}, profile)
             if (err := ext_error(listing, list)):
                 msg += f"; group ids unknown ({err})"
             else:
@@ -255,8 +260,8 @@ async def browser_tab(args: Args) -> Content:
         return fail("Error: name is required (or list=true)")
     if op != "list" and not HANDLE_RE.fullmatch(name):
         return fail(f"Error: bad handle name {given!r}: a letter, then letters, digits, _ . - (at most 40 chars)")
-    timeout_ms = min(max(int(args.get("timeout_ms") or HANDLE_TIMEOUT_MS), 1000), HANDLE_TIMEOUT_MAX_MS)
-    result = ext_call(send_extension_command, "tabHandle", {
+    timeout_ms = clamp(args.get("timeout_ms") or None, HANDLE_TIMEOUT_MS, HANDLE_TIMEOUT_MIN_MS, HANDLE_TIMEOUT_MAX_MS)
+    result = ext_call("tabHandle", {
         "op": op, "name": name or None, "url": args.get("url"), "match": args.get("match"), "group": args.get("group"),
         "color": args.get("color") or GROUP_COLOR, "tabId": args.get("tab_id"), "open": args.get("open") is not False,
         "waitUntil": args.get("wait_until") or "load", "timeoutMs": timeout_ms,

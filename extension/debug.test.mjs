@@ -1,6 +1,11 @@
 // Run: node extension/debug.test.mjs
 // Folds fake CDP events through the console/network reducer; no browser needed.
 import assert from 'node:assert';
+import { useVirtualClock } from './virtual-clock.mjs';
+
+// Timers and Date on a virtual clock: the one-shot capture's 150ms timer and the 30ms wait before stopping it are
+// virtual, so their order is the same on every run (real ones raced on a busy machine)
+const clock = useVirtualClock();
 
 const listener = () => ({ addListener() {} });
 const eventFns = []; // CDP events, delivered like chrome.debugger.onEvent does
@@ -100,4 +105,16 @@ for (const [limit, want] of [[2, ['m1', 'm2']], [0, []], [-1, []], [undefined, [
 }
 await debugCapture(10, { mode: 'stop' });
 
-console.log('debug reducer, one-shot ownership and read limits OK');
+// clear=true empties the buffer and its drop count: the next read reports only drops since the clear
+await debugCapture(11, { mode: 'start' });
+for (let i = 0; i < DEBUG_BUFFER_CAP + 3; i++) {
+  emit(11, 'Runtime.consoleAPICalled', { type: 'log', args: [str(`c${i}`)] });
+  emit(11, 'Network.requestWillBeSent', { requestId: `c${i}`, request: { method: 'GET', url: `https://t/${i}` }, timestamp: i });
+}
+assert.deepStrictEqual([(await readConsole(11, { clear: true })).dropped, (await readNetwork(11, { clear: true })).dropped], [3, 3]);
+const [c, n] = [await readConsole(11, {}), await readNetwork(11, {})];
+assert.deepStrictEqual([c.total, c.dropped, n.total, n.dropped], [0, 0, 0, 0]);
+await debugCapture(11, { mode: 'stop' });
+
+console.log('debug reducer, one-shot ownership, read limits and clear OK');
+clock.stop();

@@ -1,0 +1,45 @@
+# Releasing, and how a release is verified
+
+## Steps
+
+1. On a branch: bump `extension/manifest.json` (the only place the version lives) and rename "Unreleased" in
+   CHANGELOG.md to `## <version> (<date>)`. Open the PR; merge it once every CI job is green.
+2. Optional: write the release notes by hand as a draft first. A draft starts nothing, and the workflow keeps its notes:
+   `gh release create v<version> --draft --title v<version> --notes-file notes.md`. Without one, the workflow drafts
+   the release with that version's CHANGELOG.md section as its notes.
+3. Tag the merge commit on main and push the tag: `git tag v<version> <sha> && git push origin v<version>`.
+4. The Release workflow (`.github/workflows/release.yml`) runs on the tag push, in this order, and stops at the first
+   failure. Its `checks` job has a read-only token and runs every check and third-party tool:
+   - the tag is `v` + the manifest's version, and CHANGELOG.md has that version's section;
+   - `scripts/test.sh all` on the tagged commit (lint, browserless JS, headless Chrome, the smoke test, Python, host.py
+     under Python 3.9), skipping `capture.test.mjs` (`SKIP_TESTS`: headless Chrome on Linux never paints a hidden tab; CI's macOS job runs it);
+   - the extension zip is built, unzipped, and loaded into Chrome for Testing with the real native host
+     (`EXT_DIR=<unzipped>/extension scripts/test.sh smoke`): the files a user installs, not the source tree;
+   - the tested zip and the release notes (that version's CHANGELOG.md section) go to the run as an artifact.
+
+   Then the `publish` job, the only one whose token may write (`contents: write`), runs nothing but `gh`: no checkout,
+   no npm, no third-party action holds that token:
+   - it downloads the artifact (`gh run download`);
+   - the draft release gets the zip; the zip GitHub then serves is downloaded and compared byte for byte with the tested
+     one;
+   - only then is the draft published.
+
+A failed run leaves at most a draft, never a public release. Fix the cause on main, then move the tag
+(`git push --delete origin v<version>`, tag the fixed commit, push again) or re-run the failed job if the failure was not in
+the code. Never publish a release by hand: one published before its checks still gets the zip, with a warning in the
+run, but it was public before anything was checked.
+
+## Evidence a release PR carries
+
+The release workflow proves the tagged commit passes every check. What a reviewer needs on top of that goes in the PR
+(the body, or a comment before merging), each naming the commit it ran on:
+
+- The CI run of the PR's head commit, every job green (the required checks are a subset).
+- A change to `browser_action` that should keep its behaviour: `node scripts/compare-actions.mjs <last release tag>`
+  (113 scenarios x 3 variants through actions.js on both trees, browserless, a few seconds) and its last lines, e.g.
+  `unexpected differences: 0`. A difference you meant goes in the PR with why.
+- A live check in the owner's browser, when the change needs one: what was run (background tabs of the personal
+  profile only) and what came back.
+- The cross-review's summary, as a PR comment, when an agent or person reviewed it.
+- A PR of several workstreams is rebase-merged so each commit stays on main (bisectable); one squash commit only for a
+  single logical change.

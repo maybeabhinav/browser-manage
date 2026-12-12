@@ -1,6 +1,7 @@
 """Every tool survives odd extension results (wrong type, missing or null fields): text back, never an exception. Run: cd mcp-server && uv run python3 tests/test_result_shapes.py"""
 
 import asyncio
+import base64
 import json
 import os
 import sys
@@ -12,6 +13,7 @@ TMP = tempfile.mkdtemp(prefix="tm-shapes-")
 os.environ["TAB_MANAGER_DIR"] = TMP
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import ipc  # noqa: E402
 import server  # noqa: E402,F401  (registers every tool)
 import tools.actions  # noqa: E402
 import tools.capture  # noqa: E402
@@ -26,6 +28,7 @@ import tools.script  # noqa: E402
 import tools.sheets  # noqa: E402
 import tools.tabs  # noqa: E402
 from tools import REGISTRY, Failed, dispatch  # noqa: E402
+from tools.shapes import Download, ScriptRun, Shot, typed_fields  # noqa: E402
 
 ODD = [None, "oops", 5, [1, "x", None], [{"id": "a", "url": None, "title": None, "groupInfo": "g", "groupId": None}],
        {"ok": True}, {"error": "boom"},
@@ -43,7 +46,8 @@ ARGS = {
     "browser_wait_for": {"tab_id": 1, "selector": "a"}, "browser_upload": {"tab_id": 1, "selector": "input", "paths": [__file__]},
     "browser_set_viewport": {"tab_id": 1, "width": 390, "height": 844}, "browser_sheets_write": {"tab_id": 1, "cells": {"B2": "hi"}},
     "browser_tab": {"name": "ex", "url": "https://example.com/"},
-    "browser_download": {"tab_id": 1, "url": "https://example.com/a.txt", "out_path": TMP},
+    # Not the run dir (TMP): caller paths there are refused before the extension is asked
+    "browser_download": {"tab_id": 1, "url": "https://example.com/a.txt", "out_path": tempfile.mkdtemp(prefix="tm-shapes-out-")},
     "browser_tab_report": {"kind": "cleanup", "check_prs": False},
 }
 current = [None]
@@ -54,8 +58,9 @@ def fake_send(action, payload, timeout=10, profile=None):
     return current[0]
 
 
-for mod in (tools.tabs, tools.profiles, tools.learning, tools.script, tools.page, tools.download, tools.capture, tools.actions, tools.debug, tools.sheets):
-    mod.send_extension_command = fake_send  # type: ignore[attr-defined]
+# The one transport every tool module calls through (tools.results.ext_send looks it up in ipc at call time): a tool in a new
+# module is swept too, with no list of modules to keep up to date
+ipc.send_extension_command = fake_send
 tools.profiles.send_to_entry = lambda entry, action, payload, timeout=10: current[0]
 tools.profiles.get_active_profiles = lambda: [{"browser": "edge", "profile": "p", "last_seen": 0}]
 tools.sheets.SAVE_WAIT_S = 0
@@ -98,7 +103,7 @@ def check_tab_tools():
         "closeTabs": {"closed": 2, "alreadyClosed": [1234]},
     }
     sent = []
-    tools.tabs.send_extension_command = lambda action, payload, timeout=10, profile=None: (sent.append((action, payload, timeout)), answers[action])[1]
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: (sent.append((action, payload, timeout)), answers[action])[1]
     rows = json.loads(asyncio.run(dispatch("browser_get_tabs_ext", {"profile": "p"}))[0].text)
     assert list(rows[0]) == ["tab_id", "id", "windowId", "title", "url", "groupId", "groupInfo", "active", "pinned", "discarded", "status", "handle"], list(rows[0])
     assert rows[0]["tab_id"] == rows[0]["id"] == 812 and rows[0]["handle"] == "stmt" and rows[1]["handle"] is None, rows
@@ -108,6 +113,17 @@ def check_tab_tools():
     assert rows == [{"handle": "stmt"}, {"handle": None}], rows
     out = asyncio.run(dispatch("browser_get_tabs_ext", {"profile": "p", "fields": "tab_id,colour"}))
     assert isinstance(out, Failed) and out[0].text.startswith("Error: unknown fields ['colour']"), out
+    # A url or title that isn't a string becomes '' (url_contains raised TypeError on url 5), here and in search_all_tabs
+    odd = [{"id": 3, "url": 5, "title": ["t"]}, {"id": 4, "url": "https://x.test/", "title": {"a": 1}}]
+    answers["getTabs"], saved = odd, answers["getTabs"]
+    rows = json.loads(asyncio.run(dispatch("browser_get_tabs_ext", {"profile": "p", "url_contains": "x.test", "title_contains": "", "fields": "tab_id,url,title"}))[0].text)
+    assert rows == [{"tab_id": 4, "url": "https://x.test/", "title": ""}], rows
+    assert tools.tabs.tab_list(odd)[0]["url"] == "" and tools.tabs.tab_list(odd)[0]["title"] == ""
+    tools.profiles.send_to_entry = lambda entry, action, payload, timeout=10: odd
+    found = json.loads(asyncio.run(dispatch("browser_search_all_tabs", {"query": "x.test"}))[0].text)
+    assert [t["tab_id"] for t in found] == [4], found
+    tools.profiles.send_to_entry = lambda entry, action, payload, timeout=10: current[0]
+    answers["getTabs"] = saved
 
     out = asyncio.run(dispatch("browser_open_tabs", {"profile": "p", "urls": ["https://a.test/", "https://b.test/", "bogus://x"], "timeout_ms": 5000}))
     assert not isinstance(out, Failed) and [c.text for c in out][0] == "Opened 2 tabs (1 refused)", out
@@ -125,7 +141,7 @@ def check_tab_tools():
     tabs_after = [{"id": 21, "groupId": 5, "url": "https://a.test/"}, {"id": 22, "groupId": 5, "url": "https://b.test/"}]
     listings = [answers["getTabs"], tabs_after]
     answers["createGroup"] = {"groupId": 5}
-    tools.tabs.send_extension_command = lambda action, payload, timeout=10, profile=None: (
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: (
         sent.append((action, payload, timeout)), listings.pop(0) if action == "getTabs" else answers[action])[1]
     out = asyncio.run(dispatch("browser_open_tabs", {"profile": "p", "urls": ["https://a.test/", "https://b.test/"], "group": "new"}))
     assert out[0].text == "Opened 2 tabs; Created group 'new' with 2 tabs" and [t["group_id"] for t in json.loads(out[1].text)] == [5, 5], out
@@ -151,7 +167,7 @@ def check_tab_tools():
     assert asyncio.run(dispatch("browser_close_by_ids", {"profile": "p", "tab_ids": [5, 6]}))[0].text == "Closed 0 tabs; 2 were already closed: [5, 6]"
     answers["closeTabs"] = {"closed": 3}
     assert asyncio.run(dispatch("browser_close_by_ids", {"profile": "p", "tab_ids": [5, 6, 7]}))[0].text == "Closed 3 tabs"
-    tools.tabs.send_extension_command = fake_send
+    ipc.send_extension_command = fake_send
     print("PASS tab rows: tab_id first + id alias + handle last, fields subset and title filter; open_tabs ready/title + failed block, "
           "group ids, failed grouping fails the call; already-closed ids")
 
@@ -161,15 +177,15 @@ def check_tab_report():
     stale = [{"id": 812, "windowId": 1, "title": "Old", "url": "https://old.test/", "groupId": -1, "groupInfo": None,
               "created_at": 1, "last_visited_at": 2, "open_duration_mins": 300, "idle_duration_mins": 290}]
     sent = []
-    tools.tabs.send_extension_command = lambda action, payload, timeout=10, profile=None: (sent.append((action, payload)), stale)[1]
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: (sent.append((action, payload)), stale)[1]
     old = json.loads(asyncio.run(dispatch("browser_get_stale_tabs", {"profile": "p", "threshold_hours": 4}))[0].text)
     new = json.loads(asyncio.run(dispatch("browser_tab_report", {"kind": "stale", "profile": "p", "threshold_hours": 4}))[0].text)
     assert sent[-1] == sent[-2] == ("getStaleTabs", {"thresholdHours": 4}), sent
     assert new == [{"tab_id": r.pop("id"), **r} for r in old] and list(new[0])[0] == "tab_id", new
-    tools.tabs.send_extension_command = lambda action, payload, timeout=10, profile=None: {"tabs": [{"id": 5, "url": "https://x.test/", "memory_mb": 300}], "total_memory_mb": 300}
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: {"tabs": [{"id": 5, "url": "https://x.test/", "memory_mb": 300}], "total_memory_mb": 300}
     assert json.loads(asyncio.run(dispatch("browser_tab_report", {"kind": "memory", "profile": "p"}))[0].text) == \
         {"tabs": [{"tab_id": 5, "url": "https://x.test/", "memory_mb": 300}], "total_memory_mb": 300}
-    tools.learning.send_extension_command = lambda action, payload, timeout=10, profile=None: {
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: {
         "getTabs": [{"id": 1, "url": "https://docs.test/a", "title": "Doc"}, {"id": 2, "url": "https://docs.test/a", "title": "Doc"}],
         "getDecisionLog": {"data": [{"tabId": 1, "domain": "github.com", "outcome": "closed"}]}, "getDomainStats": {"data": {"github.com": {"totalClosed": 1}}},
         "getTabTracking": {"data": {}}}[action]
@@ -183,11 +199,11 @@ def check_tab_report():
                       ({"kind": "nope"}, "Error: kind must be one of cleanup, stale, activity, memory, predictions, decisions, domains")):
         out = asyncio.run(dispatch("browser_tab_report", {"profile": "p", **args}))
         assert isinstance(out, Failed) and out[0].text == err, out
-    tools.tabs.send_extension_command = lambda action, payload, timeout=10, profile=None: {"error": "boom", "retryable": True}
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: {"error": "boom", "retryable": True}
     out = asyncio.run(dispatch("browser_tab_report", {"kind": "activity", "profile": "p"}))
     assert isinstance(out, Failed) and [c.text for c in out] == ["Error: boom", '{"retryable": true}'], out
-    # Every kind works without the old hidden tools (they go in v3.3): the report calls the functions they now wrap
-    tools.tabs.send_extension_command = tools.learning.send_extension_command = lambda action, payload, timeout=10, profile=None: \
+    # Every kind works without the old hidden tools (they go in v4.0): the report calls the functions they now wrap
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: \
         [{"id": 1, "url": "https://a.test/", "title": "A"}] if action in ("getTabs", "getStaleTabs", "getTabActivity") else {"data": []}
     hidden = {n: e for n, e in REGISTRY.items() if e.hidden}
     for n in hidden:
@@ -198,7 +214,7 @@ def check_tab_report():
             assert not isinstance(out, Failed) and json.loads(out[0].text), (kind, out)
     finally:
         REGISTRY.update(hidden)
-    tools.tabs.send_extension_command = tools.learning.send_extension_command = fake_send
+    ipc.send_extension_command = fake_send
     print("PASS tab_report: kind=stale equals get_stale_tabs with id -> tab_id; memory/cleanup rows renamed, decisions/domains as is; wrong-kind options refused; "
           "no hidden tool needed")
 
@@ -221,15 +237,33 @@ def check_untyped_answers():
             def send(a, payload, timeout=10, profile=None, tabs=tabs, value=value):
                 sent.append(a)
                 return tabs if a == "getTabs" else value
-            tools.tabs.send_extension_command = tools.capture.send_extension_command = tools.profiles.send_extension_command = send
+            ipc.send_extension_command = send
             out = asyncio.run(dispatch(name, {"profile": "p", **args}))
             if isinstance(value, dict) and "error" in value:
                 assert sent[-1] == action and isinstance(out, Failed) and [c.text for c in out] == ["Error: boom", '{"retryable": true}'], (name, action, out)
             else:
                 assert sent[-1] == action and not isinstance(out, Failed) and [c.text for c in out] == [want or json.dumps(value)], (name, action, value, out)
-    tools.tabs.send_extension_command = tools.capture.send_extension_command = tools.profiles.send_extension_command = fake_send
+    ipc.send_extension_command = fake_send
     print(f"PASS {len(sites)} calls without a type check (setViewport, reloadExtension, createGroup, addToGroup, closeTabs x3) take null, "
           "true, 0, a list, a string or a dict as success; an error stays an error")
+
+
+def check_typed_fields():
+    """Answer fields of the wrong type are dropped before the TypedDict cast: download and screenshot work on (no TypeError)."""
+    good = base64.b64encode(b"%PDF-1.7").decode()
+    d = tempfile.mkdtemp(prefix="tm-typed-")
+    current[0] = {"status": 200, "b64": good, "mime": 5, "url": 7, "disposition": 9, "mode": [1]}
+    out = asyncio.run(dispatch("browser_download", {"profile": "p", "tab_id": 1, "url": "https://example.com/a.pdf", "out_path": d}))
+    r = json.loads(out[0].text)
+    assert not isinstance(out, Failed) and r["path"] == os.path.join(d, "a.pdf") and r["mime"] == "" and r["mode"] is None, out
+    current[0] = {"data": base64.b64encode(b"\xff\xd8 jpeg").decode(), "format": "jpeg", "mode": 5, "warning": 1, "dpr": "2", "viewport": None}
+    out = asyncio.run(dispatch("browser_screenshot", {"profile": "p", "tab_id": 1}))
+    assert not isinstance(out, Failed) and out[1].text.endswith(" KB, viewport)"), out
+    current[0] = None
+    assert typed_fields({"result": [1], "type": 5, "truncated": "yes", "length": True, "woke": "w"}, ScriptRun) == {"result": [1], "woke": "w"}
+    assert typed_fields({"dpr": 2, "pageHeight": 9.5, "crop": {"x": 1}, "fullPage": 1}, Shot) == {"dpr": 2, "pageHeight": 9.5, "crop": {"x": 1}}
+    assert typed_fields({"disposition": None, "status": True}, Download) == {"disposition": None}
+    print("PASS typed fields: wrong-typed answer fields dropped before the cast (download into a folder, screenshot, script)")
 
 
 if __name__ == "__main__":
@@ -237,3 +271,4 @@ if __name__ == "__main__":
     check_tab_tools()
     check_tab_report()
     check_untyped_answers()
+    check_typed_fields()

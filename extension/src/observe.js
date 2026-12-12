@@ -62,7 +62,9 @@ export function diffState(before, after, extras = {}) {
   const ch = {};
   const moved = !!(b.url && a.url && b.url !== a.url);
   const doc = url => url.split('#')[0];
-  const newDoc = moved && doc(b.url) !== doc(a.url);
+  // A page a JS dialog blocked before the action (answering it: action=dialog) is unknown: what the page shows after it
+  // is reported as a new document's would be, rather than nothing at all
+  const newDoc = (moved && doc(b.url) !== doc(a.url)) || !!b.dialogBlocked;
   const failed = extras.closed ? 'the tab closed during the action' : a.failed || (!newDoc && b.failed) || null;
   const page = !failed;
   if (moved) ch.url = { from: b.url, to: a.url };
@@ -96,11 +98,18 @@ export function diffState(before, after, extras = {}) {
 // A page that takes no scripts (a browser page): reported as empty, so what the next page shows counts as appeared
 const EMPTY = { dialogs: [], notes: [], target: null, focus: null, elements: 0, text: 0 };
 
+// tabId -> { dialog, before }: the page as it was before a reported action that raised the JS dialog still open (its
+// own report could take no second look). Answering that same dialog diffs against it
+const beforeDialog = new Map();
+
 async function snapshot(tabId, tab, target) {
   const base = { url: tab.url || tab.pendingUrl || '', title: tab.title || '' };
   if (isBrowserPage(base.url)) return { ...base, ...EMPTY };
-  // An open JS dialog blocks the page: a script would only time out behind it
-  if (getDialog(tabId)) return { ...base, failed: 'a JS dialog blocked the page' };
+  // An open JS dialog blocks the page: a script would only time out behind it. The page before the action that raised
+  // it stands in, when known
+  const dialog = getDialog(tabId), kept = beforeDialog.get(tabId);
+  if (kept?.dialog !== dialog) beforeDialog.delete(tabId);
+  if (dialog) return kept?.dialog === dialog ? kept.before : { ...base, failed: 'a JS dialog blocked the page', dialogBlocked: true };
   try {
     const s = await inPage(tabId, pageState, [target ?? null], SNAPSHOT_MS, 'ISOLATED');
     if (s && typeof s === 'object' && !s.error) return s;
@@ -141,8 +150,11 @@ export async function watchTab(tabId, { report = true, target = null } = {}) {
       const extras = { jsDialog: seen.jsDialog, newTabs, closed: !now };
       if (!now) return { tab: null, changed: diffState(before, null, extras) };
       // A dialog still open blocks the page: no second snapshot, the page as it was under the tab's url and title
+      // (kept for the action that answers the dialog, without this action's target element)
+      const dialog = getDialog(tabId);
+      if (dialog && !before.failed) beforeDialog.set(tabId, { dialog, before: { ...before, target: null } });
       const after = loading ? { url: now.pendingUrl || now.url, title: now.title, failed: 'the page is still loading' }
-        : getDialog(tabId) ? { ...before, url: now.url, title: now.title } : await snapshot(tabId, now, target);
+        : dialog ? { ...before, url: now.url, title: now.title } : await snapshot(tabId, now, target);
       return { tab: now, changed: diffState(before, after, extras) };
     },
   };

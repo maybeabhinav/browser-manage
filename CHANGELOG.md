@@ -4,6 +4,59 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (`tests/test_contract.py`
 checks the manifest's version has a section here, and the release workflow checks the tag matches the manifest).
 
+## 3.5.0 (2026-12-12)
+
+- After the Mac slept, a profile whose host is still running is no longer reported as gone ("Active: []") until
+  its next heartbeat: a stale registry entry with a live host process gets one quick ping. `write_out` itself refuses a
+  relative path.
+- A call reads the profile registry once and pings only the stale entries its `profile` could name: a profile whose
+  extension hangs (host running, worker silent) no longer adds ~6s to every call on the other profiles.
+- Extension fixes from the 3.4.0 re-score: `run_script`'s no-debugger fallback retries only parse errors, so a script
+  never runs twice and a runtime error is reported as itself (an empty page answer is an error too); `type clear=true`
+  replaces the text on the DOM fallback; `action=dialog` reports what answering changed (against the page before the
+  action that raised the dialog) instead of `unknown`; a bare modifier key (`Shift`, `Ctrl`, `Cmd`, `Option`) sends its
+  real DOM key, code, key code and modifier bit; a visible-tab click sends no release after its press's dialog is
+  answered; `wait_for text`/`expect_text` read the text nodes of a tab that never painted; upload's `matches` counts
+  open shadow roots; `clear=true` on console/network reads resets `dropped`; tracked tab history from another browser
+  session carries over only to a tab still on its domain.
+- `wait_for text` and `expect_text` match in smart case: case-sensitive when the text has a capital (`Saved` is no
+  longer met by "Unsaved changes", and `Error` with `gone=true` ends on "0 errors found"), case ignored when it is all
+  lower case; whitespace runs are ignored either way. `click text=` still ignores case. The tool descriptions say so.
+- Popup: favicons come from the browser's own cache (new `favicon` permission, the extension's `_favicon` URL), so
+  opening the popup requests nothing from any site or favicon service; the Disposable view uses the server's cold
+  start (30 decisions) and threshold, both in `shared.js` and drift-checked.
+- The dispose classifier (popup Disposable view and the server's predictions) predicts nothing until there is at least
+  one 'closed' and one 'kept' decision: 'kept' comes only from `browser_record_cleanup`, and with none every tab older
+  than the closed ones looked disposable.
+- The server wheel (`browser-tabs-mcp` console script, pipx/`uv tool install`) ships `contract.json` beside `ipc.py`,
+  which reads it there first and from the checkout's `extension/` otherwise: an installed server no longer fails at import.
+- `browser_record export`: `fps` must be 0.1-50 (the schema refuses others; `fps=0` no longer means the default) and a
+  NaN `fps` is an error, not a crash.
+- File writes: an overwrite racing a file that appears just before the open replaces it whole (no old tail) and still
+  refuses an executable one. The path guard ignores an `$XDG_*` dir set to a temp dir (`/tmp`, `$TMPDIR`) or a folder
+  above one, as it ignores the home, instead of refusing every temp path.
+- The extension's `getTabMetrics` action is gone (nothing called it).
+- One action contract: `extension/contract.json` holds every action's `inPage`, `readOnly` and `keys`; the worker reads
+  it through the generated `src/contract.js` (`node scripts/gen-contract.mjs`), `ipc.py` loads it for
+  `READ_ONLY_ACTIONS`/`IN_PAGE_ACTIONS`, and the drift and contract tests no longer parse main.js for them.
+  `read.js` split: target helpers in `target.js`, the upload step in `upload.js`.
+- Releases: pushing the tag `v<version>` runs the release workflow, which publishes only after every check passed: the
+  tag and CHANGELOG are checked, `scripts/test.sh all` runs, the unzipped extension zip is loaded in Chrome for Testing
+  with the native host, a draft release gets the zip (the copy GitHub serves is compared with the tested one) and is
+  published last. Steps and the evidence a release PR carries: `docs/releasing.md`. Don't publish releases by hand.
+  The checks run in a job with a read-only token; only the publish job, which runs nothing but `gh`, may write.
+- `scripts/compare-actions.mjs <tag>`: the browser_action comparison behind 3.4.0 (113 scenarios x 3 variants, old tree
+  vs this one), checked in as a manual check.
+- Tests: the smoke test now runs the real extension with the real native host (host.py from the throwaway profile's
+  NativeMessagingHosts dir) and sends ping and getTabs through ipc.py; which element `click text=` picks (exact over
+  partial, visible over hidden) is pinned in page.test; the socket deadline test that failed macOS CI is de-flaked;
+  Chrome-test time limits are ceilings far from both the expected time and the bug's (the big-page text click is
+  measured in text read); debug.test runs on the virtual clock; new tests for bm.py and install.sh; pinned: a handle's
+  default match without its trailing slash, the 30s debugger idle detach, download's blob: refusal, read_network's
+  up-front out_path check, the host's exact 1 MiB cap, the 10-tile limit, the 2s load settle cap.
+- CI: a JS coverage floor (browserless run, page.js left out), the Python floor raised to 90% (measured 93%), the
+  browserless tests also on Node 22.13 (the stated minimum).
+
 ## 3.4.0 (2026-12-12)
 
 - Rewrite of the three modules reviewers kept marking down, with code and tests by separate agents and a cross-review; the

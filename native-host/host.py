@@ -267,7 +267,9 @@ class Host:
         key = f"{self.identity['browser']}-{self.identity['profile']}"
 
         def drop(r: dict[str, Any]) -> None:
-            if r.get(key, {}).get('pid') == os.getpid():
+            # A hand-edited entry may be anything: only a dict naming this process is ours
+            entry = r.get(key)
+            if isinstance(entry, dict) and entry.get('pid') == os.getpid():
                 r.pop(key, None)
         with contextlib.suppress(OSError):
             _edit_registry(drop)

@@ -6,7 +6,7 @@ import {
   inputCount,
 } from './page.js';
 import { sleep, isTimeout, TimeoutError, tabUrl, isPainting } from './util.js';
-import { notFound } from './read.js';
+import { notFound } from './target.js';
 import { isVisibleMode } from './visible.js';
 import { charEvent, keyEvent, selectAllEvent } from './keys.js';
 import { pumpFrames } from './observe.js';
@@ -175,8 +175,9 @@ async function clickAt({ tabId, q, cmd, hidden, input }, { x, y }) {
   const steps = [['mouseMoved', {}], ['mousePressed', { button, clickCount }], ['mouseReleased', { button, clickCount }]];
   // Viewport CSS px of the click, for recordings to mark where it landed
   const at = { x: Math.round(x), y: Math.round(y) };
+  // Guarded on a visible tab too: once a dialog the press raised is answered, the release must not follow it
   if (!hidden) {
-    for (const [type, extra] of steps) await cmd('Input.dispatchMouseEvent', { type, x, y, ...extra });
+    for (const [type, extra] of steps) await input('Input.dispatchMouseEvent', { type, x, y, ...extra }, `click ${type}`);
     return settled(tabId, q, { at });
   }
   // What's under the point in this tab's own layout: x,y read off another view can land beside the target
@@ -190,8 +191,8 @@ async function clickAt({ tabId, q, cmd, hidden, input }, { x, y }) {
   return settled(tabId, q, { mode: isVisibleMode(tabId) ? 'cdp mouse (visible mode, real)' : 'cdp mouse (tab hidden, real)', at, hit });
 }
 
-async function wheel({ tabId, q, cmd }, { x, y }) {
-  await cmd('Input.dispatchMouseEvent', { type: 'mouseWheel', x: x ?? WHEEL_X, y: y ?? WHEEL_Y, deltaX: q.deltaX, deltaY: q.deltaY });
+async function wheel({ tabId, q, input }, { x, y }) {
+  await input('Input.dispatchMouseEvent', { type: 'mouseWheel', x: x ?? WHEEL_X, y: y ?? WHEEL_Y, deltaX: q.deltaX, deltaY: q.deltaY }, 'scroll');
   return settled(tabId, q);
 }
 

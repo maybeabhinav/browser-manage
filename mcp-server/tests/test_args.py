@@ -13,11 +13,14 @@ import types
 os.environ["TAB_MANAGER_DIR"] = tempfile.mkdtemp(prefix="tm-args-")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import ipc  # noqa: E402
 import server  # noqa: E402,F401  (registers every tool)
 import tools.profiles as profiles  # noqa: E402
+from tools.schemas import clamp  # noqa: E402
 from tools import REGISTRY, Failed, coerce, dispatch, prepare, unknown_tool_error  # noqa: E402
 
 STRING, INTEGER, NUMBER, BOOLEAN = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "boolean"}
+REAL_SEND = ipc.send_extension_command
 
 
 def check_coercion_table():
@@ -134,6 +137,39 @@ def check_profile_filter():
     print("PASS profile filter on list_profiles and search_all_tabs (name, key part); a name matching nothing is an error")
 
 
+def check_clamp():
+    # One clamp for integer arguments (tools.schemas.clamp), as the extension's clampNumber: a finite number clamped, anything
+    # else the default (inf raised OverflowError in page.py's own copy)
+    for value, want in ((5, 5), (-3, 0), (99, 10), (2.9, 2), (None, 7), ("5", 7), (True, 7), (float("inf"), 7), (float("nan"), 7)):
+        assert clamp(value, 7, 0, 10) == want, (value, clamp(value, 7, 0, 10), want)
+    profiles.get_active_profiles = lambda: [{"browser": "edge", "profile": "p", "last_seen": 0}]
+    sent = []
+    ipc.send_extension_command = lambda action, payload, timeout=10, profile=None: sent.append(payload) or {"text": "x", "chars": 1}
+    try:
+        asyncio.run(dispatch("browser_get_page_text", {"tab_id": 1, "profile": "p", "offset": float("inf"), "max_chars": float("-inf")}))
+    finally:
+        ipc.send_extension_command = REAL_SEND
+    assert sent[-1]["offset"] == 0 and sent[-1]["maxChars"] == 8000, sent
+    print("PASS clamp: finite numbers clamped, None/strings/bools/inf/nan the default, also through browser_get_page_text")
+
+
+def check_search_errors():
+    entries = [{"browser": "edge", "profile": "a", "name": "work", "last_seen": 0}, {"browser": "edge", "profile": "b", "name": "home", "last_seen": 0}]
+    answers = {"a": {"error": "timeout waiting for extension"}, "b": [{"id": 5, "url": "https://foo.test/", "title": "Foo"}]}
+    profiles.get_active_profiles = lambda: entries
+    profiles.send_to_entry = lambda entry, action, payload, timeout=10: answers[entry["profile"]]
+    out = asyncio.run(dispatch("browser_search_all_tabs", {"query": "foo"}))
+    # The answering profile's rows, then the one that failed named: never a silent partial answer
+    assert not isinstance(out, Failed) and [t["profile"] for t in json.loads(out[0].text)] == ["edge-b"], out
+    assert json.loads(out[1].text) == {"errors": {"edge-a": "timeout waiting for extension"}}, out
+    answers["b"] = "oops"
+    out = asyncio.run(dispatch("browser_search_all_tabs", {"query": "foo"}))
+    assert isinstance(out, Failed) and out[0].text == ("Error: no profile answered: edge-a: timeout waiting for extension; "
+                                                       "edge-b: unexpected result: oops"), out
+    assert json.loads(out[1].text)["errors"]["edge-b"] == "unexpected result: oops", out
+    print("PASS search_all_tabs names a profile that didn't answer ({errors} block); none answering is an error")
+
+
 if __name__ == "__main__":
     check_coercion_table()
     check_lossy_floats()
@@ -142,3 +178,5 @@ if __name__ == "__main__":
     check_huge_numbers()
     check_unknown_tools()
     check_profile_filter()
+    check_search_errors()
+    check_clamp()

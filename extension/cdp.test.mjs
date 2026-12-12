@@ -73,6 +73,11 @@ assert.deepStrictEqual(await slow, { method: 'A' });
 assert.strictEqual(count('detach', 1), 0, 'kept for reuse until idle');
 await withDebugger(1, cmd => cmd('C'));
 assert.strictEqual(count('attach', 1), 1, 'reused, not re-attached');
+// ...for IDLE_DETACH_MS (30s) after its last use, then detached
+await sleep(29_000);
+assert.strictEqual(count('detach', 1), 0, 'still attached 29s after its last use');
+await sleep(2_000);
+assert.strictEqual(count('detach', 1), 1, 'detached once idle for 30s');
 // ...also when the fast caller drops the session: keep=false (a memory scan) or a timed-out command. The drop waits
 // for the slow caller: keep=false then leaves the session for the idle detach, a timeout ends it with the last caller
 const slowly = tab => { let go; const run = withDebugger(tab, cmd => new Promise(r => { go = r; }).then(() => cmd('A'))); return { run, go: () => go() }; };
@@ -210,7 +215,7 @@ await assert.rejects(withDebugger(24, cmd => evalValue(cmd, 'boom()')), e => e.m
 assert.strictEqual(await withDebugger(24, cmd => evalValue(cmd, 'fine')), 'on');
 // upload: a target lookup that threw in the page answers with the page's error and releases the thrown object (it
 // would stay in the page's object table until the session ends)
-const { uploadFiles } = await import('./src/read.js');
+const { uploadFiles } = await import('./src/upload.js');
 evalHooks.set(25, () => Promise.resolve({ result: { type: 'object', subtype: 'error', objectId: 'thrown-1' },
   exceptionDetails: { text: 'Uncaught', exception: { type: 'object', subtype: 'error', objectId: 'thrown-1', description: 'TypeError: nope\n    at x' } } }));
 assert.deepStrictEqual(await uploadFiles(25, { selector: '#f', paths: ['/x/a.txt'] }), { error: 'page script failed: TypeError: nope' });
@@ -353,7 +358,7 @@ for (const [k, r] of Object.entries(nd)) assert.ok(!r?.error || r.unsupported, `
 for (const a of ['click', 'type', 'key', 'scroll']) {
   assert.deepStrictEqual([nd[`action:${a}`].ok, nd[`action:${a}`].mode], [true, 'dom-fallback (no debugger in this browser)'], JSON.stringify(nd[`action:${a}`]));
 }
-for (const k of ['action:paint', 'action:visible', 'action:reload', 'action:dialog', 'debugCapture', 'readConsole', 'setViewport', 'getTabsWithMemory', 'getTabMetrics']) {
+for (const k of ['action:paint', 'action:visible', 'action:reload', 'action:dialog', 'debugCapture', 'readConsole', 'setViewport', 'getTabsWithMemory']) {
   assert.ok(nd[k].unsupported && /needs the debugger, which this browser doesn't have/.test(nd[k].error), `${k}: ${JSON.stringify(nd[k])}`);
 }
 assert.deepStrictEqual(nd.runScript, { result: 2, type: 'number', mode: 'page-eval' });

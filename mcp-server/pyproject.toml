@@ -20,6 +20,10 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["."]
 
+# The action contract ipc.py loads (extension/contract.json, outside this dir): beside ipc.py in the wheel
+[tool.hatch.build.targets.wheel.force-include]
+"../extension/contract.json" = "contract.json"
+
 [tool.hatch.version]
 path = "../extension/manifest.json"
 pattern = '"version":\s*"(?P<version>[^"]+)"'

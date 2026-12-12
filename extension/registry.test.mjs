@@ -78,7 +78,7 @@ globalThis.chrome = {
   tabGroups: { query: async () => [] },
 };
 
-const { ACTIONS, dispatch, sizedReply } = await import('./src/main.js');
+const { ACTIONS, HANDLERS, IN_PAGE_WHEN, dispatch, sizedReply } = await import('./src/main.js');
 // A reply too big for one native message comes back as an error naming the limit, instead of being dropped
 assert.deepStrictEqual(sizedReply('a', { ok: 1 }), { id: 'a', result: { ok: 1 } });
 const big = sizedReply('b', { result: 'x'.repeat(2000) }, 1000);
@@ -93,22 +93,41 @@ for (const odd of [{ n: 1n }, cyclic]) {
 }
 
 // Every action the old background.js handled (native switch + popup listener), minus the pending-changes preview
-// (previewChanges, applyChanges, getPendingChanges, updatePendingChanges): nothing could fill it, so it was removed
-const OLD_NATIVE = ['ping', 'getTabs', 'getTabsWithMemory', 'getTabMetrics', 'closeTabs', 'action', 'reloadExtension',
+// (previewChanges, applyChanges, getPendingChanges, updatePendingChanges): nothing could fill it, so it was removed;
+// and getTabMetrics, which neither the MCP server nor the popup called any more
+const OLD_NATIVE = ['ping', 'getTabs', 'getTabsWithMemory', 'closeTabs', 'action', 'reloadExtension',
   'screenshot', 'runScript', 'getScriptInfo', 'openTabs', 'createGroup', 'addToGroup',
   'getTabActivity', 'getStaleTabs', 'getDecisionLog', 'getDomainStats', 'getTabTracking', 'recordCleanupResult'];
 const OLD_POPUP = ['getTabs', 'getTabsWithMemory', 'getDecisionLog', 'getDomainStats', 'getTabTracking'];
-for (const a of ['previewChanges', 'applyChanges', 'getPendingChanges', 'updatePendingChanges']) assert(!(a in ACTIONS), `${a} is gone`);
+for (const a of ['previewChanges', 'applyChanges', 'getPendingChanges', 'updatePendingChanges', 'getTabMetrics']) assert(!(a in ACTIONS), `${a} is gone`);
 for (const a of new Set([...OLD_NATIVE, ...OLD_POPUP])) assert(typeof ACTIONS[a]?.run === 'function', `missing action ${a}`);
-// Every action declares whether it works inside the page (dispatch derives the browser-page and unloaded-tab guards from it),
-// and one that hands its payload on whole lists the keys it reads (test_contract.py checks Python's keys against them)
+// The action contract: extension/contract.json holds every action's traits, read by the MCP server as JSON and by the
+// worker through src/contract.js, which must be its current rendering
+const { renderContract } = await import('../scripts/gen-contract.mjs');
+assert.strictEqual(readFileSync(new URL('./src/contract.js', import.meta.url), 'utf8'),
+  renderContract(readFileSync(new URL('./contract.json', import.meta.url), 'utf8')), 'extension/src/contract.js is stale: run node scripts/gen-contract.mjs');
+const { ACTION_CONTRACT } = await import('./src/contract.js');
+// Every contract action has a handler and no handler is outside the contract; "payload" actions have their inPage function
+assert.deepStrictEqual(Object.keys(HANDLERS).sort(), Object.keys(ACTION_CONTRACT).sort(), 'HANDLERS (main.js) vs contract.json actions');
+assert.deepStrictEqual(Object.keys(IN_PAGE_WHEN).sort(), Object.keys(ACTION_CONTRACT).filter(n => ACTION_CONTRACT[n].inPage === 'payload').sort(),
+  'IN_PAGE_WHEN (main.js) vs contract.json inPage "payload"');
+// Each entry is { inPage, keys, run } from the contract (dispatch derives the browser-page and unloaded-tab guards from
+// inPage). keys is every payload key the action reads: its handler's and inPage function's p.<key> reads are all in it,
+// and, for a handler that doesn't hand the payload on whole, nothing else is (test_contract.py checks Python's payloads
+// against keys)
 for (const [name, a] of Object.entries(ACTIONS)) {
-  assert.deepStrictEqual(Object.keys(a).filter(k => k !== 'keys').sort(), ['inPage', 'run'], `${name}: { inPage, keys?, run }`);
-  assert(typeof a.inPage === 'boolean' || typeof a.inPage === 'function', `${name}: inPage must be true, false or a function of the payload`);
-  if ('keys' in a) {
-    assert(Array.isArray(a.keys) && a.keys.length && a.keys.every(k => typeof k === 'string'), `${name}: keys must be a list of strings`);
-    assert.strictEqual(new Set(a.keys).size, a.keys.length, `${name}: keys listed twice`);
-  }
+  const t = ACTION_CONTRACT[name];
+  assert.deepStrictEqual(Object.keys(a).sort(), ['inPage', 'keys', 'run'], `${name}: { inPage, keys, run }`);
+  assert.strictEqual(typeof a.run, 'function', `${name}: no handler`);
+  assert.strictEqual(a.inPage, t.inPage === 'payload' ? IN_PAGE_WHEN[name] : t.inPage, `${name}: inPage`);
+  assert.strictEqual(typeof a.inPage === 'function' || typeof a.inPage === 'boolean', true, `${name}: inPage`);
+  assert.deepStrictEqual(a.keys, t.keys, `${name}: keys`);
+  const reads = new Set([a.run, a.inPage].filter(f => typeof f === 'function').flatMap(f => [...String(f).matchAll(/\bp\.(\w+)/g)].map(m => m[1])));
+  const unlisted = [...reads].filter(k => !a.keys.includes(k));
+  assert.deepStrictEqual(unlisted, [], `${name} reads payload keys contract.json doesn't list`);
+  const whole = /\bp\b(?!\.)/.test(String(a.run).split('=>').slice(1).join('=>'));
+  if (!whole) assert.deepStrictEqual([...a.keys].sort(), [...reads].sort(), `${name}: contract.json lists keys its handler doesn't read`);
+  else assert.ok(a.keys.length, `${name} hands the payload on whole: contract.json must list the keys it reads`);
 }
 // browser_action's sub-actions: each declares every trait, and the MCP schema offers exactly the ones the extension handles
 const { SUB_ACTIONS, SUB_ACTION_NAMES } = await import('./src/actions.js');
@@ -159,7 +178,7 @@ r = await dispatch('openTabs', { urls: ['edge://settings/system/managePerformanc
 assert.strictEqual(r.opened, 1);
 // Sub-actions that attach the debugger (reload, paint, dialog, visible) are in-page too
 for (const [a, p] of [['screenshot', {}], ['readPage', {}], ['runScript', { code: '1' }], ['action', { action: 'click', ref: 1 }],
-  ...['reload', 'paint', 'dialog', 'visible'].map(sub => ['action', { action: sub }]), ['getTabMetrics', {}]]) {
+  ...['reload', 'paint', 'dialog', 'visible'].map(sub => ['action', { action: sub }])]) {
   r = await dispatch(a, { tabId: 6, ...p }, native);
   assert.ok(r.browserPage && /browser page/.test(r.error), `${a} ${p.action || ''} on edge:// should be refused clearly`);
 }
@@ -258,6 +277,14 @@ await alarmListener({ name: 'keepalive' });
 await alarmListener({ name: 'keepalive' });
 await new Promise(r => setTimeout(r, 2200)); // past the 2s reconnect delay
 assert.strictEqual(ports.length, 2, 'reconnected once');
+// The checkpoint alarm: a failing tab query is logged, never an unhandled rejection
+const query = chrome.tabs.query, logError = console.error, logged = [];
+chrome.tabs.query = async () => { throw new Error('tabs unavailable'); };
+console.error = (...args) => { logged.push(args.map(String).join(' ')); };
+await alarmListener({ name: 'checkpoint' });
+Object.assign(console, { error: logError });
+chrome.tabs.query = query;
+assert.deepStrictEqual(logged, ['checkpoint failed Error: tabs unavailable']);
 
 // Memory scan: never-loaded, discarded and browser-page tabs aren't attached to, and at most a few attach at once
 attaching.tabs.length = 0; // earlier actions tried to paint hidden tabs

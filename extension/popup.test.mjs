@@ -36,7 +36,7 @@ globalThis.chrome = {
   runtime: { sendMessage: async msg => {
     sent.push(msg);
     return { getTabs: tabsReply, closeTabs: { closed: msg.tabIds?.length } }[msg.action];
-  } },
+  }, getURL: path => `chrome-extension://bm-test${path}` },
   storage: { local: {
     get: async () => ({ profileId: 'abcd1234', profileName: 'work', tabTracking: tracking, decisionLog: [], scriptAllowlist: ['github.com'] }),
     set: async () => {},
@@ -65,6 +65,13 @@ const list = els['tab-list'].innerHTML;
 assert.ok(list.includes('&quot;&gt;&lt;img src=x onerror=alert(1)&gt;'), list);
 assert.ok(!/<img src=x|<script>|<b>grp/.test(list), 'untrusted strings reached the HTML unescaped');
 assert.ok(list.includes('&lt;b&gt;grp&lt;/b&gt;'), 'group name escaped');
+// Favicons: the browser's cached icon of each http(s) page through the extension's own _favicon URL (page URL encoded,
+// then escaped), none for a browser page; no request goes to a site or a favicon service
+assert.ok(!/google\.com|s2\/favicons/.test(list), 'tab hosts sent to a favicon service');
+const icon = u => `chrome-extension://bm-test/_favicon/?pageUrl=${encodeURIComponent(u)}&amp;size=16`;
+assert.deepStrictEqual([...list.matchAll(/<img class="favicon" src="([^"]*)">/g)].map(m => m[1]),
+  [icon('https://evil.example/"><script>'), icon('https://docs.example/a'), icon('https://docs.example/a')]);
+assert.strictEqual((list.match(/<span class="favicon"><\/span>/g) || []).length, 1);
 assert.strictEqual((list.match(/class="tab-item"/g) || []).length, 4);
 assert.strictEqual(els['stat-total'].textContent, 4);
 assert.strictEqual(els['stat-groups'].textContent, 1);
@@ -93,19 +100,29 @@ assert.deepStrictEqual(findDuplicates(tabs), [3, 4]);
 assert.deepStrictEqual(findDuplicates([{ id: 1, url: 'https://a/#x' }, { id: 2, url: 'https://a/#y' }, { id: 3, url: 'about:blank' }]), [3]);
 console.log('PASS temperature, findStale, findDuplicates');
 
-// Disposable: nothing until 10 closed and 5 kept decisions; then tabs nearer the closed centroid, most likely first
-// Closed and kept tabs were equally old; closed ones had sat idle for ~10h, kept ones were visited often
+// Disposable: nothing until 30 closed + kept decisions (the server's cold start too); then tabs nearer the closed
+// centroid, most likely first. Closed and kept tabs were equally old; closed ones had sat idle for ~10h, kept ones were
+// visited often
 const decision = (outcome, idleMinutes, activationCount) => ({ outcome, features: { ageMinutes: 700, idleMinutes, activationCount } });
-const closedLog = Array.from({ length: 10 }, (_, i) => decision('closed', 600 + i, 0));
-const keptLog = Array.from({ length: 5 }, (_, i) => decision('kept', 5 + i, 12));
+const closedLog = Array.from({ length: 20 }, (_, i) => decision('closed', 600 + i, 0));
+const keptLog = Array.from({ length: 10 }, (_, i) => decision('kept', 5 + i, 12));
 assert.deepStrictEqual(computeDisposable(tabs, tracking, [...closedLog, ...keptLog.slice(1)]), []);
 assert.deepStrictEqual(computeDisposable(tabs, tracking, [...closedLog.slice(1), ...keptLog]), []);
 const entry = (idleMin, activationCount = 0) => ({ createdAt: NOW - 700 * MIN, lastVisitedAt: NOW - idleMin * MIN, activationCount });
 const ageTracking = { 11: entry(700), 12: entry(3, 12), 13: entry(400) };
+// Nor with one outcome only, however many: every close logs 'closed', but 'kept' comes only from browser_record_cleanup,
+// and the empty class's centroid (all zeros) flagged tabs far from any closed one (15: 25h old, used an hour ago, at 0.61)
+const oneClass = { ...ageTracking, 15: { createdAt: NOW - 1500 * MIN, lastVisitedAt: NOW - 60 * MIN, activationCount: 5 } };
+const fourTabs = [{ id: 11 }, { id: 12 }, { id: 13 }, { id: 15 }];
+assert.deepStrictEqual(computeDisposable(fourTabs, oneClass, [...closedLog, ...closedLog.slice(10)]), []);
+assert.deepStrictEqual(computeDisposable(fourTabs, oneClass, Array.from({ length: 40 }, () => decision('kept', 5, 12))), []);
 const d = computeDisposable([{ id: 11 }, { id: 12 }, { id: 13 }, { id: 14 }], ageTracking, [...closedLog, ...keptLog]);
 assert.deepStrictEqual(d.map(x => x.id), [11, 13], JSON.stringify(d));
 assert.ok(d[0].dispose_probability > d[1].dispose_probability && d[1].dispose_probability > 0.6);
-console.log('PASS computeDisposable: cold start, nearest centroid over 0.6, sorted');
+// 30 decisions with few of one outcome are enough (the old rule wanted 10 closed and 5 kept, and showed nothing here)
+assert.deepStrictEqual(computeDisposable([{ id: 11 }, { id: 12 }, { id: 13 }], ageTracking, [...closedLog, ...closedLog.slice(0, 7), ...keptLog.slice(0, 3)])
+  .map(x => x.id), [11, 13]);
+console.log('PASS computeDisposable: cold start (30 decisions, both outcomes), nearest centroid over 0.6, sorted');
 
 // Close duplicates button: closes through the worker (drag retry, logged as the extension's close) and drops the rows
 await els['btn-dupes'].on.click();
