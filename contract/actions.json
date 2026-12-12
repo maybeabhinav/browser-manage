@@ -1,0 +1,268 @@
+{
+  "ping": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "str"}
+  },
+  "getTabs": {
+    "source": "both", "inPage": false, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "list<obj>", "fields": {
+      "id": "int", "windowId": "int?", "title": "str?", "url": "str?", "groupId": "int?", "groupInfo": "obj|null?",
+      "active": "bool?", "pinned": "bool?", "discarded": "bool?", "status": "str?", "handle": "str|null?"}}
+  },
+  "getTabsWithMemory": {
+    "source": "both", "inPage": false, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {"s": ["CDP_S"], "note": "one round of MEMORY_SCAN_CONCURRENCY attaches; a whole-browser scan has no bound of its own (BASE gives it DEFAULT_S)"},
+    "payload": {},
+    "reply": {"is": "obj", "fields": {
+      "tabs": "list<obj>", "total_memory_mb": "num?", "total_memory_gb": "num?", "hog_count": "int?", "unmeasured_count": "int?",
+      "unsupported": "bool?"}}
+  },
+  "closeTabs": {
+    "source": "both", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S", "perItem": {"key": "tabIds", "s": "CLOSE_PER_TAB_S"}, "maxS": "CLOSE_TIMEOUT_MAX_S"},
+    "worstCase": {"plusS": 5, "note": "a tab drag makes edits fail for up to ~5 s (retried)"},
+    "payload": {"tabIds": "list<int>"},
+    "reply": {"is": "obj", "fields": {"closed": "int|list<int>?", "alreadyClosed": "list<int>?"}}
+  },
+  "action": {
+    "source": "native", "inPage": {"subAction": "notTabLevel"}, "resend": "unsafe", "focus": null,
+    "budget": {"base": "ACTION_S", "plusMs": [{"key": "timeoutMs", "limit": "ACTION_TIMEOUT_MS"}, {"key": "wait", "upTo": "MAX_WAIT_MS"}]},
+    "worstCase": {"s": ["CDP_S"], "plusMs": [{"key": "timeoutMs", "limit": "ACTION_TIMEOUT_MS"}, {"key": "wait", "upTo": "MAX_WAIT_MS", "default": "SETTLE_MS"}]},
+    "payload": {
+      "tabId": "int", "action": "str", "x": "num?", "y": "num?", "selector": "str?", "ref": "str|int?", "text": "str?",
+      "clear": "bool?", "key": "str?", "url": "str?", "deltaX": "num?", "deltaY": "num?", "double": "bool?", "button": "str?",
+      "real": "bool?", "hard": "bool?", "accept": "bool?", "ms": "int?", "method": "str?", "wait": "int?", "allowFocus": "bool?",
+      "timeoutMs": "int?", "paint": "bool?", "report": "bool?", "waitUntil": "str?", "expectText": "str?", "expectSelector": "str?",
+      "expectUrl": "str?", "expectGone": "bool?"},
+    "reply": {"is": "obj", "fields": {
+      "ok": "bool?", "action": "str?", "tab_id": "int?", "url": "str|null?", "title": "str?", "ready": "str?", "mode": "str?",
+      "hit": "str?", "at": "obj?", "warning": "str?", "textMatches": "int?", "painted": "bool?", "tabClosed": "bool?",
+      "changed": "obj?", "expect": "obj?", "settled_ms": "num?", "loading": "bool?"}}
+  },
+  "screenshot": {
+    "source": "native", "inPage": true, "resend": "safe", "focus": null,
+    "budget": {"base": "SHOT_S"},
+    "worstCase": {"s": ["CDP_S", "CDP_S", "OFFSCREEN_SHOT_S"], "plusS": 4, "slackS": 0,
+      "note": "BU1 exception: BASE's SHOT_S is exactly this worst case (attach and emulation commands, an offscreen capture, ipc.py), so it keeps no 2 s slack"},
+    "payload": {
+      "tabId": "int", "fullPage": "bool?", "format": "str?", "quality": "int?", "selector": "str?", "ref": "str|int?",
+      "clip": "obj?", "tileY": "num?"},
+    "reply": {"is": "obj", "fields": {
+      "data": "str?", "format": "str?", "fullPage": "bool?", "dpr": "num?", "crop": "obj?", "viewport": "obj?", "mode": "str?",
+      "warning": "str?", "truncated": "bool?", "pageHeight": "num?", "tileY": "num?", "tileHeight": "num?"}}
+  },
+  "runScript": {
+    "source": "native", "inPage": true, "resend": "unsafe", "focus": null,
+    "budget": {"base": "CDP_S", "plusMs": [{"key": "timeoutMs", "limit": "SCRIPT_TIMEOUT_MS", "nonPositive": "default"}], "plusS": 2, "transferIf": "full"},
+    "worstCase": {"s": ["CDP_S"], "plusMs": [{"key": "timeoutMs", "limit": "SCRIPT_TIMEOUT_MS", "nonPositive": "default"}]},
+    "payload": {"tabId": "int", "code": "str", "timeoutMs": "int?", "full": "bool?"},
+    "reply": {"is": "obj", "fields": {
+      "result": "any?", "type": "str?", "truncated": "bool?", "length": "int?", "woke": "str?", "unserializable": "bool?",
+      "mode": "str?"}}
+  },
+  "getScriptInfo": {
+    "source": "native", "inPage": false, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "obj", "fields": {"allowlist": "any", "recent": "list<obj>?"}}
+  },
+  "openTabs": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": {"whenKey": "active"},
+    "budget": {"base": "DEFAULT_S", "plusMs": [{"key": "timeoutMs", "limit": "OPEN_TIMEOUT_MS", "when": {"waitUntil": "load"}}]},
+    "worstCase": {"plusMs": [{"key": "timeoutMs", "limit": "OPEN_TIMEOUT_MS", "when": {"waitUntil": "load"}}]},
+    "payload": {"urls": "list<str>", "active": "bool?", "allowFocus": "bool?", "waitUntil": "str?", "timeoutMs": "int?"},
+    "reply": {"is": "obj", "fields": {"opened": "int?", "tabIds": "list<int>?", "tabs": "list<obj>?", "failed": "list<obj>?"}}
+  },
+  "createGroup": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {"plusS": 5, "note": "a tab drag makes edits fail for up to ~5 s (retried)"},
+    "payload": {"name": "str", "color": "str?", "tabIds": "list<int>"},
+    "reply": {"is": "obj", "fields": {"groupId": "int?", "name": "str?", "tabIds": "list<int>?", "success": "bool?"}}
+  },
+  "addToGroup": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {"plusS": 5, "note": "a tab drag makes edits fail for up to ~5 s (retried)"},
+    "payload": {"groupId": "int", "tabIds": "list<int>"},
+    "reply": {"is": "obj", "fields": {"groupId": "int?", "added": "int?"}}
+  },
+  "getTabActivity": {
+    "source": "native", "inPage": false, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "list<obj>", "fields": {
+      "id": "int", "url": "str?", "title": "str?", "created_at": "num?", "last_visited_at": "num?", "open_duration_mins": "num?",
+      "idle_duration_mins": "num?"}}
+  },
+  "getStaleTabs": {
+    "source": "native", "inPage": false, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {"thresholdHours": "num?"},
+    "reply": {"is": "list<obj>", "fields": {
+      "id": "int", "url": "str?", "title": "str?", "created_at": "num?", "last_visited_at": "num?", "open_duration_mins": "num?",
+      "idle_duration_mins": "num?"}}
+  },
+  "getDecisionLog": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "obj", "fields": {"data": "list<obj>"}}
+  },
+  "getDomainStats": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "obj", "fields": {"data": "obj"}}
+  },
+  "getTabTracking": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "obj", "fields": {"data": "obj"}}
+  },
+  "recordCleanupResult": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {"kept": "list<obj>?", "closed": "list<obj>?"},
+    "reply": {"is": "obj", "fields": {"data": "obj"}}
+  },
+  "reloadExtension": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {},
+    "reply": {"is": "obj", "fields": {"reloading": "bool?"}}
+  },
+  "readPage": {
+    "source": "native", "inPage": true, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {"s": ["CDP_S"]},
+    "payload": {"tabId": "int", "filter": "str?", "maxChars": "int?", "ref": "str|int?"},
+    "reply": {"is": "obj", "fields": {
+      "url": "str?", "title": "str?", "scroll": "obj?", "nodes": "int?", "tree": "str?", "chars": "int?", "truncated": "bool?"}}
+  },
+  "findInPage": {
+    "source": "native", "inPage": true, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {"s": ["CDP_S"]},
+    "payload": {"tabId": "int", "query": "str"},
+    "reply": {"is": "obj", "fields": {"url": "str?", "matches": "int?", "lines": "list<str>?"}}
+  },
+  "getPageText": {
+    "source": "native", "inPage": true, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S", "plusMs": [{"key": "timeoutMs", "limit": "PAGE_TEXT_TIMEOUT_MS"}]},
+    "worstCase": {"plusMs": [{"key": "timeoutMs", "limit": "PAGE_TEXT_TIMEOUT_MS"}]},
+    "payload": {
+      "tabId": "int", "selector": "str?", "ref": "str|int?", "offset": "int?", "maxChars": "int?", "timeoutMs": "int?"},
+    "reply": {"is": "obj", "fields": {
+      "url": "str?", "title": "str?", "source": "str?", "text": "str?", "chars": "int?", "offset": "int?", "returned": "int?",
+      "more": "int?", "truncated": "bool?"}}
+  },
+  "waitFor": {
+    "source": "native", "inPage": {"anyKey": ["selector", "ref", "text"]}, "resend": "unsafe", "focus": null,
+    "budget": {"base": "CDP_S", "plusMs": [{"key": "timeoutMs", "limit": "WAIT_TIMEOUT_MS"}], "plusS": 2},
+    "worstCase": {"s": ["CDP_S"], "plusMs": [{"key": "timeoutMs", "limit": "WAIT_TIMEOUT_MS"}]},
+    "payload": {
+      "tabId": "int", "selector": "str?", "ref": "str|int?", "text": "str?", "urlContains": "str?", "gone": "bool?",
+      "timeoutMs": "int?", "paint": "bool?"},
+    "reply": {"is": "obj", "fields": {
+      "ok": "bool?", "matched": "str?", "elapsedMs": "num?", "url": "str?", "painted": "bool?", "last": "obj?", "lastError": "str?"}}
+  },
+  "uploadFiles": {
+    "source": "native", "inPage": true, "resend": "unsafe", "focus": null,
+    "budget": {"base": "ACTION_S", "plusMs": [{"key": "timeoutMs", "limit": "ACTION_TIMEOUT_MS"}]},
+    "worstCase": {"s": ["CDP_S"], "plusMs": [{"key": "timeoutMs", "limit": "ACTION_TIMEOUT_MS"}]},
+    "payload": {
+      "tabId": "int", "selector": "str?", "ref": "str|int?", "paths": "list<str>", "files": "list<obj>?", "timeoutMs": "int?",
+      "paint": "bool?", "report": "bool?", "waitUntil": "str?", "expectText": "str?", "expectSelector": "str?", "expectUrl": "str?",
+      "expectGone": "bool?"},
+    "reply": {"is": "obj", "fields": {
+      "ok": "bool?", "uploaded": "int?", "mode": "str?", "changed": "obj?", "expect": "obj?", "warning": "str?"}}
+  },
+  "debugCapture": {
+    "source": "native", "inPage": {"equals": {"mode": "start"}}, "resend": "unsafe", "focus": null,
+    "budget": {"base": "ACTION_S", "plusMs": [{"key": "durationMs", "upTo": "DURATION_MAX_MS"}]},
+    "worstCase": {"s": ["CDP_S", "CAPTURE_LOAD_WAIT_S"], "plusMs": [{"key": "durationMs", "upTo": "DURATION_MAX_MS"}]},
+    "payload": {"tabId": "int", "mode": "str?", "reload": "bool?", "durationMs": "int?"},
+    "reply": {"is": "obj", "fields": {
+      "capturing": "bool?", "startedAt": "num?", "endedAt": "num?", "console": "int?", "network": "int?", "dropped": "obj?",
+      "started": "bool?", "reloaded": "bool?", "stopped": "bool?", "already": "bool?", "superseded": "bool?", "durationMs": "int?"}}
+  },
+  "readConsole": {
+    "source": "native", "inPage": true, "resend": {"safeUnless": "clear"}, "focus": null,
+    "budget": {"base": "ACTION_S"},
+    "worstCase": {"s": ["CDP_S"]},
+    "payload": {
+      "tabId": "int", "pattern": "str?", "onlyErrors": "bool?", "limit": "int?", "clear": "bool?", "pageOnly": "bool?"},
+    "reply": {"is": "obj", "fields": {
+      "total": "int?", "matched": "int?", "dropped": "int?", "messages": "list<obj>?", "hiddenNoise": "int?", "note": "str?"}}
+  },
+  "readNetwork": {
+    "source": "native", "inPage": true, "resend": "unsafe", "focus": null,
+    "budget": {"base": "ACTION_S", "transferIf": "full"},
+    "worstCase": {"s": ["CDP_S"]},
+    "payload": {
+      "tabId": "int", "urlPattern": "str?", "onlyFailed": "bool?", "limit": "int?", "clear": "bool?", "requestId": "str?",
+      "full": "bool?"},
+    "reply": {"is": "obj", "fields": {
+      "total": "int?", "matched": "int?", "dropped": "int?", "requests": "list<obj>?", "note": "str?", "requestId": "str?",
+      "url": "str?", "status": "int?", "mime": "str?", "base64": "bool?", "length": "int?", "truncated": "bool?", "body": "str?"}}
+  },
+  "setViewport": {
+    "source": "native", "inPage": true, "resend": "unsafe", "focus": null,
+    "budget": {"base": "ACTION_S"},
+    "worstCase": {"s": ["CDP_S"]},
+    "payload": {"tabId": "int", "width": "int?", "height": "int?", "dpr": "num?", "mobile": "bool?", "reset": "bool?"},
+    "reply": {"is": "obj", "fields": {"ok": "bool?", "viewport": "obj|null?", "measured": "obj?", "note": "str?"}}
+  },
+  "tabHandle": {
+    "source": "native", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S", "plusMs": [{"key": "timeoutMs", "limit": "HANDLE_TIMEOUT_MS"}]},
+    "worstCase": {"plusMs": [{"key": "timeoutMs", "limit": "HANDLE_TIMEOUT_MS"}]},
+    "payload": {
+      "op": "str", "name": "str?", "url": "str?", "match": "str?", "group": "str?", "color": "str?", "tabId": "int?",
+      "open": "bool?", "waitUntil": "str?", "timeoutMs": "int?", "paint": "bool?"},
+    "reply": {"is": "obj", "fields": {
+      "tab_id": "int?", "name": "str?", "how": "str?", "url": "str?", "title": "str?", "group": "str|null?", "ready": "str?",
+      "matches": "int?", "warning": "str?", "handles": "list<obj>?", "forgotten": "bool?"}}
+  },
+  "resolveTab": {
+    "source": "native", "inPage": false, "resend": "safe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {"name": "str"},
+    "reply": {"is": "obj", "fields": {"tabId": "int", "how": "str?"}}
+  },
+  "download": {
+    "source": "native", "inPage": true, "resend": "unsafe", "focus": null,
+    "budget": {"base": "CDP_S", "plusMs": [{"key": "timeoutMs", "limit": "DOWNLOAD_TIMEOUT_MS"}], "transferIf": true},
+    "worstCase": {"plusMs": [{"key": "timeoutMs", "limit": "DOWNLOAD_TIMEOUT_MS"}]},
+    "payload": {
+      "tabId": "int", "url": "str?", "selector": "str?", "ref": "str|int?", "text": "str?", "timeoutMs": "int?"},
+    "reply": {"is": "obj", "fields": {
+      "status": "int?", "mime": "str?", "url": "str?", "disposition": "str|null?", "bytes": "int?", "b64": "str?", "mode": "str?",
+      "bodyStart": "str?"}}
+  },
+  "setProfileName": {
+    "source": "popup", "inPage": false, "resend": "unsafe", "focus": null,
+    "budget": {"base": "DEFAULT_S"},
+    "worstCase": {},
+    "payload": {"name": "str?"},
+    "reply": {"is": "obj", "fields": {"ok": "bool?", "name": "str|null?"}}
+  }
+}

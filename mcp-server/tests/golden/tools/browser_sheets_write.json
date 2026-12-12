@@ -1,0 +1,7345 @@
+{
+ "tool": "browser_sheets_write",
+ "cases": [
+  {
+   "name": "test_sheets.py#0",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "He said \"hi\" — ok\nline 2 \\ </script>",
+     "$c$3": "7",
+     "D4": "=2*21",
+     "E5": "'=literal"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "He said \"hi\" — ok\nline 2 \\ </script>\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "$c$3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "7\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "D4"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "D4"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "=2*21\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "E5"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "E5"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "'=literal\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "\"He said \"\"hi\"\" — ok\nline 2 \\ </script>\"",
+       "$c$3": "\"7\"",
+       "D4": "\"42\"",
+       "E5": "\"=literal\""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "4/4 cells landed",
+     "{\"ok\": true, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"He said \\\"hi\\\" \\u2014 ok\\nline 2 \\\\ </script>\", \"read_back\": \"He said \\\"hi\\\" \\u2014 ok\\nline 2 \\\\ </script>\", \"landed\": true}, \"$c$3\": {\"value\": \"7\", \"read_back\": \"7\", \"landed\": true}, \"D4\": {\"value\": \"=2*21\", \"read_back\": \"42\", \"landed\": true}, \"E5\": {\"value\": \"'=literal\", \"read_back\": \"=literal\", \"landed\": true}}}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"He said \\\"hi\\\" \\u2014 ok\\nline 2 \\\\ </script>\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "$c$3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"7\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "D4"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"=2*21\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "E5"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"'=literal\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\", \"$c$3\", \"D4\", \"E5\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#1",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "A1"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']; aborted (nothing written) ['B2']: the name box didn't take B2 (keys went elsewhere); nothing typed",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"aborted\": \"the name box didn't take B2 (keys went elsewhere); nothing typed\"}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#2",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x",
+     "C3": "y"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "Totals"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "y\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "",
+       "C3": "\"y\""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 1/2 cells landed; NOT landed: ['B2']; aborted (nothing written) ['B2']: the name box shows 'TOTALS' instead of B2: a named range covers the selected cell (Data > Named ranges), so the selection can't be confirmed; nothing typed",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"aborted\": \"the name box shows 'TOTALS' instead of B2: a named range covers the selected cell (Data > Named ranges), so the selection can't be confirmed; nothing typed\"}, \"C3\": {\"value\": \"y\", \"read_back\": \"y\", \"landed\": true}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "C3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"y\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\", \"C3\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#3",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B3": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B4"
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B3": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B3']; aborted (nothing written) ['B3']: Sheets selected B4 instead of B3 (its row or column is hidden, by a filter or manually, or it is inside a merged cell); nothing typed; a filter is on in this sheet tab: rows it hides can't be selected (filtered rows are also missing from the read-back)",
+     "{\"ok\": false, \"filter_on\": true, \"cells\": {\"B3\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"aborted\": \"Sheets selected B4 instead of B3 (its row or column is hidden, by a filter or manually, or it is inside a merged cell); nothing typed\"}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B3\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#4",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "A1": "new"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "A1"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "A1"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "new (autocorrected)\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "A1": "\"old\""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['A1']; aborted (nothing written) ['A1']: the cell editor held 'new (autocorrected)\\n' instead of the value; edit cancelled, cell unchanged",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"A1\": {\"value\": \"new\", \"read_back\": \"old\", \"landed\": false, \"aborted\": \"the cell editor held 'new (autocorrected)\\\\n' instead of the value; edit cancelled, cell unchanged\"}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "A1"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"new\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"A1\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#5",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "x\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "text": "You are trying to edit a protected cell or object. Edit anyway?",
+       "warning": true,
+       "accepted": false
+      }
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']; Sheets refused ['B2'] with a dialog: You are trying to edit a protected cell or object. Edit anyway?",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"dialog\": {\"text\": \"You are trying to edit a protected cell or object. Edit anyway?\", \"warning\": true, \"accepted\": false}}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"x\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#6",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    },
+    "accept_protection_warning": true
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "x\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "text": "You are trying to edit a protected cell or object. Edit anyway?",
+       "warning": true,
+       "accepted": true
+      }
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "\"x\""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "1/1 cells landed",
+     "{\"ok\": true, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"x\", \"landed\": true}}}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"x\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = true && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#7",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    },
+    "accept_protection_warning": true
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "x\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "text": "You are trying to edit a protected cell or object. Please contact the spreadsheet owner.",
+       "warning": false,
+       "accepted": false
+      }
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']; Sheets refused ['B2'] with a dialog: You are trying to edit a protected cell or object. Please contact the spreadsheet owner.",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"dialog\": {\"text\": \"You are trying to edit a protected cell or object. Please contact the spreadsheet owner.\", \"warning\": false, \"accepted\": false}}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"x\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = true && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#8",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x",
+     "C3": "y"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "x\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "y\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "\"x\"",
+       "C3": ""
+      },
+      "type": "object"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "y\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "C3": "\"y\""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "2/2 cells landed",
+     "{\"ok\": true, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"x\", \"landed\": true}, \"C3\": {\"value\": \"y\", \"read_back\": \"y\", \"landed\": true}}}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"x\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "C3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"y\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\", \"C3\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "C3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"y\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"C3\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#9",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "C3": "y"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "y\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "C3": ""
+      },
+      "type": "object"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "y\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "C3": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['C3']",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"C3\": {\"value\": \"y\", \"read_back\": \"\", \"landed\": false}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "C3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"y\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"C3\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "C3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"y\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"C3\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#10",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x",
+     "C3": "y",
+     "D4": "z"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "A1"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "C3"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "y\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "text": "You are trying to edit a protected cell or object. Please contact the spreadsheet owner.",
+       "warning": false,
+       "accepted": false
+      }
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "D4"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "D4"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "z\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "",
+       "C3": "",
+       "D4": ""
+      },
+      "type": "object"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "D4"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "D4"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "z\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "D4": "\"z\""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 1/3 cells landed; NOT landed: ['B2', 'C3']; aborted (nothing written) ['B2']: the name box didn't take B2 (keys went elsewhere); nothing typed; Sheets refused ['C3'] with a dialog: You are trying to edit a protected cell or object. Please contact the spreadsheet owner.",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"aborted\": \"the name box didn't take B2 (keys went elsewhere); nothing typed\"}, \"C3\": {\"value\": \"y\", \"read_back\": \"\", \"landed\": false, \"dialog\": {\"text\": \"You are trying to edit a protected cell or object. Please contact the spreadsheet owner.\", \"warning\": false, \"accepted\": false}}, \"D4\": {\"value\": \"z\", \"read_back\": \"z\", \"landed\": true}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "C3"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"y\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "D4"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"z\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\", \"C3\", \"D4\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "D4"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"z\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"D4\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#11",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "=1/0"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "=1/0\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "\"#DIV/0!\""
+      },
+      "type": "object"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "=1/0\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "\"#DIV/0!\""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"=1/0\", \"read_back\": \"#DIV/0!\", \"landed\": false}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"=1/0\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"=1/0\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#12",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "Domain 'docs.google.com' is not in the script allowlist"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: Domain 'docs.google.com' is not in the script allowlist (checking the sheet before writing; nothing written)"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#13",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "boom"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "boom"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']; a step failed for ['B2']: reading the name box failed: Error: boom; nothing typed",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"failed\": \"reading the name box failed: Error: boom; nothing typed\"}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#14",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "boom"
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "boom"
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']; a step failed for ['B2']: checking for a Sheets dialog failed: Error: boom; nothing typed",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"failed\": \"checking for a Sheets dialog failed: Error: boom; nothing typed\"}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#15",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "boom"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "boom"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']; a step failed for ['B2']: pasting the value failed: Error: boom; edit cancelled, cell unchanged",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"x\", \"read_back\": \"\", \"landed\": false, \"failed\": \"pasting the value failed: Error: boom; edit cancelled, cell unchanged\"}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"x\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"x\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#16",
+   "source": "test_sheets.py:270",
+   "tool": "browser_sheets_write",
+   "args": {
+    "cells": {
+     "B2": "x"
+    },
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Input validation error: 'tab_id' is a required property"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_sheets.py#17",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {}
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: cells must be a non-empty object of cell ref -> value"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_sheets.py#18",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2:C3": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: bad cells ['B2:C3']: refs like F25, values strings"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_sheets.py#19",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": 5
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "windowId": 1,
+       "title": "Example",
+       "url": "https://example.com/",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: tab 5 isn't a Google Sheet ()"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#20",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "ZZZZ1": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: bad cells ['ZZZZ1']: refs like F25, values strings"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_sheets.py#21",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "A1\n": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: bad cells ['A1\\n']: refs like F25, values strings"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_sheets.py#22",
+   "source": "test_sheets.py:279",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 4,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: tab 4 isn't a Google Sheet (https://example.com/)"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#23",
+   "source": "test_sheets.py:283",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 6,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: tab 6 isn't a Google Sheet (https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit)"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#24",
+   "source": "test_sheets.py:285",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 7,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: tab 7 isn't a Google Sheet (https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit)"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#25",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 4,
+       "url": "https://example.com/"
+      },
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7"
+      },
+      {
+       "id": 6,
+       "url": "https://evil.test/r?to=docs.google.com/spreadsheets/d/SHEET_1/edit"
+      },
+      {
+       "id": 7,
+       "url": "https://docs.google.com.evil.test/spreadsheets/d/SHEET_1/edit"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "x\n"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "read failed"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: read failed"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"x\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/SHEET_1/gviz/tq?tqx=out:csv&headers=0&gid=7&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_sheets.py#26",
+   "source": "test_sheets.py:164",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "profile": "work",
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "native host for profile work isn't running"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: native host for profile work isn't running"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#69",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "cells": {
+     "B2": "hi"
+    },
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/abc/edit#gid=0"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "hi"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "error": "Debugger is not attached to the tab"
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      }
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "hi"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": "\"hi\""
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "1/1 cells landed",
+     "{\"ok\": true, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"hi\", \"read_back\": \"hi\", \"landed\": true}}}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"hi\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/abc/gviz/tq?tqx=out:csv&headers=0&gid=0&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#waffle-rich-text-editor",
+       "text": "x"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const ed = document.querySelector('#waffle-rich-text-editor');\ned.focus();\ndocument.execCommand('selectAll');\nconst dt = new DataTransfer();\ndt.setData('text/plain', \"hi\");\ned.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));\nreturn ed.innerText;"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const d = [...document.querySelectorAll('.modal-dialog')].find(x => x.offsetParent);\nif (!d) return null;\nconst text = d.innerText.replace(/\\s+/g, ' ').trim().slice(0, 300);\nconst warning = /shouldn.t be changed accidentally|edit anyway/i.test(text);\nconst accept = false && warning;\nconst btn = n => d.querySelector('button[name=' + n + ']');\nconst b = (accept && btn('ok')) || btn('cancel') || btn('ok') || d.querySelector('.modal-dialog-title-close');\nif (b) for (const t of ['mousedown', 'mouseup', 'click']) b.dispatchEvent(new MouseEvent(t, { bubbles: true, view: window }));\nreturn { text, warning, accepted: !!accept };"
+      },
+      50
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/abc/gviz/tq?tqx=out:csv&headers=0&gid=0&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#70",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_sheets_write",
+   "args": {
+    "tab_id": 5,
+    "cells": {
+     "B2": "hi"
+    },
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 5,
+       "url": "https://docs.google.com/spreadsheets/d/abc/edit#gid=0"
+      }
+     ]
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "error": "Debugger is not attached to the tab"
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      }
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "ok": true
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "B2"
+     }
+    },
+    {
+     "action": "action",
+     "reply": {
+      "error": "Debugger is not attached to the tab"
+     }
+    },
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "B2": ""
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: 0/1 cells landed; NOT landed: ['B2']; a step failed for ['B2']: Enter in the name box failed: Error: Debugger is not attached to the tab; nothing typed",
+     "{\"ok\": false, \"filter_on\": false, \"cells\": {\"B2\": {\"value\": \"hi\", \"read_back\": \"\", \"landed\": false, \"failed\": \"Enter in the name box failed: Error: Debugger is not attached to the tab; nothing typed\"}}}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const t = document.querySelector('#t-autofilter-toggle'); return !!t && t.getAttribute('aria-pressed') === 'true'"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/abc/gviz/tq?tqx=out:csv&headers=0&gid=0&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Escape"
+      },
+      80
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "type",
+       "selector": "#t-name-box",
+       "clear": true,
+       "text": "B2"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "return document.querySelector('#t-name-box').value"
+      },
+      50
+     ],
+     [
+      "action",
+      {
+       "tabId": 5,
+       "wait": 200,
+       "report": false,
+       "action": "key",
+       "key": "Enter"
+      },
+      80
+     ],
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "const out = {}; for (const ref of [\"B2\"]) { const r = await fetch('/spreadsheets/d/abc/gviz/tq?tqx=out:csv&headers=0&gid=0&range=' + encodeURIComponent(ref) + '&t=' + Date.now(), {cache: 'no-store'}); out[ref] = await r.text(); } return out;",
+       "timeoutMs": 30000
+      },
+      60.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#35",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#71",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#107",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#143",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: tab 1 isn't a Google Sheet ()"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#179",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: tab 1 isn't a Google Sheet ()"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#215",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#251",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#287",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "hi"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'tabs': 'x', 'tabIds': 'x', 'opened': None, 'lines': 'x', 'scroll': None, 'matches': None, 'messages': None, 'requests': [None, 1], 'result': None, 'data': 'x', 'viewport': 'x', 'crop': None, 'truncated': True}",
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#293",
+   "source": "test_result_shapes.py:88",
+   "tool": "browser_sheets_write",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "cells": {
+     "B2": "x"
+    }
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,506 @@
+{
+ "tool": "browser_get_domain_stats",
+ "cases": [
+  {
+   "name": "test_result_shapes.py#15",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#51",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"oops\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#87",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "5"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#123",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  1,\n  \"x\",\n  null\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#159",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": \"a\",\n    \"url\": null,\n    \"title\": null,\n    \"groupInfo\": \"g\",\n    \"groupId\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#195",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"ok\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#231",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#267",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": \"x\",\n  \"tabIds\": \"x\",\n  \"opened\": null,\n  \"lines\": \"x\",\n  \"scroll\": null,\n  \"matches\": null,\n  \"messages\": null,\n  \"requests\": [\n    null,\n    1\n  ],\n  \"result\": null,\n  \"data\": \"x\",\n  \"viewport\": \"x\",\n  \"crop\": null,\n  \"truncated\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#1",
+   "source": "test_bm.py",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "edge-59a2f80d"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "9cc459bb",
+     "name": "edge-59a2f80d",
+     "sock": "<RUN>/tab-manager-edge-9cc459bb.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {
+       "github.com": {
+        "totalClosed": 5,
+        "totalKept": 0,
+        "totalOpened": 9,
+        "avgLifespanMinutes": 30,
+        "avgActivations": 1.2
+       },
+       "docs.example.com": {
+        "totalClosed": 1,
+        "totalKept": 8,
+        "totalOpened": 60,
+        "avgLifespanMinutes": 3000,
+        "avgActivations": 6.0
+       },
+       "once.example": {
+        "totalClosed": 1,
+        "totalKept": 0,
+        "totalOpened": 1,
+        "avgLifespanMinutes": 2,
+        "avgActivations": 1.0
+       },
+       "fresh.example": {
+        "totalClosed": 0,
+        "totalKept": 0,
+        "totalOpened": 3
+       }
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": {\n    \"github.com\": {\n      \"totalClosed\": 5,\n      \"totalKept\": 0,\n      \"totalOpened\": 9,\n      \"avgLifespanMinutes\": 30,\n      \"avgActivations\": 1.2\n    },\n    \"docs.example.com\": {\n      \"totalClosed\": 1,\n      \"totalKept\": 8,\n      \"totalOpened\": 60,\n      \"avgLifespanMinutes\": 3000,\n      \"avgActivations\": 6.0\n    },\n    \"once.example\": {\n      \"totalClosed\": 1,\n      \"totalKept\": 0,\n      \"totalOpened\": 1,\n      \"avgLifespanMinutes\": 2,\n      \"avgActivations\": 1.0\n    },\n    \"fresh.example\": {\n      \"totalClosed\": 0,\n      \"totalKept\": 0,\n      \"totalOpened\": 3\n    }\n  }\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#2",
+   "source": "test_bm.py",
+   "tool": "browser_get_domain_stats",
+   "args": {
+    "profile": "edge-54f24d93"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "edabe347",
+     "name": "edge-54f24d93",
+     "sock": "<RUN>/tab-manager-edge-edabe347.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {
+       "github.com": {
+        "totalClosed": 5,
+        "totalKept": 0,
+        "totalOpened": 9,
+        "avgLifespanMinutes": 30,
+        "avgActivations": 1.2
+       },
+       "docs.example.com": {
+        "totalClosed": 1,
+        "totalKept": 8,
+        "totalOpened": 60,
+        "avgLifespanMinutes": 3000,
+        "avgActivations": 6.0
+       },
+       "once.example": {
+        "totalClosed": 1,
+        "totalKept": 0,
+        "totalOpened": 1,
+        "avgLifespanMinutes": 2,
+        "avgActivations": 1.0
+       },
+       "fresh.example": {
+        "totalClosed": 0,
+        "totalKept": 0,
+        "totalOpened": 3
+       }
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": {\n    \"github.com\": {\n      \"totalClosed\": 5,\n      \"totalKept\": 0,\n      \"totalOpened\": 9,\n      \"avgLifespanMinutes\": 30,\n      \"avgActivations\": 1.2\n    },\n    \"docs.example.com\": {\n      \"totalClosed\": 1,\n      \"totalKept\": 8,\n      \"totalOpened\": 60,\n      \"avgLifespanMinutes\": 3000,\n      \"avgActivations\": 6.0\n    },\n    \"once.example\": {\n      \"totalClosed\": 1,\n      \"totalKept\": 0,\n      \"totalOpened\": 1,\n      \"avgLifespanMinutes\": 2,\n      \"avgActivations\": 1.0\n    },\n    \"fresh.example\": {\n      \"totalClosed\": 0,\n      \"totalKept\": 0,\n      \"totalOpened\": 3\n    }\n  }\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

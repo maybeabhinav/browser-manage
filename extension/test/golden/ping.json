@@ -1,0 +1,103 @@
+{
+ "action": "ping",
+ "cases": [
+  {
+   "name": "pong",
+   "source": "ws0",
+   "action": "ping",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": "pong",
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "pong with junk",
+   "source": "ws0",
+   "action": "ping",
+   "payload": {
+    "x": 1
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": "pong",
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "from the popup",
+   "source": "ws0",
+   "action": "ping",
+   "payload": {},
+   "ctx": {
+    "source": "popup",
+    "sender": {
+     "id": "fakeextensionid"
+    }
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": "pong",
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

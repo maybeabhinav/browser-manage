@@ -1,0 +1,181 @@
+{
+ "action": "getDomainStats",
+ "cases": [
+  {
+   "name": "empty",
+   "source": "ws0",
+   "action": "getDomainStats",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "data": {}
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "stored",
+   "source": "ws0",
+   "action": "getDomainStats",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "decisionLog": [
+       {
+        "features": {
+         "ageMinutes": 30
+        },
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "a.com",
+        "timestamp": 1767222000000
+       }
+      ],
+      "domainStats": {
+       "a.com": {
+        "totalClosed": 1,
+        "totalKept": 0,
+        "totalOpened": 2,
+        "avgLifespanMinutes": 30,
+        "avgActivations": 1,
+        "avgFocusMs": 0,
+        "decisionCount": 1
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "data": {
+      "a.com": {
+       "totalClosed": 1,
+       "totalKept": 0,
+       "totalOpened": 2,
+       "avgLifespanMinutes": 30,
+       "avgActivations": 1,
+       "avgFocusMs": 0,
+       "decisionCount": 1
+      }
+     }
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "corrupt",
+   "source": "ws0",
+   "action": "getDomainStats",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "domainStats": 5
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "data": 5
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "storage read fails",
+   "source": "ws0",
+   "action": "getDomainStats",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "errors": {
+     "storage.local.get": "storage unavailable"
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "storage unavailable"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

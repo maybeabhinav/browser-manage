@@ -1,0 +1,35 @@
+{
+ "tool": "browser_teleport",
+ "cases": [
+  {
+   "name": "explicit:unknown-tool",
+   "source": "explicit",
+   "tool": "browser_teleport",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown tool browser_teleport. Did you mean browser_tab_report? (mcp-call browser-manage --tools lists all 24)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  }
+ ]
+}

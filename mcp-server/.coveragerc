@@ -14,6 +14,10 @@ source =
 omit =
     tests/*
     .venv/*
+    # Generated from contract/*.json and extension/page-src (scripts/gen): data, checked by `scripts/gen/all --check`
+    browser_manage/shared/contract.py
+    browser_manage/gen/*
+    */bm_shared/*
 
 [report]
 skip_empty = true

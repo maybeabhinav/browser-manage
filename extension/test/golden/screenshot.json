@@ -1,0 +1,647 @@
+{
+ "action": "screenshot",
+ "cases": [
+  {
+   "name": "visible tab on screen",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": true
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABFV/9k=",
+     "fullPage": false,
+     "format": "jpeg",
+     "dpr": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "hidden tab offscreen",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABFV/9k=",
+     "fullPage": false,
+     "format": "jpeg",
+     "dpr": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "saveScroll",
+      "args": []
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "restoreScroll",
+      "args": []
+     }
+    ],
+    "elapsedMs": 150
+   }
+  },
+  {
+   "name": "full page tile",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "fullPage": true
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "cdp": {
+     "Page.getLayoutMetrics": {
+      "cssContentSize": {
+       "width": 1280,
+       "height": 20000
+      },
+      "cssVisualViewport": {
+       "pageX": 0,
+       "pageY": 0,
+       "clientWidth": 1280,
+       "clientHeight": 800
+      }
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABFV/9k=",
+     "fullPage": true,
+     "pageHeight": 20000,
+     "tileY": 0,
+     "tileHeight": 8000,
+     "truncated": true,
+     "format": "jpeg",
+     "dpr": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "saveScroll",
+      "args": []
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "restoreScroll",
+      "args": []
+     }
+    ],
+    "elapsedMs": 150
+   }
+  },
+  {
+   "name": "second tile",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "fullPage": true,
+    "tileY": 8000
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "cdp": {
+     "Page.getLayoutMetrics": {
+      "cssContentSize": {
+       "width": 1280,
+       "height": 20000
+      },
+      "cssVisualViewport": {
+       "pageX": 0,
+       "pageY": 0,
+       "clientWidth": 1280,
+       "clientHeight": 800
+      }
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABFV/9k=",
+     "fullPage": true,
+     "pageHeight": 20000,
+     "tileY": 8000,
+     "tileHeight": 8000,
+     "truncated": true,
+     "format": "jpeg",
+     "dpr": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "saveScroll",
+      "args": []
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "restoreScroll",
+      "args": []
+     }
+    ],
+    "elapsedMs": 150
+   }
+  },
+  {
+   "name": "crop selector",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "selector": "#hero",
+    "format": "png"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABFV/9k=",
+     "fullPage": false,
+     "crop": {
+      "x": 0,
+      "y": 0,
+      "width": 100,
+      "height": 50
+     },
+     "format": "png",
+     "dpr": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "saveScroll",
+      "args": []
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "cropBox",
+      "args": [
+       "#hero",
+       null,
+       true
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "restoreScroll",
+      "args": []
+     }
+    ],
+    "elapsedMs": 150
+   }
+  },
+  {
+   "name": "crop not found",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "selector": "#nope"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "cropBox": {
+      "error": "not found"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "selector not found: #nope"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "saveScroll",
+      "args": []
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "cropBox",
+      "args": [
+       "#nope",
+       null,
+       true
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "restoreScroll",
+      "args": []
+     }
+    ],
+    "elapsedMs": 150
+   }
+  },
+  {
+   "name": "bad format",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "format": "gif"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "format must be one of jpeg, png"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "clip malformed",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "clip": {
+     "x": 0,
+     "y": 0,
+     "width": 0,
+     "height": 10
+    }
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "clip is empty or malformed: it needs width and height > 0 (CSS px)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "clip too large",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "clip": {
+     "width": 20000,
+     "height": 20000
+    }
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "capture area 20000x20000 CSS px at dpr 1 is too large for one image (max 16384 device px per side, 64M px in all); crop a smaller element or clip, or use full_page (tiled)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "bad ref",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5,
+    "ref": "abc"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "bad ref: abc"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no debugger, hidden",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "none"
+   },
+   "expect": {
+    "result": {
+     "error": "Screenshot: no debugger in this browser, so the only capture path is the visible window. The tab must be visible; bringing it to front takes focus of the user's window and needs browser_action action=activate with allow_focus=true.",
+     "unsupported": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "foreign frame, active tab",
+   "source": "ws0",
+   "action": "screenshot",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": true
+     }
+    ],
+    "debugger": "foreign"
+   },
+   "expect": {
+    "result": {
+     "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABFV/9k=",
+     "format": "jpeg",
+     "fullPage": false,
+     "mode": "captureVisibleTab"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "scripting.executeScript",
+      "fn": "anonymous",
+      "world": "MAIN",
+      "args": [],
+      "allFrames": false
+     }
+    ],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

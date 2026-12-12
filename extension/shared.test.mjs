@@ -21,7 +21,7 @@ for (const [name, value] of [['NEW_TAB_URLS', NEW_TAB_URLS], ['FEATURE_KEYS', FE
 // The script allowlist default: every site, defined once (frozen, so no reader can change it for the others), and no
 // module writes its own default instead
 assert.deepStrictEqual([SCRIPT_ALLOWLIST_DEFAULT, Object.isFrozen(SCRIPT_ALLOWLIST_DEFAULT)], [['*'], true]);
-for (const f of readdirSync(new URL('./src/', import.meta.url)).map(m => `./src/${m}`).concat('./preview.js')) {
+for (const f of readdirSync(new URL('./src/', import.meta.url)).filter(m => m.endsWith('.js')).map(m => `./src/${m}`).concat('./preview.js')) {
   assert(!/scriptAllowlist = \[/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), `${f} writes its own allowlist default`);
 }
 assert.strictEqual(hogReason('https://console.cloud.google.com/logs/query?project=x'), 'GCP Logs Explorer');

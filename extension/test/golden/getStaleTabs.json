@@ -1,0 +1,211 @@
+{
+ "action": "getStaleTabs",
+ "cases": [
+  {
+   "name": "default 2h",
+   "source": "ws0",
+   "action": "getStaleTabs",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabTracking": {
+       "5": {
+        "createdAt": 1767189600000,
+        "lastVisitedAt": 1767207600000,
+        "totalFocusMs": 60000,
+        "focusStartedAt": null,
+        "activationCount": 3,
+        "activationTimestamps": [
+         1767193200000,
+         1767200400000,
+         1767207600000
+        ],
+        "sessionCount": 2,
+        "openerTabId": null,
+        "openerDomain": "",
+        "domain": "site5.example.com",
+        "redirectCount": 0,
+        "redirectedFrom": ""
+       }
+      },
+      "trackingBoot": "00000001-0000-4000-8000-000000000001"
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "title": "Tab 5",
+      "url": "https://site5.example.com/page",
+      "groupId": -1,
+      "groupInfo": null,
+      "active": false,
+      "pinned": false,
+      "discarded": false,
+      "status": "complete",
+      "created_at": 1767189600000,
+      "last_visited_at": 1767207600000,
+      "open_duration_mins": 600,
+      "idle_duration_mins": 300
+     }
+    ],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "threshold 6h",
+   "source": "ws0",
+   "action": "getStaleTabs",
+   "payload": {
+    "thresholdHours": 6
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabTracking": {
+       "5": {
+        "createdAt": 1767189600000,
+        "lastVisitedAt": 1767207600000,
+        "totalFocusMs": 60000,
+        "focusStartedAt": null,
+        "activationCount": 3,
+        "activationTimestamps": [
+         1767193200000,
+         1767200400000,
+         1767207600000
+        ],
+        "sessionCount": 2,
+        "openerTabId": null,
+        "openerDomain": "",
+        "domain": "site5.example.com",
+        "redirectCount": 0,
+        "redirectedFrom": ""
+       }
+      },
+      "trackingBoot": "00000001-0000-4000-8000-000000000001"
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": [],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "none stale",
+   "source": "ws0",
+   "action": "getStaleTabs",
+   "payload": {
+    "thresholdHours": 1
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": [],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "window listing fails",
+   "source": "ws0",
+   "action": "getStaleTabs",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "errors": {
+     "windows.getAll": "Browser is shutting down"
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "Browser is shutting down"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

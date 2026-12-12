@@ -1,0 +1,429 @@
+{
+ "action": "getTabsWithMemory",
+ "cases": [
+  {
+   "name": "measured, browser page and discarded skipped",
+   "source": "ws0",
+   "action": "getTabsWithMemory",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     },
+     {
+      "id": 6,
+      "windowId": 1,
+      "url": "chrome://settings/",
+      "title": "Tab 6",
+      "active": false
+     },
+     {
+      "id": 7,
+      "windowId": 1,
+      "url": "https://site7.example.com/page",
+      "title": "Tab 7",
+      "active": false,
+      "discarded": true
+     },
+     {
+      "id": 8,
+      "windowId": 1,
+      "url": "https://vscode.dev/x",
+      "title": "Tab 8",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "tabs": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Tab 5",
+       "url": "https://site5.example.com/page",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": 50,
+       "hog": false,
+       "hog_reason": null
+      },
+      {
+       "id": 8,
+       "windowId": 1,
+       "title": "Tab 8",
+       "url": "https://vscode.dev/x",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": 50,
+       "hog": true,
+       "hog_reason": "VS Code Web"
+      },
+      {
+       "id": 6,
+       "windowId": 1,
+       "title": "Tab 6",
+       "url": "chrome://settings/",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": 0,
+       "hog": false,
+       "hog_reason": null
+      },
+      {
+       "id": 7,
+       "windowId": 1,
+       "title": "Tab 7",
+       "url": "https://site7.example.com/page",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": true,
+       "status": "complete",
+       "memory_mb": 0,
+       "hog": false,
+       "hog_reason": null
+      }
+     ],
+     "total_memory_mb": 100,
+     "total_memory_gb": 0.1,
+     "hog_count": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.attach",
+      "args": [
+       8
+      ]
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       8
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no debugger",
+   "source": "ws0",
+   "action": "getTabsWithMemory",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     },
+     {
+      "id": 8,
+      "windowId": 1,
+      "url": "https://vscode.dev/x",
+      "title": "Tab 8",
+      "active": false
+     }
+    ],
+    "debugger": "none"
+   },
+   "expect": {
+    "result": {
+     "error": "Measuring tab memory needs the debugger, which this browser doesn't have",
+     "unsupported": true,
+     "tabs": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Tab 5",
+       "url": "https://site5.example.com/page",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": null,
+       "hog": false,
+       "hog_reason": null
+      },
+      {
+       "id": 8,
+       "windowId": 1,
+       "title": "Tab 8",
+       "url": "https://vscode.dev/x",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": null,
+       "hog": true,
+       "hog_reason": "VS Code Web"
+      }
+     ],
+     "hog_count": 1
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "foreign frame",
+   "source": "ws0",
+   "action": "getTabsWithMemory",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "foreign"
+   },
+   "expect": {
+    "result": {
+     "tabs": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Tab 5",
+       "url": "https://site5.example.com/page",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": null,
+       "memory_error": "debugger blocked by another extension's frame",
+       "hog": false,
+       "hog_reason": null
+      }
+     ],
+     "total_memory_mb": 0,
+     "total_memory_gb": 0,
+     "hog_count": 0,
+     "unmeasured_count": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "high memory",
+   "source": "ws0",
+   "action": "getTabsWithMemory",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "cdp": {
+     "Performance.getMetrics": {
+      "metrics": [
+       {
+        "name": "JSHeapUsedSize",
+        "value": 209715200
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "tabs": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Tab 5",
+       "url": "https://site5.example.com/page",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": 200,
+       "hog": true,
+       "hog_reason": "High memory: 200MB"
+      }
+     ],
+     "total_memory_mb": 200,
+     "total_memory_gb": 0.2,
+     "hog_count": 1
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "from the popup",
+   "source": "ws0",
+   "action": "getTabsWithMemory",
+   "payload": {},
+   "ctx": {
+    "source": "popup",
+    "sender": {
+     "id": "fakeextensionid"
+    }
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "tabs": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Tab 5",
+       "url": "https://site5.example.com/page",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "memory_mb": 50,
+       "hog": false,
+       "hog_reason": null
+      }
+     ],
+     "total_memory_mb": 50,
+     "total_memory_gb": 0.05,
+     "hog_count": 0
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,574 @@
+{
+ "tool": "browser_find",
+ "cases": [
+  {
+   "name": "test_args.py#3",
+   "source": "test_args.py:67",
+   "tool": "browser_find",
+   "args": {
+    "tab_id": 1,
+    "query": "x",
+    "q": 1,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown argument 'q' for browser_find. Valid: tab_id*, query*, profile (* = required)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#1",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_find",
+   "args": {
+    "tab_id": 5,
+    "query": "go",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": {
+      "url": "https://x.test/",
+      "matches": 1,
+      "lines": [
+       "button \"Go\" [ref=1]"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "1 matches on https://x.test/\nbutton \"Go\" [ref=1]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 5,
+       "query": "go"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#5",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_find",
+   "args": {
+    "tab_id": 5,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Input validation error: 'query' is a required property"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#20",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_find",
+   "args": {
+    "tab_id": " 5 ",
+    "query": "go",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": {
+      "url": "https://x.test/",
+      "matches": 1,
+      "lines": [
+       "button \"Go\" [ref=1]"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "1 matches on https://x.test/\nbutton \"Go\" [ref=1]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 5,
+       "query": "go"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#22",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#58",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#94",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#130",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#166",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#202",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "No elements match 'more' on None"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#238",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#274",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_find",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "query": "more"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "findInPage",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "No elements match 'more' on None"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "findInPage",
+      {
+       "tabId": 1,
+       "query": "more"
+      },
+      30
+     ]
+    ]
+   }
+  }
+ ]
+}

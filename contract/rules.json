@@ -1,0 +1,32 @@
+{
+  "browserPage": {
+    "pattern": "^(chrome|edge|devtools|view-source|chrome-untrusted|about):|^https://(chromewebstore\\.google\\.com|chrome\\.google\\.com/webstore|microsoftedge\\.microsoft\\.com/addons)",
+    "except": ["about:blank"],
+    "doc": "pages the browser keeps every extension out of (its own pages and the web stores); in-page actions refuse them"
+  },
+  "newTabUrls": ["edge://newtab/", "chrome://newtab/", "about:newtab", "about:blank"],
+  "hogPatterns": {
+    "console.cloud.google.com/logs": "GCP Logs Explorer", "console.cloud.google.com/bigquery": "BigQuery",
+    "console.cloud.google.com/sql": "Cloud SQL Studio", "console.cloud.google.com/kubernetes": "GKE Workloads",
+    "vscode.dev": "VS Code Web", "github.dev": "GitHub Codespace", "colab.research.google.com": "Google Colab", "sentry.io": "Sentry",
+    "app.datadoghq.com": "Datadog", "one.newrelic.com": "New Relic", "grafana.com": "Grafana", "figma.com/design": "Figma Design",
+    "stackblitz.com": "StackBlitz", "replit.com": "Replit", "idx.google.com": "Project IDX"
+  },
+  "featureKeys": [
+    "ageMinutes", "idleMinutes", "activationCount", "avgGapMinutes", "maxGapMinutes", "totalFocusMs", "avgFocusPerVisit",
+    "sessionCount", "domainTabCount", "redirectCount"
+  ],
+  "coldStart": {"decisions": 30, "minPerOutcome": 1},
+  "disposeThreshold": 0.6,
+  "highConfidenceDecisions": 100,
+  "staleHours": 2,
+  "handleName": {"pattern": "^[a-z][a-z0-9_.-]{0,39}$", "doc": "a letter first, so a shell CLI can't turn the name into a tab id"},
+  "profileName": {"drop": "[^a-z0-9_-]", "maxLength": 24, "doc": "the popup's profile name: trimmed, lower-cased, these characters dropped, cut"},
+  "scriptAllowlistDefault": ["*"],
+  "wireProtocol": 1,
+  "failureFields": [
+    "retryable", "extension_alive", "gone", "unsupported", "browserPage", "frozen", "loaded", "changed", "expect", "url",
+    "title", "opened_tab_ids", "errors", "allowlist", "mode", "status", "mime", "bodyStart", "last", "elapsedMs", "painted",
+    "lastError", "handle", "opened", "tabIds", "tabs", "failed", "hog_count"
+  ]
+}

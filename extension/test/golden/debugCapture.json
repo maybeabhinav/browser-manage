@@ -1,0 +1,479 @@
+{
+ "action": "debugCapture",
+ "cases": [
+  {
+   "name": "status off",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "capturing": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "start",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "start"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "capturing": true,
+     "startedAt": 1767225600040,
+     "console": 0,
+     "network": 0,
+     "dropped": {
+      "console": 0,
+      "network": 0
+     },
+     "started": true,
+     "reloaded": false
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.enable"
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "start then status then stop",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "start"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "then": [
+    {
+     "action": "debugCapture",
+     "payload": {
+      "tabId": 5,
+      "mode": "status"
+     },
+     "ctx": {
+      "source": "native"
+     }
+    },
+    {
+     "action": "debugCapture",
+     "payload": {
+      "tabId": 5,
+      "mode": "stop"
+     },
+     "ctx": {
+      "source": "native"
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "capturing": true,
+     "startedAt": 1767225600040,
+     "console": 0,
+     "network": 0,
+     "dropped": {
+      "console": 0,
+      "network": 0
+     },
+     "started": true,
+     "reloaded": false
+    },
+    "then": [
+     {
+      "capturing": true,
+      "startedAt": 1767225600040,
+      "console": 0,
+      "network": 0,
+      "dropped": {
+       "console": 0,
+       "network": 0
+      }
+     },
+     {
+      "capturing": false,
+      "stopped": true,
+      "console": 0,
+      "network": 0
+     }
+    ],
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.disable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.disable"
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "one-shot",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "start",
+    "durationMs": 1500
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "capturing": false,
+     "startedAt": 1767225600040,
+     "console": 0,
+     "network": 0,
+     "dropped": {
+      "console": 0,
+      "network": 0
+     },
+     "endedAt": 1767225601540,
+     "started": true,
+     "reloaded": false,
+     "stopped": true,
+     "durationMs": 1500
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.disable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.disable"
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 1500
+   }
+  },
+  {
+   "name": "start with reload",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "start",
+    "reload": true
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "capturing": true,
+     "startedAt": 1767225600040,
+     "console": 0,
+     "network": 0,
+     "dropped": {
+      "console": 0,
+      "network": 0
+     },
+     "started": true,
+     "reloaded": true
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Page.reload",
+      "params": {
+       "ignoreCache": false
+      }
+     }
+    ],
+    "elapsedMs": 600
+   }
+  },
+  {
+   "name": "stop when off",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "stop"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "capturing": false,
+     "stopped": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "foreign frame",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "start"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "foreign"
+   },
+   "expect": {
+    "result": {
+     "error": "Console/network capture needs the debugger, which is blocked by another extension's frame in this tab"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no debugger",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "start"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "none"
+   },
+   "expect": {
+    "result": {
+     "error": "Console/network capture needs the debugger, which this browser doesn't have",
+     "unsupported": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

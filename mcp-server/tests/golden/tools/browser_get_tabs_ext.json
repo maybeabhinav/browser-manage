@@ -1,0 +1,1384 @@
+{
+ "tool": "browser_get_tabs_ext",
+ "cases": [
+  {
+   "name": "explicit:no-profile",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {},
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "4a0a339b",
+     "name": "personal",
+     "sock": "<RUN>/tab-manager-edge-4a0a339b.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "no profile given: pass profile (--profile=...), one of ['work (edge-00e13ed7)', 'personal (edge-4a0a339b)']"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: no profile given: pass profile (--profile=...), one of ['work (edge-00e13ed7)', 'personal (edge-4a0a339b)']"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:profile-unknown",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "nope"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "4a0a339b",
+     "name": "personal",
+     "sock": "<RUN>/tab-manager-edge-4a0a339b.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "Profile 'nope' not found. Active: ['work (edge-00e13ed7)', 'personal (edge-4a0a339b)']"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: Profile 'nope' not found. Active: ['work (edge-00e13ed7)', 'personal (edge-4a0a339b)']"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:profile-ambiguous",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "edge"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "4a0a339b",
+     "name": "personal",
+     "sock": "<RUN>/tab-manager-edge-4a0a339b.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "Profile 'edge' matches several: ['work (edge-00e13ed7)', 'personal (edge-4a0a339b)']; pass a full key or popup name"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: Profile 'edge' matches several: ['work (edge-00e13ed7)', 'personal (edge-4a0a339b)']; pass a full key or popup name"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:profile-by-key",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "edge-00e13ed7"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "4a0a339b",
+     "name": "personal",
+     "sock": "<RUN>/tab-manager-edge-4a0a339b.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Docs",
+       "url": "https://docs.example.com/a",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 5,\n    \"id\": 5,\n    \"windowId\": 1,\n    \"title\": \"Docs\",\n    \"url\": \"https://docs.example.com/a\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"active\": false,\n    \"pinned\": false,\n    \"discarded\": false,\n    \"status\": \"complete\",\n    \"handle\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:timeout-recovers-resend",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Docs",
+       "url": "https://docs.example.com/a",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      }
+     ]
+    }
+   ],
+   "wire": [
+    {
+     "action": "getTabs",
+     "payload": {},
+     "wait_s": 10,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": "pong"
+    },
+    {
+     "action": "getTabs",
+     "payload": {},
+     "wait_s": 10,
+     "transfer_s": 28.0,
+     "reply": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Docs",
+       "url": "https://docs.example.com/a",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 5,\n    \"id\": 5,\n    \"windowId\": 1,\n    \"title\": \"Docs\",\n    \"url\": \"https://docs.example.com/a\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"active\": false,\n    \"pinned\": false,\n    \"discarded\": false,\n    \"status\": \"complete\",\n    \"handle\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:timeout-silent",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "extension unresponsive (last pong 13s ago, host pid 1): still silent after 30s; it usually recovers within a minute; retry in ~30s",
+      "extension_alive": false,
+      "retryable": true
+     }
+    }
+   ],
+   "wire": [
+    {
+     "action": "getTabs",
+     "payload": {},
+     "wait_s": 10,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: extension unresponsive (last pong 13s ago, host pid 1): still silent after 30s; it usually recovers within a minute; retry in ~30s",
+     "{\"extension_alive\": false, \"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:timeout-resend-times-out",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "extension unresponsive (last pong 13s ago, host pid 1): it answered again after 10s; retry now",
+      "extension_alive": true,
+      "retryable": true
+     }
+    }
+   ],
+   "wire": [
+    {
+     "action": "getTabs",
+     "payload": {},
+     "wait_s": 10,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": "pong"
+    },
+    {
+     "action": "getTabs",
+     "payload": {},
+     "wait_s": 10,
+     "transfer_s": 32.0,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: extension unresponsive (last pong 13s ago, host pid 1): it answered again after 10s; retry now",
+     "{\"extension_alive\": true, \"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:host-down",
+   "source": "explicit",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "native host for profile work (edge-00e13ed7) isn't running (browser closed or extension reloading); retry in a few seconds",
+      "retryable": true
+     }
+    }
+   ],
+   "wire": [
+    {
+     "action": "getTabs",
+     "payload": {},
+     "wait_s": 10,
+     "transfer_s": null,
+     "reply": {
+      "error": "native host for profile work (edge-00e13ed7) isn't running (browser closed or extension reloading); retry in a few seconds",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: native host for profile work (edge-00e13ed7) isn't running (browser closed or extension reloading); retry in a few seconds",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#1",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#37",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#73",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#109",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#145",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#181",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#217",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#253",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'tabs': 'x', 'tabIds': 'x', 'opened': None, 'lines': 'x', 'scroll': None, 'matches': None, 'messages': None, 'requests': [None, 1], 'result': None, 'data': 'x', 'viewport': 'x', 'crop': None, 'truncated': True}",
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#294",
+   "source": "test_result_shapes.py:107",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 812,
+       "windowId": 1,
+       "title": "Statements",
+       "url": "https://bank.test/statements",
+       "groupId": 5,
+       "groupInfo": {
+        "title": "agent",
+        "color": "blue"
+       },
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": "stmt"
+      },
+      {
+       "id": 9,
+       "windowId": 1,
+       "title": "Mail",
+       "url": "https://mail.test/",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 812,\n    \"id\": 812,\n    \"windowId\": 1,\n    \"title\": \"Statements\",\n    \"url\": \"https://bank.test/statements\",\n    \"groupId\": 5,\n    \"groupInfo\": {\n      \"title\": \"agent\",\n      \"color\": \"blue\"\n    },\n    \"active\": false,\n    \"pinned\": false,\n    \"discarded\": false,\n    \"status\": \"complete\",\n    \"handle\": \"stmt\"\n  },\n  {\n    \"tab_id\": 9,\n    \"id\": 9,\n    \"windowId\": 1,\n    \"title\": \"Mail\",\n    \"url\": \"https://mail.test/\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"handle\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#295",
+   "source": "test_result_shapes.py:110",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p",
+    "fields": "tab_id,url,group",
+    "title_contains": "STATE"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 812,
+       "windowId": 1,
+       "title": "Statements",
+       "url": "https://bank.test/statements",
+       "groupId": 5,
+       "groupInfo": {
+        "title": "agent",
+        "color": "blue"
+       },
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": "stmt"
+      },
+      {
+       "id": 9,
+       "windowId": 1,
+       "title": "Mail",
+       "url": "https://mail.test/",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 812,\n    \"url\": \"https://bank.test/statements\",\n    \"group\": \"agent\"\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#296",
+   "source": "test_result_shapes.py:112",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p",
+    "fields": [
+     "handle"
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 812,
+       "windowId": 1,
+       "title": "Statements",
+       "url": "https://bank.test/statements",
+       "groupId": 5,
+       "groupInfo": {
+        "title": "agent",
+        "color": "blue"
+       },
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": "stmt"
+      },
+      {
+       "id": 9,
+       "windowId": 1,
+       "title": "Mail",
+       "url": "https://mail.test/",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"handle\": \"stmt\"\n  },\n  {\n    \"handle\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#297",
+   "source": "test_result_shapes.py:114",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p",
+    "fields": "tab_id,colour"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown fields ['colour']; valid: tab_id, id, title, url, group, groupId, groupInfo, windowId, active, pinned, discarded, status, handle"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_result_shapes.py#298",
+   "source": "test_result_shapes.py:119",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "p",
+    "url_contains": "x.test",
+    "title_contains": "",
+    "fields": "tab_id,url,title"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 3,
+       "url": 5,
+       "title": [
+        "t"
+       ]
+      },
+      {
+       "id": 4,
+       "url": "https://x.test/",
+       "title": {
+        "a": 1
+       }
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 4,\n    \"url\": \"https://x.test/\",\n    \"title\": \"\"\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#6",
+   "source": "test_bm.py",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "edge-54f24d93"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "edabe347",
+     "name": "edge-54f24d93",
+     "sock": "<RUN>/tab-manager-edge-edabe347.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://www.github.com/org/repo/pull/7",
+       "title": "PR 7",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://docs.example.com/guide",
+       "title": "Guide",
+       "groupId": 3
+      },
+      {
+       "id": 3,
+       "url": "chrome://settings/",
+       "title": "Settings",
+       "groupId": -1
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 1,\n    \"id\": 1,\n    \"url\": \"https://www.github.com/org/repo/pull/7\",\n    \"title\": \"PR 7\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"handle\": null\n  },\n  {\n    \"tab_id\": 2,\n    \"id\": 2,\n    \"url\": \"https://docs.example.com/guide\",\n    \"title\": \"Guide\",\n    \"groupId\": 3,\n    \"groupInfo\": null,\n    \"handle\": null\n  },\n  {\n    \"tab_id\": 3,\n    \"id\": 3,\n    \"url\": \"chrome://settings/\",\n    \"title\": \"Settings\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"handle\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#8",
+   "source": "test_bm.py",
+   "tool": "browser_get_tabs_ext",
+   "args": {
+    "profile": "edge-x"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "3014c082",
+     "name": "edge-x",
+     "sock": "<RUN>/tab-manager-edge-3014c082.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://www.github.com/org/repo/pull/7",
+       "title": "PR 7",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://docs.example.com/guide",
+       "title": "Guide",
+       "groupId": 3
+      },
+      {
+       "id": 3,
+       "url": "chrome://settings/",
+       "title": "Settings",
+       "groupId": -1
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 1,\n    \"id\": 1,\n    \"url\": \"https://www.github.com/org/repo/pull/7\",\n    \"title\": \"PR 7\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"handle\": null\n  },\n  {\n    \"tab_id\": 2,\n    \"id\": 2,\n    \"url\": \"https://docs.example.com/guide\",\n    \"title\": \"Guide\",\n    \"groupId\": 3,\n    \"groupInfo\": null,\n    \"handle\": null\n  },\n  {\n    \"tab_id\": 3,\n    \"id\": 3,\n    \"url\": \"chrome://settings/\",\n    \"title\": \"Settings\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"handle\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

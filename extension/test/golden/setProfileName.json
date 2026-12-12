@@ -1,0 +1,244 @@
+{
+ "action": "setProfileName",
+ "cases": [
+  {
+   "name": "named",
+   "source": "ws0",
+   "action": "setProfileName",
+   "payload": {
+    "name": "  Work Profile!! "
+   },
+   "ctx": {
+    "source": "popup",
+    "sender": {
+     "id": "fakeextensionid"
+    }
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "name": "workprofile"
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "profileName"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "cleared",
+   "source": "ws0",
+   "action": "setProfileName",
+   "payload": {
+    "name": ""
+   },
+   "ctx": {
+    "source": "popup",
+    "sender": {
+     "id": "fakeextensionid"
+    }
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "name": null
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "profileName"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "long",
+   "source": "ws0",
+   "action": "setProfileName",
+   "payload": {
+    "name": "abcdefghijklmnopqrstuvwxyz0123"
+   },
+   "ctx": {
+    "source": "popup",
+    "sender": {
+     "id": "fakeextensionid"
+    }
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "name": "abcdefghijklmnopqrstuvwx"
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "profileName"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "storage write fails",
+   "source": "ws0",
+   "action": "setProfileName",
+   "payload": {
+    "name": "work"
+   },
+   "ctx": {
+    "source": "popup",
+    "sender": {
+     "id": "fakeextensionid"
+    }
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "errors": {
+     "storage.local.set": "QUOTA_BYTES quota exceeded"
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "QUOTA_BYTES quota exceeded"
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "profileName"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "from native (BASE accepted it)",
+   "source": "ws0",
+   "action": "setProfileName",
+   "payload": {
+    "name": "work"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "name": "work"
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "profileName"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

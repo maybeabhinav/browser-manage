@@ -1,0 +1,917 @@
+{
+ "tool": "browser_tab",
+ "cases": [
+  {
+   "name": "explicit:handle-timeout",
+   "source": "explicit",
+   "tool": "browser_tab",
+   "args": {
+    "name": "docs",
+    "url": "https://docs.example.com/a",
+    "timeout_ms": 30000,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "tab_id": 5,
+      "name": "docs",
+      "how": "opened",
+      "url": "https://docs.example.com/a",
+      "title": "Docs",
+      "group": null,
+      "ready": "complete"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tab_id\": 5, \"name\": \"docs\", \"how\": \"opened\", \"url\": \"https://docs.example.com/a\", \"title\": \"Docs\", \"group\": null, \"ready\": \"complete\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "docs",
+       "url": "https://docs.example.com/a",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 30000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#24",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_tab",
+   "args": {
+    "name": "Stmt",
+    "url": "https://bank.test/statements?x=1",
+    "group": "agent",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "tab_id": 812,
+      "name": "stmt",
+      "how": "opened"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tab_id\": 812, \"name\": \"stmt\", \"how\": \"opened\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "stmt",
+       "url": "https://bank.test/statements?x=1",
+       "match": null,
+       "group": "agent",
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#25",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_tab",
+   "args": {
+    "name": "mail",
+    "tab_id": 9,
+    "open": false,
+    "wait_until": "none",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "tab_id": 812,
+      "name": "mail",
+      "how": "opened"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tab_id\": 812, \"name\": \"mail\", \"how\": \"opened\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "mail",
+       "url": null,
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": 9,
+       "open": false,
+       "waitUntil": "none",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#26",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_tab",
+   "args": {
+    "list": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "tab_id": 812,
+      "name": null,
+      "how": "opened"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tab_id\": 812, \"name\": null, \"how\": \"opened\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "list",
+       "name": null,
+       "url": null,
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#27",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_tab",
+   "args": {
+    "name": "mail",
+    "forget": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "tab_id": 812,
+      "name": "mail",
+      "how": "opened"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tab_id\": 812, \"name\": \"mail\", \"how\": \"opened\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "forget",
+       "name": "mail",
+       "url": null,
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#28",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_tab",
+   "args": {
+    "name": "1stmt",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: bad handle name '1stmt': a letter, then letters, digits, _ . - (at most 40 chars)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#29",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_tab",
+   "args": {
+    "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: bad handle name 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx': a letter, then letters, digits, _ . - (at most 40 chars)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#30",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: name is required (or list=true)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#31",
+   "source": "test_page_tools.py:197",
+   "tool": "browser_tab",
+   "args": {
+    "name": "stmt",
+    "open": false,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "error": "nothing matches stmt and open=false",
+      "matches": 0
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: nothing matches stmt and open=false",
+     "{\"matches\": 0}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "stmt",
+       "url": null,
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": false,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#9",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#45",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#81",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#117",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#153",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#189",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#225",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#261",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab",
+   "args": {
+    "profile": "p",
+    "name": "ex",
+    "url": "https://example.com/"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "tabHandle",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "tabHandle",
+      {
+       "op": "get",
+       "name": "ex",
+       "url": "https://example.com/",
+       "match": null,
+       "group": null,
+       "color": "blue",
+       "tabId": null,
+       "open": true,
+       "waitUntil": "load",
+       "timeoutMs": 15000
+      },
+      25.0
+     ]
+    ]
+   }
+  }
+ ]
+}

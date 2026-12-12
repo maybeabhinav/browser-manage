@@ -1,0 +1,1406 @@
+{
+ "tool": "browser_open_tabs",
+ "cases": [
+  {
+   "name": "explicit:open-active-allowed",
+   "source": "explicit",
+   "tool": "browser_open_tabs",
+   "args": {
+    "urls": [
+     "https://a.example.com/"
+    ],
+    "active": true,
+    "allow_focus": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 1,
+      "tabIds": [
+       21
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.example.com/",
+        "ready": "complete",
+        "title": "A"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 1 tabs",
+     "[{\"tab_id\": 21, \"url\": \"https://a.example.com/\", \"group_id\": -1, \"ready\": \"complete\", \"title\": \"A\"}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.example.com/"
+       ],
+       "active": true,
+       "allowFocus": true,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:open-active-refused",
+   "source": "explicit",
+   "tool": "browser_open_tabs",
+   "args": {
+    "urls": [
+     "https://a.example.com/"
+    ],
+    "active": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "error": "open_tabs active=true would take focus of the user's browser window; pass allow_focus=true to do it anyway"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: open_tabs active=true would take focus of the user's browser window; pass allow_focus=true to do it anyway"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.example.com/"
+       ],
+       "active": true,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:open-grouped",
+   "source": "explicit",
+   "tool": "browser_open_tabs",
+   "args": {
+    "urls": [
+     "https://a.example.com/",
+     "https://b.example.com/"
+    ],
+    "group": "research",
+    "color": "green",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 2,
+      "tabIds": [
+       21,
+       22
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.example.com/",
+        "ready": "complete",
+        "title": "A"
+       },
+       {
+        "tabId": 22,
+        "url": "https://b.example.com/",
+        "ready": "loading",
+        "title": ""
+       }
+      ]
+     }
+    },
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 5,
+       "windowId": 1,
+       "title": "Docs",
+       "url": "https://docs.example.com/a",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": {
+      "groupId": 9,
+      "name": "research",
+      "tabIds": [
+       21,
+       22
+      ],
+      "success": true
+     }
+    },
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 21,
+       "windowId": 1,
+       "title": "Docs",
+       "url": "https://docs.example.com/a",
+       "groupId": 9,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      },
+      {
+       "id": 22,
+       "windowId": 1,
+       "title": "Docs",
+       "url": "https://docs.example.com/a",
+       "groupId": 9,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 2 tabs; Created group 'research' with 2 tabs",
+     "[{\"tab_id\": 21, \"url\": \"https://a.example.com/\", \"group_id\": 9, \"ready\": \"complete\", \"title\": \"A\"}, {\"tab_id\": 22, \"url\": \"https://b.example.com/\", \"group_id\": 9, \"ready\": \"loading\", \"title\": \"\"}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.example.com/",
+        "https://b.example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ],
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "research",
+       "color": "green",
+       "tabIds": [
+        21,
+        22
+       ]
+      },
+      10
+     ],
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:open-wait-none",
+   "source": "explicit",
+   "tool": "browser_open_tabs",
+   "args": {
+    "urls": [
+     "https://a.example.com/"
+    ],
+    "wait_until": "none",
+    "timeout_ms": 0,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 1,
+      "tabIds": [
+       21
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.example.com/",
+        "ready": "loading",
+        "title": ""
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 1 tabs",
+     "[{\"tab_id\": 21, \"url\": \"https://a.example.com/\", \"group_id\": -1, \"ready\": \"loading\", \"title\": \"\"}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "none",
+       "timeoutMs": 20000
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#8",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#44",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#80",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#116",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#152",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#188",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 0 tabs",
+     "[]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#224",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#260",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://example.com/"
+    ],
+    "group": "G"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened None tabs",
+     "[]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://example.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#288",
+   "source": "test_result_shapes.py:88",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://e.com/"
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": [
+      1,
+      2
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 2]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://e.com/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#300",
+   "source": "test_result_shapes.py:128",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://a.test/",
+     "https://b.test/",
+     "bogus://x"
+    ],
+    "timeout_ms": 5000
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 2,
+      "tabIds": [
+       21,
+       22
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.test/",
+        "ready": "complete",
+        "title": "A"
+       },
+       {
+        "tabId": 22,
+        "url": "https://b.test/",
+        "ready": "loading",
+        "title": ""
+       }
+      ],
+      "failed": [
+       {
+        "url": "bogus://x",
+        "error": "Cannot create tab"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 2 tabs (1 refused)",
+     "[{\"tab_id\": 21, \"url\": \"https://a.test/\", \"group_id\": -1, \"ready\": \"complete\", \"title\": \"A\"}, {\"tab_id\": 22, \"url\": \"https://b.test/\", \"group_id\": -1, \"ready\": \"loading\", \"title\": \"\"}]",
+     "{\"failed\": [{\"url\": \"bogus://x\", \"error\": \"Cannot create tab\"}]}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.test/",
+        "https://b.test/",
+        "bogus://x"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 5000
+      },
+      15.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#301",
+   "source": "test_result_shapes.py:136",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://a.test/"
+    ],
+    "wait_until": "none"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 2,
+      "tabIds": [
+       21,
+       22
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.test/",
+        "ready": "complete",
+        "title": "A"
+       },
+       {
+        "tabId": 22,
+        "url": "https://b.test/",
+        "ready": "loading",
+        "title": ""
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 2 tabs",
+     "[{\"tab_id\": 21, \"url\": \"https://a.test/\", \"group_id\": -1, \"ready\": \"complete\", \"title\": \"A\"}, {\"tab_id\": 22, \"url\": \"https://b.test/\", \"group_id\": -1, \"ready\": \"loading\", \"title\": \"\"}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.test/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "none",
+       "timeoutMs": 20000
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#302",
+   "source": "test_result_shapes.py:146",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://a.test/",
+     "https://b.test/"
+    ],
+    "group": "new"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 2,
+      "tabIds": [
+       21,
+       22
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.test/",
+        "ready": "complete",
+        "title": "A"
+       },
+       {
+        "tabId": 22,
+        "url": "https://b.test/",
+        "ready": "loading",
+        "title": ""
+       }
+      ]
+     }
+    },
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 812,
+       "windowId": 1,
+       "title": "Statements",
+       "url": "https://bank.test/statements",
+       "groupId": 5,
+       "groupInfo": {
+        "title": "agent",
+        "color": "blue"
+       },
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": "stmt"
+      },
+      {
+       "id": 9,
+       "windowId": 1,
+       "title": "Mail",
+       "url": "https://mail.test/",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": {
+      "groupId": 5
+     }
+    },
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 21,
+       "groupId": 5,
+       "url": "https://a.test/"
+      },
+      {
+       "id": 22,
+       "groupId": 5,
+       "url": "https://b.test/"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 2 tabs; Created group 'new' with 2 tabs",
+     "[{\"tab_id\": 21, \"url\": \"https://a.test/\", \"group_id\": 5, \"ready\": \"complete\", \"title\": \"A\"}, {\"tab_id\": 22, \"url\": \"https://b.test/\", \"group_id\": 5, \"ready\": \"loading\", \"title\": \"\"}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.test/",
+        "https://b.test/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ],
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "new",
+       "color": "blue",
+       "tabIds": [
+        21,
+        22
+       ]
+      },
+      10
+     ],
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#303",
+   "source": "test_result_shapes.py:150",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://a.test/",
+     "https://b.test/"
+    ],
+    "group": "new"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 2,
+      "tabIds": [
+       21,
+       22
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.test/",
+        "ready": "complete",
+        "title": "A"
+       },
+       {
+        "tabId": 22,
+        "url": "https://b.test/",
+        "ready": "loading",
+        "title": ""
+       }
+      ]
+     }
+    },
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 812,
+       "windowId": 1,
+       "title": "Statements",
+       "url": "https://bank.test/statements",
+       "groupId": 5,
+       "groupInfo": {
+        "title": "agent",
+        "color": "blue"
+       },
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": "stmt"
+      },
+      {
+       "id": 9,
+       "windowId": 1,
+       "title": "Mail",
+       "url": "https://mail.test/",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": {
+      "groupId": 5
+     }
+    },
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "getTabs got no answer within 10s",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Opened 2 tabs; Created group 'new' with 2 tabs; group ids unknown (Error: getTabs got no answer within 10s)",
+     "[{\"tab_id\": 21, \"url\": \"https://a.test/\", \"group_id\": null, \"ready\": \"complete\", \"title\": \"A\"}, {\"tab_id\": 22, \"url\": \"https://b.test/\", \"group_id\": null, \"ready\": \"loading\", \"title\": \"\"}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.test/",
+        "https://b.test/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ],
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "new",
+       "color": "blue",
+       "tabIds": [
+        21,
+        22
+       ]
+      },
+      10
+     ],
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#304",
+   "source": "test_result_shapes.py:155",
+   "tool": "browser_open_tabs",
+   "args": {
+    "profile": "p",
+    "urls": [
+     "https://a.test/",
+     "https://b.test/"
+    ],
+    "group": "agent"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "openTabs",
+     "reply": {
+      "opened": 2,
+      "tabIds": [
+       21,
+       22
+      ],
+      "tabs": [
+       {
+        "tabId": 21,
+        "url": "https://a.test/",
+        "ready": "complete",
+        "title": "A"
+       },
+       {
+        "tabId": 22,
+        "url": "https://b.test/",
+        "ready": "loading",
+        "title": ""
+       }
+      ]
+     }
+    },
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "getTabs got no answer within 10s",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: Opened 2 tabs, but grouping them failed: getTabs got no answer within 10s. The tabs are open and only the grouping failed: group them with browser_create_group tab_ids=[21, 22], don't open them again",
+     "[{\"tab_id\": 21, \"url\": \"https://a.test/\", \"group_id\": null, \"ready\": \"complete\", \"title\": \"A\"}, {\"tab_id\": 22, \"url\": \"https://b.test/\", \"group_id\": null, \"ready\": \"loading\", \"title\": \"\"}]",
+     "{\"retryable\": false, \"opened_tab_ids\": [21, 22]}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "openTabs",
+      {
+       "urls": [
+        "https://a.test/",
+        "https://b.test/"
+       ],
+       "active": false,
+       "allowFocus": false,
+       "waitUntil": "load",
+       "timeoutMs": 20000
+      },
+      30.0
+     ],
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,588 @@
+{
+ "tool": "browser_read_console",
+ "cases": [
+  {
+   "name": "explicit:timeout-recovers-unsafe",
+   "source": "explicit",
+   "tool": "browser_read_console",
+   "args": {
+    "tab_id": 5,
+    "clear": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": {
+      "error": "extension unresponsive (last pong 53s ago, host pid 1): it answered again after 0s; the command may still run once it recovers (it stays queued), so check the page before retrying",
+      "extension_alive": true,
+      "retryable": false
+     }
+    }
+   ],
+   "wire": [
+    {
+     "action": "readConsole",
+     "payload": {
+      "tabId": 5,
+      "pattern": null,
+      "onlyErrors": false,
+      "limit": 100,
+      "clear": true,
+      "pageOnly": true
+     },
+     "wait_s": 50,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": "pong"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: extension unresponsive (last pong 53s ago, host pid 1): it answered again after 0s; the command may still run once it recovers (it stays queued), so check the page before retrying",
+     "{\"extension_alive\": true, \"retryable\": false}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 5,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": true,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#72",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_read_console",
+   "args": {
+    "tab_id": 1,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": {
+      "total": 3,
+      "matched": 2,
+      "dropped": 0,
+      "messages": [
+       {
+        "ts": 1700000000123,
+        "level": "error",
+        "source": "console",
+        "text": "boom",
+        "url": "https://t/app.js",
+        "line": 10
+       },
+       {
+        "ts": 1700000001000,
+        "level": "error",
+        "source": "exception",
+        "text": "TypeError: x"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "2 of 3 console messages\n22:13:20.123 error   boom  (https://t/app.js:10)\n22:13:21.000 error   [exception] TypeError: x"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#31",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#67",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#103",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#139",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#175",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#211",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "0 of 0 console messages"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#247",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#283",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_console",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readConsole",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "0 of 0 console messages"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readConsole",
+      {
+       "tabId": 1,
+       "pattern": null,
+       "onlyErrors": false,
+       "limit": 100,
+       "clear": false,
+       "pageOnly": true
+      },
+      50
+     ]
+    ]
+   }
+  }
+ ]
+}

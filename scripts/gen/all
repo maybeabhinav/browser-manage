@@ -1,0 +1,27 @@
+#!/bin/bash
+# Run every generator in scripts/gen (dev-only), in name order, .mjs ones (node) before .py ones (the server's locked uv
+# environment, since they import the tool registry). Every *.mjs / *.py directly in scripts/gen is a generator taking
+# [--check]; a helper module of theirs goes in a subdirectory.
+# Usage: scripts/gen/all [--check]
+#   (no flag) regenerate everything; --check: exit 1 when any output is stale (each generator names its stale files),
+#   2 on a usage error or a broken source (a bad contract). Works with the stock macOS bash 3.2.
+set -uo pipefail
+cd "$(dirname "$0")/../.." || exit 2
+for arg in "$@"; do
+  [[ $arg == --check ]] || { echo "usage: scripts/gen/all [--check]" >&2; exit 2; }
+done
+status=0
+n=0
+for g in scripts/gen/*.mjs scripts/gen/*.py; do
+  [[ -f $g ]] || continue
+  case $g in
+    *.mjs) node "$g" "$@" ;;
+    *.py) uv run --project mcp-server --locked python3 "$g" "$@" ;;
+  esac
+  rc=$?
+  ((rc > status)) && status=$rc
+  n=$((n + 1))
+done
+((n > 0)) || { echo "no generators found in scripts/gen" >&2; exit 2; }
+((status == 0)) && [[ $* == --check ]] && echo "all $n generator outputs are current"
+exit "$status"

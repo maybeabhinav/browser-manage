@@ -1,0 +1,254 @@
+{
+ "action": "getPageText",
+ "cases": [
+  {
+   "name": "main",
+   "source": "ws0",
+   "action": "getPageText",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "url": "https://site5.example.com/page",
+     "title": "Tab 5",
+     "source": "main",
+     "chars": 5,
+     "offset": 0,
+     "returned": 5,
+     "more": 0,
+     "text": "hello"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "paged",
+   "source": "ws0",
+   "action": "getPageText",
+   "payload": {
+    "tabId": 5,
+    "selector": "#r",
+    "offset": 100,
+    "maxChars": 50,
+    "timeoutMs": 999999
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "url": "https://site5.example.com/page",
+     "title": "Tab 5",
+     "source": "main",
+     "chars": 5,
+     "offset": 0,
+     "returned": 5,
+     "more": 0,
+     "text": "hello"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "bad ref",
+   "source": "ws0",
+   "action": "getPageText",
+   "payload": {
+    "tabId": 5,
+    "ref": "x"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "bad ref: x"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "selector not found",
+   "source": "ws0",
+   "action": "getPageText",
+   "payload": {
+    "tabId": 5,
+    "selector": "#nope"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "pageText": {
+      "notFound": true,
+      "pageChars": 1234
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "selector not found: #nope (the page has 1234 chars without a selector)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "ref not found",
+   "source": "ws0",
+   "action": "getPageText",
+   "payload": {
+    "tabId": 5,
+    "ref": "ref_9"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "pageText": {
+      "notFound": true,
+      "pageChars": 1234
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "ref ref_9 not found (page changed? read the page again)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "times out",
+   "source": "ws0",
+   "action": "getPageText",
+   "payload": {
+    "tabId": 5,
+    "timeoutMs": 1000
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "pageText": {
+      "$hang": true
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "reading the page text timed out after 1000ms (a big or busy page); pass selector for a smaller part of it, or a larger timeout_ms"
+    },
+    "calls": [],
+    "elapsedMs": 1000
+   }
+  }
+ ]
+}

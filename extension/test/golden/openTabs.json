@@ -1,0 +1,439 @@
+{
+ "action": "openTabs",
+ "cases": [
+  {
+   "name": "wait none",
+   "source": "ws0",
+   "action": "openTabs",
+   "payload": {
+    "urls": [
+     "https://a.example.com/",
+     "https://b.example.com/"
+    ],
+    "waitUntil": "none"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "opened": 2,
+     "tabIds": [
+      1000,
+      1001
+     ],
+     "tabs": [
+      {
+       "tabId": 1000,
+       "url": "https://a.example.com/",
+       "windowId": 1,
+       "ready": "loading",
+       "title": ""
+      },
+      {
+       "tabId": 1001,
+       "url": "https://b.example.com/",
+       "windowId": 1,
+       "ready": "loading",
+       "title": ""
+      }
+     ]
+    },
+    "calls": [
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "https://a.example.com/",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     },
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "https://b.example.com/",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "wait load",
+   "source": "ws0",
+   "action": "openTabs",
+   "payload": {
+    "urls": [
+     "https://a.example.com/"
+    ],
+    "timeoutMs": 5000
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "opened": 1,
+     "tabIds": [
+      1000
+     ],
+     "tabs": [
+      {
+       "tabId": 1000,
+       "url": "https://a.example.com/",
+       "windowId": 1,
+       "ready": "complete",
+       "title": ""
+      }
+     ]
+    },
+    "calls": [
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "https://a.example.com/",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     }
+    ],
+    "elapsedMs": 600
+   }
+  },
+  {
+   "name": "active refused",
+   "source": "ws0",
+   "action": "openTabs",
+   "payload": {
+    "urls": [
+     "https://a.example.com/"
+    ],
+    "active": true,
+    "waitUntil": "none"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "open_tabs active=true would take focus of the user's browser window; pass allow_focus=true to do it anyway"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "active allowed",
+   "source": "ws0",
+   "action": "openTabs",
+   "payload": {
+    "urls": [
+     "https://a.example.com/"
+    ],
+    "active": true,
+    "allowFocus": true,
+    "waitUntil": "none"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "opened": 1,
+     "tabIds": [
+      1000
+     ],
+     "tabs": [
+      {
+       "tabId": 1000,
+       "url": "https://a.example.com/",
+       "windowId": 1,
+       "ready": "loading",
+       "title": ""
+      }
+     ]
+    },
+    "calls": [
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "https://a.example.com/",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     },
+     {
+      "api": "tabs.update",
+      "args": [
+       1000,
+       {
+        "active": true
+       }
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "one refused",
+   "source": "ws0",
+   "action": "openTabs",
+   "payload": {
+    "urls": [
+     "bogus://x",
+     "https://a.example.com/"
+    ],
+    "waitUntil": "none"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "errors": {
+     "tabs.create": {
+      "$seq": [
+       "Invalid url",
+       null
+      ]
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "opened": 1,
+     "tabIds": [
+      1000
+     ],
+     "tabs": [
+      {
+       "tabId": 1000,
+       "url": "https://a.example.com/",
+       "windowId": 1,
+       "ready": "loading",
+       "title": ""
+      }
+     ],
+     "failed": [
+      {
+       "url": "bogus://x",
+       "error": "Invalid url"
+      }
+     ]
+    },
+    "calls": [
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "bogus://x",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     },
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "https://a.example.com/",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "none opened",
+   "source": "ws0",
+   "action": "openTabs",
+   "payload": {
+    "urls": [
+     "bogus://x"
+    ],
+    "waitUntil": "none"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "errors": {
+     "tabs.create": "Invalid url"
+    }
+   },
+   "expect": {
+    "result": {
+     "opened": 0,
+     "tabIds": [],
+     "tabs": [],
+     "failed": [
+      {
+       "url": "bogus://x",
+       "error": "Invalid url"
+      }
+     ],
+     "error": "no tab opened: bogus://x: Invalid url"
+    },
+    "calls": [
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "bogus://x",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no urls",
+   "source": "ws0",
+   "action": "openTabs",
+   "payload": {
+    "urls": []
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "No URLs provided"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

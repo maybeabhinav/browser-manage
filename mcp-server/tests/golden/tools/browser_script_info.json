@@ -1,0 +1,417 @@
+{
+ "tool": "browser_script_info",
+ "cases": [
+  {
+   "name": "test_p2_tools.py#29",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": {
+      "allowlist": [
+       "*"
+      ],
+      "recent": [
+       {
+        "url": "https://t/",
+        "ok": true
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"allowlist\": [\n    \"*\"\n  ],\n  \"recent\": [\n    {\n      \"url\": \"https://t/\",\n      \"ok\": true\n    }\n  ]\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#20",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#56",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"oops\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#92",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "5"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#128",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  1,\n  \"x\",\n  null\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#164",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": \"a\",\n    \"url\": null,\n    \"title\": null,\n    \"groupInfo\": \"g\",\n    \"groupId\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#200",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"ok\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#236",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#272",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_script_info",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": \"x\",\n  \"tabIds\": \"x\",\n  \"opened\": null,\n  \"lines\": \"x\",\n  \"scroll\": null,\n  \"matches\": null,\n  \"messages\": null,\n  \"requests\": [\n    null,\n    1\n  ],\n  \"result\": null,\n  \"data\": \"x\",\n  \"viewport\": \"x\",\n  \"crop\": null,\n  \"truncated\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

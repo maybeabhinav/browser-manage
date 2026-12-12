@@ -1,0 +1,391 @@
+{
+ "action": "setViewport",
+ "cases": [
+  {
+   "name": "report",
+   "source": "ws0",
+   "action": "setViewport",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "viewport": null,
+     "measured": {
+      "width": 1280,
+      "height": 800,
+      "dpr": 1,
+      "touch": false
+     }
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "set",
+   "source": "ws0",
+   "action": "setViewport",
+   "payload": {
+    "tabId": 5,
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "mobile": true
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 3,
+      "mobile": true
+     },
+     "measured": {
+      "width": 1280,
+      "height": 800,
+      "dpr": 1,
+      "touch": false
+     },
+     "note": "Override stays (debugging infobar visible) until browser_set_viewport reset=true"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Emulation.setDeviceMetricsOverride",
+      "params": {
+       "width": 390,
+       "height": 844,
+       "deviceScaleFactor": 3,
+       "mobile": true,
+       "screenWidth": 390,
+       "screenHeight": 844
+      }
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Emulation.setTouchEmulationEnabled"
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "set then reset",
+   "source": "ws0",
+   "action": "setViewport",
+   "payload": {
+    "tabId": 5,
+    "width": 390,
+    "height": 844
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "then": [
+    {
+     "action": "setViewport",
+     "payload": {
+      "tabId": 5,
+      "reset": true
+     },
+     "ctx": {
+      "source": "native"
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "ok": true,
+     "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "mobile": false
+     },
+     "measured": {
+      "width": 1280,
+      "height": 800,
+      "dpr": 1,
+      "touch": false
+     },
+     "note": "Override stays (debugging infobar visible) until browser_set_viewport reset=true"
+    },
+    "then": [
+     {
+      "ok": true,
+      "viewport": null,
+      "measured": {
+       "width": 1280,
+       "height": 800,
+       "dpr": 1,
+       "touch": false
+      }
+     }
+    ],
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Emulation.setDeviceMetricsOverride",
+      "params": {
+       "width": 390,
+       "height": 844,
+       "deviceScaleFactor": 1,
+       "mobile": false,
+       "screenWidth": 390,
+       "screenHeight": 844
+      }
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Emulation.setTouchEmulationEnabled"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Emulation.clearDeviceMetricsOverride"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Emulation.setTouchEmulationEnabled"
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "reset when none",
+   "source": "ws0",
+   "action": "setViewport",
+   "payload": {
+    "tabId": 5,
+    "reset": true
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "viewport": null,
+     "note": "no override was set"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "too big",
+   "source": "ws0",
+   "action": "setViewport",
+   "payload": {
+    "tabId": 5,
+    "width": 40000,
+    "height": 800
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "width and height must be whole CSS px in 100..7680"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "bad dpr",
+   "source": "ws0",
+   "action": "setViewport",
+   "payload": {
+    "tabId": 5,
+    "width": 400,
+    "height": 800,
+    "dpr": 9
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "dpr must be 0.5..4"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no debugger",
+   "source": "ws0",
+   "action": "setViewport",
+   "payload": {
+    "tabId": 5,
+    "width": 400,
+    "height": 800
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "none"
+   },
+   "expect": {
+    "result": {
+     "error": "Viewport emulation needs the debugger, which this browser doesn't have",
+     "unsupported": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

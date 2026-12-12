@@ -1,0 +1,678 @@
+{
+ "action": "tabHandle",
+ "cases": [
+  {
+   "name": "list",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "list"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 5,
+        "boot": "00000001-0000-4000-8000-000000000001",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       },
+       "old": {
+        "name": "old",
+        "tabId": 77,
+        "boot": "other",
+        "lastUrl": "https://gone.example.com/",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "handles": [
+      {
+       "name": "docs",
+       "tab_id": 5,
+       "open": true,
+       "url": "https://site5.example.com/page",
+       "match": "site5.example.com/page",
+       "group": null,
+       "updated": "2025-12-31T23:00:00.000Z"
+      },
+      {
+       "name": "old",
+       "tab_id": 5,
+       "open": true,
+       "url": "https://site5.example.com/page",
+       "match": "site5.example.com/page",
+       "group": null,
+       "updated": "2025-12-31T23:00:00.000Z"
+      }
+     ]
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "get bound",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "docs"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 5,
+        "boot": "00000001-0000-4000-8000-000000000001",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "tab_id": 5,
+     "name": "docs",
+     "how": "bound",
+     "url": "https://site5.example.com/page",
+     "title": "Tab 5",
+     "group": null,
+     "ready": "complete"
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "get opens",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "mail",
+    "url": "https://mail.example.com/inbox",
+    "waitUntil": "none"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "tab_id": 1000,
+     "name": "mail",
+     "how": "opened",
+     "url": "https://mail.example.com/inbox",
+     "title": "",
+     "group": null,
+     "ready": "loading"
+    },
+    "calls": [
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "https://mail.example.com/inbox",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "get opens and waits",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "mail",
+    "url": "https://mail.example.com/inbox",
+    "group": "agent"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "tab_id": 1000,
+     "name": "mail",
+     "how": "opened",
+     "url": "https://mail.example.com/inbox",
+     "title": "",
+     "group": "agent",
+     "ready": "complete",
+     "settled_ms": 500,
+     "painted": false
+    },
+    "calls": [
+     {
+      "api": "tabs.create",
+      "args": [
+       {
+        "url": "https://mail.example.com/inbox",
+        "active": false,
+        "windowId": 1
+       }
+      ]
+     },
+     {
+      "api": "tabs.group",
+      "args": [
+       {
+        "tabIds": [
+         1000
+        ],
+        "createProperties": {
+         "windowId": 1
+        }
+       }
+      ]
+     },
+     {
+      "api": "tabGroups.update",
+      "args": [
+       500,
+       {
+        "title": "agent",
+        "color": "blue"
+       }
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     },
+     {
+      "api": "debugger.attach",
+      "args": [
+       1000
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Page.startScreencast"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Page.stopScreencast"
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 1100
+   }
+  },
+  {
+   "name": "found after restart",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "docs"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 77,
+        "boot": "old-boot",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "tab_id": 5,
+     "name": "docs",
+     "how": "found",
+     "url": "https://site5.example.com/page",
+     "title": "Tab 5",
+     "group": null,
+     "ready": "complete"
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "name a tab",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "mine",
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "tab_id": 5,
+     "name": "mine",
+     "how": "named",
+     "url": "https://site5.example.com/page",
+     "title": "Tab 5",
+     "group": null,
+     "ready": "complete"
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "forget",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "forget",
+    "name": "docs"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 5,
+        "boot": "00000001-0000-4000-8000-000000000001",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "name": "docs",
+     "forgotten": true
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabHandles"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "bad name",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "9x"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "bad handle name \"9x\": a letter first, then up to 39 of a-z 0-9 _ . - (case doesn't matter)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no handle, no url",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "nope"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "no tab handle 'nope' yet: give url (opened when no tab matches it) or match"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "open false",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "mail",
+    "url": "https://mail.example.com/",
+    "open": false
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "no open tab matches handle 'mail' (match \"mail.example.com\"); open=false, so none was opened"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "bad url",
+   "source": "ws0",
+   "action": "tabHandle",
+   "payload": {
+    "op": "get",
+    "name": "mail",
+    "url": "not a url"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "bad url \"not a url\": give an absolute URL"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,392 @@
+{
+ "action": "readNetwork",
+ "cases": [
+  {
+   "name": "first read starts capture",
+   "source": "ws0",
+   "action": "readNetwork",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "total": 0,
+     "matched": 0,
+     "dropped": 0,
+     "requests": [],
+     "note": "Capture started just now: only what was logged before this (nothing for network) is here. Reproduce, then read again."
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.enable"
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "lists then body",
+   "source": "ws0",
+   "action": "readNetwork",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "emitOn": {
+     "Network.enable": [
+      [
+       "Runtime.consoleAPICalled",
+       {
+        "type": "error",
+        "timestamp": 1767225600000,
+        "args": [
+         {
+          "type": "string",
+          "value": "boom"
+         }
+        ],
+        "stackTrace": {
+         "callFrames": [
+          {
+           "url": "https://site5.example.com/app.js",
+           "lineNumber": 9
+          },
+          {
+           "url": "https://site5.example.com/b.js",
+           "lineNumber": 1
+          }
+         ]
+        }
+       }
+      ],
+      [
+       "Network.requestWillBeSent",
+       {
+        "requestId": "r1",
+        "request": {
+         "method": "GET",
+         "url": "https://site5.example.com/api"
+        },
+        "type": "Fetch",
+        "timestamp": 1,
+        "wallTime": 1767225600
+       }
+      ],
+      [
+       "Network.responseReceived",
+       {
+        "requestId": "r1",
+        "type": "Fetch",
+        "response": {
+         "status": 500,
+         "statusText": "Server Error",
+         "mimeType": "application/json",
+         "url": "https://site5.example.com/api"
+        }
+       }
+      ],
+      [
+       "Network.loadingFinished",
+       {
+        "requestId": "r1",
+        "timestamp": 1.25,
+        "encodedDataLength": 42
+       }
+      ]
+     ]
+    }
+   },
+   "then": [
+    {
+     "action": "readNetwork",
+     "payload": {
+      "tabId": 5,
+      "onlyFailed": true
+     },
+     "ctx": {
+      "source": "native"
+     }
+    },
+    {
+     "action": "readNetwork",
+     "payload": {
+      "tabId": 5,
+      "requestId": "r1"
+     },
+     "ctx": {
+      "source": "native"
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "total": 1,
+     "matched": 1,
+     "dropped": 0,
+     "requests": [
+      {
+       "requestId": "r1",
+       "ts": 1767225600000,
+       "method": "GET",
+       "url": "https://site5.example.com/api",
+       "type": "Fetch",
+       "status": 500,
+       "statusText": "Server Error",
+       "mime": "application/json",
+       "size": 42,
+       "durationMs": 250
+      }
+     ],
+     "note": "Capture started just now: only what was logged before this (nothing for network) is here. Reproduce, then read again."
+    },
+    "then": [
+     {
+      "total": 1,
+      "matched": 1,
+      "dropped": 0,
+      "requests": [
+       {
+        "requestId": "r1",
+        "ts": 1767225600000,
+        "method": "GET",
+        "url": "https://site5.example.com/api",
+        "type": "Fetch",
+        "status": 500,
+        "statusText": "Server Error",
+        "mime": "application/json",
+        "size": 42,
+        "durationMs": 250
+       }
+      ]
+     },
+     {
+      "requestId": "r1",
+      "url": "https://site5.example.com/api",
+      "status": 500,
+      "mime": "application/json",
+      "base64": false,
+      "length": 5,
+      "truncated": false,
+      "body": "hello"
+     }
+    ],
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.enable"
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "body when stopped",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "start"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "then": [
+    {
+     "action": "debugCapture",
+     "payload": {
+      "tabId": 5,
+      "mode": "stop"
+     },
+     "ctx": {
+      "source": "native"
+     }
+    },
+    {
+     "action": "readNetwork",
+     "payload": {
+      "tabId": 5,
+      "requestId": "r1"
+     },
+     "ctx": {
+      "source": "native"
+     }
+    }
+   ],
+   "expect": {
+    "result": {
+     "capturing": true,
+     "startedAt": 1767225600040,
+     "console": 0,
+     "network": 0,
+     "dropped": {
+      "console": 0,
+      "network": 0
+     },
+     "started": true,
+     "reloaded": false
+    },
+    "then": [
+     {
+      "capturing": false,
+      "stopped": true,
+      "console": 0,
+      "network": 0
+     },
+     {
+      "error": "Capture is stopped, and the browser drops response bodies with it. Start a capture (browser_debug action=start) and repeat the request."
+     }
+    ],
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.enable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Network.disable"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Log.disable"
+     },
+     {
+      "api": "debugger.detach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "foreign frame",
+   "source": "ws0",
+   "action": "readNetwork",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "foreign"
+   },
+   "expect": {
+    "result": {
+     "error": "Console/network capture needs the debugger, which is blocked by another extension's frame in this tab"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

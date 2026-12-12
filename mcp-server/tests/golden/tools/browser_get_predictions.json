@@ -1,0 +1,2300 @@
+{
+ "tool": "browser_get_predictions",
+ "cases": [
+  {
+   "name": "test_classifier.py#0",
+   "source": "test_classifier.py:133",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.com/1",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://b.com/2",
+       "title": "B",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 600,
+         "idleMinutes": 600,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 601,
+         "idleMinutes": 601,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 602,
+         "idleMinutes": 602,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 603,
+         "idleMinutes": 603,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 604,
+         "idleMinutes": 604,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 605,
+         "idleMinutes": 605,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 606,
+         "idleMinutes": 606,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 607,
+         "idleMinutes": 607,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 608,
+         "idleMinutes": 608,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 609,
+         "idleMinutes": 609,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 610,
+         "idleMinutes": 610,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 611,
+         "idleMinutes": 611,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 612,
+         "idleMinutes": 612,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 613,
+         "idleMinutes": 613,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 614,
+         "idleMinutes": 614,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 615,
+         "idleMinutes": 615,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 616,
+         "idleMinutes": 616,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 617,
+         "idleMinutes": 617,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 618,
+         "idleMinutes": 618,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 619,
+         "idleMinutes": 619,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 600,
+         "idleMinutes": 5,
+         "activationCount": 10
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 601,
+         "idleMinutes": 6,
+         "activationCount": 11
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 602,
+         "idleMinutes": 7,
+         "activationCount": 12
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 603,
+         "idleMinutes": 8,
+         "activationCount": 13
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 604,
+         "idleMinutes": 9,
+         "activationCount": 14
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 605,
+         "idleMinutes": 10,
+         "activationCount": 15
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 606,
+         "idleMinutes": 11,
+         "activationCount": 16
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 607,
+         "idleMinutes": 12,
+         "activationCount": 17
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 608,
+         "idleMinutes": 13,
+         "activationCount": 18
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 609,
+         "idleMinutes": 14,
+         "activationCount": 19
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 610,
+         "idleMinutes": 5,
+         "activationCount": 10
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 611,
+         "idleMinutes": 6,
+         "activationCount": 11
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 612,
+         "idleMinutes": 7,
+         "activationCount": 12
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 613,
+         "idleMinutes": 8,
+         "activationCount": 13
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 614,
+         "idleMinutes": 9,
+         "activationCount": 14
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 615,
+         "idleMinutes": 10,
+         "activationCount": 15
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 616,
+         "idleMinutes": 11,
+         "activationCount": 16
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 617,
+         "idleMinutes": 12,
+         "activationCount": 17
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 618,
+         "idleMinutes": 13,
+         "activationCount": 18
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 619,
+         "idleMinutes": 14,
+         "activationCount": 19
+        }
+       }
+      ]
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {}
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": {
+       "1": {
+        "createdAt": 0,
+        "lastVisitedAt": 0,
+        "activationCount": 0,
+        "domain": "a.com"
+       },
+       "2": {
+        "createdAt": 0,
+        "lastVisitedAt": 38100000,
+        "activationCount": 15,
+        "domain": "b.com"
+       }
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": 1,\n    \"title\": \"A\",\n    \"domain\": \"a.com\",\n    \"dispose_probability\": 0.5,\n    \"confidence\": \"low\",\n    \"total_decisions\": 40,\n    \"top_features\": {\n      \"idleMinutes\": 2.0,\n      \"activationCount\": 1.92,\n      \"ageMinutes\": 0.0,\n      \"avgGapMinutes\": 0.0,\n      \"maxGapMinutes\": 0.0\n    }\n  },\n  {\n    \"id\": 2,\n    \"title\": \"B\",\n    \"domain\": \"b.com\",\n    \"dispose_probability\": 0.5,\n    \"confidence\": \"low\",\n    \"total_decisions\": 40,\n    \"top_features\": {\n      \"idleMinutes\": 2.0,\n      \"activationCount\": 1.92,\n      \"ageMinutes\": 0.0,\n      \"avgGapMinutes\": 0.0,\n      \"maxGapMinutes\": 0.0\n    }\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_classifier.py#2",
+   "source": "test_classifier.py:138",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.com/1",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://b.com/2",
+       "title": "B",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 600,
+         "idleMinutes": 600,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 601,
+         "idleMinutes": 601,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 602,
+         "idleMinutes": 602,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 603,
+         "idleMinutes": 603,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 604,
+         "idleMinutes": 604,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 605,
+         "idleMinutes": 605,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 606,
+         "idleMinutes": 606,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 607,
+         "idleMinutes": 607,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 608,
+         "idleMinutes": 608,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 609,
+         "idleMinutes": 609,
+         "activationCount": 1
+        }
+       }
+      ]
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {}
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": {
+       "1": {
+        "createdAt": 0,
+        "lastVisitedAt": 0,
+        "activationCount": 0,
+        "domain": "a.com"
+       },
+       "2": {
+        "createdAt": 0,
+        "lastVisitedAt": 38100000,
+        "activationCount": 15,
+        "domain": "b.com"
+       }
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": 1,\n    \"title\": \"A\",\n    \"domain\": \"a.com\",\n    \"dispose_probability\": null,\n    \"confidence\": \"cold_start\",\n    \"total_decisions\": 10,\n    \"top_features\": null\n  },\n  {\n    \"id\": 2,\n    \"title\": \"B\",\n    \"domain\": \"b.com\",\n    \"dispose_probability\": null,\n    \"confidence\": \"cold_start\",\n    \"total_decisions\": 10,\n    \"top_features\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_classifier.py#3",
+   "source": "test_classifier.py:144",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.com/1",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://b.com/2",
+       "title": "B",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 600,
+         "idleMinutes": 600,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 601,
+         "idleMinutes": 601,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 602,
+         "idleMinutes": 602,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 603,
+         "idleMinutes": 603,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 604,
+         "idleMinutes": 604,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 605,
+         "idleMinutes": 605,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 606,
+         "idleMinutes": 606,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 607,
+         "idleMinutes": 607,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 608,
+         "idleMinutes": 608,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 609,
+         "idleMinutes": 609,
+         "activationCount": 1
+        }
+       }
+      ]
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "error": "getDomainStats got no answer within 10s",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: getDomainStats got no answer within 10s",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#17",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#53",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#89",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#125",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getDomainStats",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getTabTracking",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#161",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getDomainStats",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getTabTracking",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#197",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#233",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#269",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'tabs': 'x', 'tabIds': 'x', 'opened': None, 'lines': 'x', 'scroll': None, 'matches': None, 'messages': None, 'requests': [None, 1], 'result': None, 'data': 'x', 'viewport': 'x', 'crop': None, 'truncated': True}",
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#7",
+   "source": "test_bm.py",
+   "tool": "browser_get_predictions",
+   "args": {
+    "profile": "edge-54f24d93"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "edabe347",
+     "name": "edge-54f24d93",
+     "sock": "<RUN>/tab-manager-edge-edabe347.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://www.github.com/org/repo/pull/7",
+       "title": "PR 7",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://docs.example.com/guide",
+       "title": "Guide",
+       "groupId": 3
+      },
+      {
+       "id": 3,
+       "url": "chrome://settings/",
+       "title": "Settings",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097997246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097937246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097877246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097817246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097757246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097697246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097637246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097577246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097517246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097457246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097397246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097337246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097277246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097217246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097157246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097097246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097037246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096977246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096917246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096857246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096797246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096737246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096677246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096617246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096557246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096497246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096437246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096377246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096317246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096257246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096197246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096137246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096077246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096017246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095957246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797095897246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095837246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797095777246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095717246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797095657246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       }
+      ]
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {
+       "github.com": {
+        "totalClosed": 5,
+        "totalKept": 0,
+        "totalOpened": 9,
+        "avgLifespanMinutes": 30,
+        "avgActivations": 1.2
+       },
+       "docs.example.com": {
+        "totalClosed": 1,
+        "totalKept": 8,
+        "totalOpened": 60,
+        "avgLifespanMinutes": 3000,
+        "avgActivations": 6.0
+       },
+       "once.example": {
+        "totalClosed": 1,
+        "totalKept": 0,
+        "totalOpened": 1,
+        "avgLifespanMinutes": 2,
+        "avgActivations": 1.0
+       },
+       "fresh.example": {
+        "totalClosed": 0,
+        "totalKept": 0,
+        "totalOpened": 3
+       }
+      }
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": {}
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": 3,\n    \"title\": \"Settings\",\n    \"domain\": \"settings\",\n    \"dispose_probability\": 0.503,\n    \"confidence\": \"low\",\n    \"total_decisions\": 40,\n    \"top_features\": {\n      \"ageMinutes\": 0.03,\n      \"idleMinutes\": 0.03,\n      \"activationCount\": 0.03,\n      \"avgGapMinutes\": 0.03,\n      \"maxGapMinutes\": 0.03\n    }\n  },\n  {\n    \"id\": 1,\n    \"title\": \"PR 7\",\n    \"domain\": \"github.com\",\n    \"dispose_probability\": 0.5,\n    \"confidence\": \"low\",\n    \"total_decisions\": 40,\n    \"top_features\": {\n      \"ageMinutes\": 0.03,\n      \"idleMinutes\": 0.03,\n      \"activationCount\": 0.03,\n      \"avgGapMinutes\": 0.03,\n      \"maxGapMinutes\": 0.03\n    }\n  },\n  {\n    \"id\": 2,\n    \"title\": \"Guide\",\n    \"domain\": \"docs.example.com\",\n    \"dispose_probability\": 0.5,\n    \"confidence\": \"low\",\n    \"total_decisions\": 40,\n    \"top_features\": {\n      \"ageMinutes\": 0.03,\n      \"idleMinutes\": 0.03,\n      \"activationCount\": 0.03,\n      \"avgGapMinutes\": 0.03,\n      \"maxGapMinutes\": 0.03\n    }\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

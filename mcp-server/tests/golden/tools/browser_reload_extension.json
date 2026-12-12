@@ -1,0 +1,665 @@
+{
+ "tool": "browser_reload_extension",
+ "cases": [
+  {
+   "name": "explicit:reload",
+   "source": "explicit",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": {
+      "reloading": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"reloading\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:reload-fails",
+   "source": "explicit",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": {
+      "error": "native host for profile work (edge-00e13ed7) isn't running (browser closed or extension reloading); retry in a few seconds",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: native host for profile work (edge-00e13ed7) isn't running (browser closed or extension reloading); retry in a few seconds",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#12",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#48",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"oops\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#84",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "5"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#120",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[1, \"x\", null]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#156",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[{\"id\": \"a\", \"url\": null, \"title\": null, \"groupInfo\": \"g\", \"groupId\": null}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#192",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#228",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#264",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#333",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": true
+    }
+   ],
+   "expect": {
+    "content": [
+     "true"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#340",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": 0
+    }
+   ],
+   "expect": {
+    "content": [
+     "0"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#347",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": [
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[1]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#354",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": "done"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"done\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#368",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_reload_extension",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "reloadExtension",
+     "reply": {
+      "error": "boom",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "reloadExtension",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

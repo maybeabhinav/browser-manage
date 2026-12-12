@@ -1,0 +1,1452 @@
+{
+ "tool": "browser_tab_report",
+ "cases": [
+  {
+   "name": "explicit:cleanup-prs",
+   "source": "explicit",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "cleanup",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "gh": {
+    "o/r/pull/1": "merged",
+    "o/r/pull/2": "open"
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 11,
+       "windowId": 1,
+       "title": "PR one",
+       "url": "https://github.com/o/r/pull/1",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      },
+      {
+       "id": 12,
+       "windowId": 1,
+       "title": "PR two",
+       "url": "https://github.com/o/r/pull/2/files",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      },
+      {
+       "id": 13,
+       "windowId": 1,
+       "title": "Search",
+       "url": "https://www.google.com/search?q=x",
+       "groupId": -1,
+       "groupInfo": null,
+       "active": false,
+       "pinned": false,
+       "discarded": false,
+       "status": "complete",
+       "handle": null
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": []
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {}
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": {}
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 3,\n  \"merged_prs\": [\n    {\n      \"tab_id\": 11,\n      \"title\": \"PR one\",\n      \"url\": \"https://github.com/o/r/pull/1\"\n    }\n  ],\n  \"search_results\": [\n    {\n      \"tab_id\": 13,\n      \"title\": \"Search\",\n      \"url\": \"https://www.google.com/search?q=x\"\n    }\n  ],\n  \"safe_to_close_ids\": [\n    11,\n    13\n  ],\n  \"safe_to_close_count\": 2,\n  \"open_prs_count\": 1\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ],
+    "gh_calls": [
+     [
+      "gh",
+      "pr",
+      "view",
+      "https://github.com/o/r/pull/1",
+      "--json",
+      "state",
+      "-q",
+      ".state"
+     ],
+     [
+      "gh",
+      "pr",
+      "view",
+      "https://github.com/o/r/pull/2",
+      "--json",
+      "state",
+      "-q",
+      ".state"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#18",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#54",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#90",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#126",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getDomainStats",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getTabTracking",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 0,\n  \"safe_to_close_ids\": [],\n  \"safe_to_close_count\": 0\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#162",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getDomainStats",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getTabTracking",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 0,\n  \"safe_to_close_ids\": [],\n  \"safe_to_close_count\": 0\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#198",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#234",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#270",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "cleanup",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'tabs': 'x', 'tabIds': 'x', 'opened': None, 'lines': 'x', 'scroll': None, 'matches': None, 'messages': None, 'requests': [None, 1], 'result': None, 'data': 'x', 'viewport': 'x', 'crop': None, 'truncated': True}",
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#309",
+   "source": "test_result_shapes.py:182",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "stale",
+    "profile": "p",
+    "threshold_hours": 4
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getStaleTabs",
+     "reply": [
+      {
+       "id": 812,
+       "windowId": 1,
+       "title": "Old",
+       "url": "https://old.test/",
+       "groupId": -1,
+       "groupInfo": null,
+       "created_at": 1,
+       "last_visited_at": 2,
+       "open_duration_mins": 300,
+       "idle_duration_mins": 290
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 812,\n    \"windowId\": 1,\n    \"title\": \"Old\",\n    \"url\": \"https://old.test/\",\n    \"groupId\": -1,\n    \"groupInfo\": null,\n    \"created_at\": 1,\n    \"last_visited_at\": 2,\n    \"open_duration_mins\": 300,\n    \"idle_duration_mins\": 290\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getStaleTabs",
+      {
+       "thresholdHours": 4
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#310",
+   "source": "test_result_shapes.py:186",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "memory",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "tabs": [
+       {
+        "id": 5,
+        "url": "https://x.test/",
+        "memory_mb": 300
+       }
+      ],
+      "total_memory_mb": 300
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": [\n    {\n      \"tab_id\": 5,\n      \"url\": \"https://x.test/\",\n      \"memory_mb\": 300\n    }\n  ],\n  \"total_memory_mb\": 300\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#311",
+   "source": "test_result_shapes.py:192",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "cleanup",
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://docs.test/a",
+       "title": "Doc"
+      },
+      {
+       "id": 2,
+       "url": "https://docs.test/a",
+       "title": "Doc"
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "tabId": 1,
+        "domain": "github.com",
+        "outcome": "closed"
+       }
+      ]
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {
+       "github.com": {
+        "totalClosed": 1
+       }
+      }
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": {}
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 2,\n  \"duplicates\": [\n    {\n      \"tab_id\": 2,\n      \"title\": \"Doc\",\n      \"url\": \"https://docs.test/a\"\n    }\n  ],\n  \"safe_to_close_ids\": [\n    2\n  ],\n  \"safe_to_close_count\": 1,\n  \"keep_count\": 1\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#312",
+   "source": "test_result_shapes.py:195",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "decisions",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "tabId": 1,
+        "domain": "github.com",
+        "outcome": "closed"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": [\n    {\n      \"tabId\": 1,\n      \"domain\": \"github.com\",\n      \"outcome\": \"closed\"\n    }\n  ]\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#313",
+   "source": "test_result_shapes.py:196",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "domains",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {
+       "github.com": {
+        "totalClosed": 1
+       }
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": {\n    \"github.com\": {\n      \"totalClosed\": 1\n    }\n  }\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#314",
+   "source": "test_result_shapes.py:200",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "memory",
+    "threshold_hours": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: threshold_hours only applies to kind=stale"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_result_shapes.py#315",
+   "source": "test_result_shapes.py:200",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "stale",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: check_prs only applies to kind=cleanup"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_result_shapes.py#316",
+   "source": "test_result_shapes.py:200",
+   "tool": "browser_tab_report",
+   "args": {
+    "profile": "p",
+    "kind": "nope"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Input validation error: 'nope' is not one of ['cleanup', 'stale', 'activity', 'memory', 'predictions', 'decisions', 'domains']"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_result_shapes.py#317",
+   "source": "test_result_shapes.py:203",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "activity",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabActivity",
+     "reply": {
+      "error": "boom",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabActivity",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#318",
+   "source": "test_result_shapes.py:213",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "cleanup",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.test/",
+       "title": "A"
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": []
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": []
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": []
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 1,\n  \"safe_to_close_ids\": [],\n  \"safe_to_close_count\": 0,\n  \"keep_count\": 1\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#319",
+   "source": "test_result_shapes.py:213",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "stale",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getStaleTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.test/",
+       "title": "A"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 1,\n    \"url\": \"https://a.test/\",\n    \"title\": \"A\"\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getStaleTabs",
+      {
+       "thresholdHours": 2
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#320",
+   "source": "test_result_shapes.py:213",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "activity",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabActivity",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.test/",
+       "title": "A"
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 1,\n    \"url\": \"https://a.test/\",\n    \"title\": \"A\"\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabActivity",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#321",
+   "source": "test_result_shapes.py:213",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "memory",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "data": []
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": []\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#322",
+   "source": "test_result_shapes.py:213",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "predictions",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.test/",
+       "title": "A"
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": []
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": []
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": []
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"tab_id\": 1,\n    \"title\": \"A\",\n    \"domain\": \"a.test\",\n    \"dispose_probability\": null,\n    \"confidence\": \"cold_start\",\n    \"total_decisions\": 0,\n    \"top_features\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#323",
+   "source": "test_result_shapes.py:213",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "decisions",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": []
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": []\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#324",
+   "source": "test_result_shapes.py:213",
+   "tool": "browser_tab_report",
+   "args": {
+    "kind": "domains",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": []
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": []\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

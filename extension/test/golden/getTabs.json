@@ -1,0 +1,264 @@
+{
+ "action": "getTabs",
+ "cases": [
+  {
+   "name": "two tabs, one grouped, one handle",
+   "source": "ws0",
+   "action": "getTabs",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     },
+     {
+      "id": 6,
+      "windowId": 1,
+      "url": "https://site6.example.com/page",
+      "title": "Tab 6",
+      "active": false,
+      "groupId": 7
+     }
+    ],
+    "groups": [
+     {
+      "id": 7,
+      "title": "agent",
+      "color": "red",
+      "windowId": 1
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 5,
+        "boot": "00000001-0000-4000-8000-000000000001",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "title": "Tab 5",
+      "url": "https://site5.example.com/page",
+      "groupId": -1,
+      "groupInfo": null,
+      "active": false,
+      "pinned": false,
+      "discarded": false,
+      "status": "complete",
+      "handle": "docs"
+     },
+     {
+      "id": 6,
+      "windowId": 1,
+      "title": "Tab 6",
+      "url": "https://site6.example.com/page",
+      "groupId": 7,
+      "groupInfo": {
+       "title": "agent",
+       "color": "red"
+      },
+      "active": false,
+      "pinned": false,
+      "discarded": false,
+      "status": "complete",
+      "handle": null
+     }
+    ],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no tabs",
+   "source": "ws0",
+   "action": "getTabs",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": []
+   },
+   "expect": {
+    "result": [],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "popup window left out",
+   "source": "ws0",
+   "action": "getTabs",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     },
+     {
+      "id": 2,
+      "type": "popup"
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     },
+     {
+      "id": 6,
+      "windowId": 2,
+      "url": "https://site6.example.com/page",
+      "title": "Tab 6",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "title": "Tab 5",
+      "url": "https://site5.example.com/page",
+      "groupId": -1,
+      "groupInfo": null,
+      "active": false,
+      "pinned": false,
+      "discarded": false,
+      "status": "complete",
+      "handle": null
+     }
+    ],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "pending url",
+   "source": "ws0",
+   "action": "getTabs",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "",
+      "title": "Tab 5",
+      "active": false,
+      "pendingUrl": "https://p.example.com/",
+      "status": "loading"
+     }
+    ]
+   },
+   "expect": {
+    "result": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "title": "Tab 5",
+      "url": "https://p.example.com/",
+      "groupId": -1,
+      "groupInfo": null,
+      "active": false,
+      "pinned": false,
+      "discarded": false,
+      "status": "loading",
+      "handle": null
+     }
+    ],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "window listing fails",
+   "source": "ws0",
+   "action": "getTabs",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "errors": {
+     "windows.getAll": "Browser is shutting down"
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "Browser is shutting down"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

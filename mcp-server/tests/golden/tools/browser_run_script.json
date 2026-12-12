@@ -1,0 +1,2561 @@
+{
+ "tool": "browser_run_script",
+ "cases": [
+  {
+   "name": "explicit:unknown-arg-synonym",
+   "source": "explicit",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 5,
+    "script": "1",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown argument 'script' for browser_run_script. Did you mean 'code'? Valid: tab_id, code, timeout_ms, raw, info, out_path, overwrite, out_encoding, profile (* = required)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "explicit:request-too-large",
+   "source": "explicit",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 5,
+    "code": {
+     "$repeat": "x",
+     "times": 1100000,
+     "tail": ""
+    },
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "request too large (1074 KB): native messaging carries at most 1MB per message to the extension (send less code or smaller files)",
+      "retryable": false
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: request too large (1074 KB): native messaging carries at most 1MB per message to the extension (send less code or smaller files)",
+     "{\"retryable\": false}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": {
+        "$repeat": "x",
+        "times": 1100000,
+        "tail": ""
+       },
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:script-to-file-longest",
+   "source": "explicit",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 5,
+    "code": "1",
+    "timeout_ms": 60000,
+    "out_path": "<TMP>/r.json",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/r.json": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "a": 1
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/r.json\", \"bytes\": 8, \"type\": \"object\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 5,
+       "code": "1",
+       "timeoutMs": 60000,
+       "full": true
+      },
+      120.0
+     ]
+    ],
+    "files": {
+     "<TMP>/r.json": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 8,
+      "sha256": "f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_args.py#2",
+   "source": "test_args.py:64",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "script": "1",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown argument 'script' for browser_run_script. Did you mean 'code'? Valid: tab_id, code, timeout_ms, raw, info, out_path, overwrite, out_encoding, profile (* = required)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_download.py#29",
+   "source": "test_download.py:221",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tm-dl-00000001/s.txt",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tm-dl-00000001/s.txt": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "page data",
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tm-dl-00000001/s.txt\", \"bytes\": 9, \"type\": \"string\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tm-dl-00000001/s.txt": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 9,
+      "sha256": "3b05183028c5611c3ca4bcfcbd4c40ae25e6643b1b076dc6766d0dd9ca7b4a10"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#42",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/s",
+    "out_encoding": "text",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/s": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "a,b\n1,2",
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tmp00000001/s\", \"bytes\": 7, \"type\": \"string\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/s": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 7,
+      "sha256": "aeedab1ee7a1043753c9ab768594bc8420d7b85491d0be9421edc3813c237f4c"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#43",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/o",
+    "out_encoding": "text",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/o": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "k": [
+        1,
+        2
+       ]
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tmp00000001/o\", \"bytes\": 13, \"type\": \"object\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/o": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 13,
+      "sha256": "3a1a6df5d208431d640ae198957e19c27aa3460d1afdd5cff7cac22272ddf4cc"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#44",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/b",
+    "out_encoding": "base64",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/b": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "data:application/pdf;base64,JVBERi0xLjcgeA==",
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tmp00000001/b\", \"bytes\": 10, \"type\": \"string\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/b": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 10,
+      "sha256": "ec2792f52c4416be86b9c3d9f4ce1122e68027a8549c54be5040c913d671aa02"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#45",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "relative.txt",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: out_path must be an absolute path in an existing directory: relative.txt"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#46",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/nocomma",
+    "out_encoding": "base64",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/nocomma": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "data:abc",
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: result is not valid base64: a data: URL without a comma"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/nocomma": {
+      "kind": "missing",
+      "parent": "dir"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#47",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/link",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/link": {
+     "kind": "symlink",
+     "target": "<TMP>/tmp00000001/victim"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: <TMP>/tmp00000001/link already exists; pass overwrite=true to replace it"
+    ],
+    "is_error": true,
+    "calls": [],
+    "files": {
+     "<TMP>/tmp00000001/link": {
+      "kind": "symlink",
+      "target": "<TMP>/tmp00000001/victim"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#48",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/link",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/link": {
+     "kind": "symlink",
+     "target": "<TMP>/tmp00000001/victim"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "page data",
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: refusing to write <TMP>/tmp00000001/link: it is a symlink"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/link": {
+      "kind": "symlink",
+      "target": "<TMP>/tmp00000001/victim"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#49",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/.secret/id_rsa",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/.secret/id_rsa": {
+     "kind": "file",
+     "mode": "0o644",
+     "size": 3,
+     "b64": "S0VZ"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: refusing to write <TMP>/tmp00000001/.secret/id_rsa: it is hidden or inside a hidden folder (a path part starts with '.')"
+    ],
+    "is_error": true,
+    "calls": [],
+    "files": {
+     "<TMP>/tmp00000001/.secret/id_rsa": {
+      "kind": "file",
+      "mode": "0o644",
+      "size": 3,
+      "sha256": "5ca24005b740717ba4f3f6bc48a230700e68c2a4b11ecedb96f169f4efaf1f21"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#51",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/.zshrc",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/.zshrc": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: refusing to write <TMP>/tmp00000001/.zshrc: it is hidden or inside a hidden folder (a path part starts with '.')"
+    ],
+    "is_error": true,
+    "calls": [],
+    "files": {
+     "<TMP>/tmp00000001/.zshrc": {
+      "kind": "missing",
+      "parent": "dir"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#53",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/innocent.txt",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/innocent.txt": {
+     "kind": "symlink",
+     "target": "<TMP>/tmp00000001/.secret/id_rsa"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: refusing to write <TMP>/tmp00000001/innocent.txt: it is hidden or inside a hidden folder (a path part starts with '.')"
+    ],
+    "is_error": true,
+    "calls": [],
+    "files": {
+     "<TMP>/tmp00000001/innocent.txt": {
+      "kind": "symlink",
+      "target": "<TMP>/tmp00000001/.secret/id_rsa"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#55",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<HOME>/Library/tm-policy-test.txt",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: refusing to write <HOME>/Library/tm-policy-test.txt: it is inside ~/Library"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#57",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/sub/../.x",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/sub/../.x": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: refusing to write <TMP>/tmp00000001/sub/../.x: it is hidden or inside a hidden folder (a path part starts with '.')"
+    ],
+    "is_error": true,
+    "calls": [],
+    "files": {
+     "<TMP>/tmp00000001/sub/../.x": {
+      "kind": "missing",
+      "parent": "dir"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#60",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/cfg/autostart/evil.desktop",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/cfg/autostart/evil.desktop": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": 1,
+      "type": "number"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tmp00000001/cfg/autostart/evil.desktop\", \"bytes\": 1, \"type\": \"number\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/cfg/autostart/evil.desktop": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 1,
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#61",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/cfg-link/autostart/evil.desktop",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/cfg-link/autostart/evil.desktop": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": 1,
+      "type": "number"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tmp00000001/cfg-link/autostart/evil.desktop\", \"bytes\": 1, \"type\": \"number\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/cfg-link/autostart/evil.desktop": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 1,
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#62",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/run/systemd/user/evil.service",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/run/systemd/user/evil.service": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": 1,
+      "type": "number"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tmp00000001/run/systemd/user/evil.service\", \"bytes\": 1, \"type\": \"number\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/run/systemd/user/evil.service": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 1,
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_page_tools.py#63",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<RUN>/tab-manager-registry.json",
+    "overwrite": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<RUN>/tab-manager-registry.json": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: refusing to write <RUN>/tab-manager-registry.json: it is inside the server's run dir"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#64",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "out_path": "<TMP>/tmp00000001/out.txt",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tmp00000001/out.txt": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "page data",
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tmp00000001/out.txt\", \"bytes\": 9, \"type\": \"string\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tmp00000001/out.txt": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 9,
+      "sha256": "3b05183028c5611c3ca4bcfcbd4c40ae25e6643b1b076dc6766d0dd9ca7b4a10"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_p2_tools.py#11",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "[{\"a\":1,\"b\":\"x\\ny\"}]",
+      "type": "string",
+      "woke": "tab was frozen"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "[{\"a\":1,\"b\":\"x\\ny\"}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#12",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": {
+       "k": [
+        1,
+        2
+       ],
+       "s": "é"
+      },
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"k\":[1,2],\"s\":\"é\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#13",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": [
+       1,
+       null
+      ],
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "[1,null]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#14",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": 42,
+      "type": "number"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "42"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#15",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": false,
+      "type": "boolean"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "false"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#16",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": null,
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#17",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "type": "undefined"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     ""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#18",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "NaN",
+      "type": "number",
+      "unserializable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "NaN"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#19",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "\"line 1\\nline 2 caf\\u00",
+      "truncated": true,
+      "length": 81234,
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "line 1\nline 2 caf",
+     "[truncated: 23 of 81234 chars; rerun with out_path=/abs/file for all of it]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#20",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "{\"rows\":[1,2",
+      "truncated": true,
+      "length": 90000,
+      "type": "object"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"rows\":[1,2",
+     "[truncated: 12 of 90000 chars; rerun with out_path=/abs/file for all of it]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#21",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "abc",
+      "truncated": true,
+      "length": 99,
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"result\": \"abc\",\n  \"truncated\": true,\n  \"length\": 99,\n  \"type\": \"string\",\n  \"hint\": \"rerun with out_path=/abs/file\"\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#22",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": 1,
+      "type": "number"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"result\": 1,\n  \"type\": \"number\"\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#23",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "out_path": "<TMP>/tm-p2-00000001/r.txt",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tm-p2-00000001/r.txt": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "result": "hello",
+      "type": "string"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"path\": \"<TMP>/tm-p2-00000001/r.txt\", \"bytes\": 5, \"type\": \"string\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": true
+      },
+      80.0
+     ]
+    ],
+    "files": {
+     "<TMP>/tm-p2-00000001/r.txt": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 5,
+      "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_p2_tools.py#24",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#25",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": [
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#26",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "tab_id": 1,
+    "code": "x",
+    "raw": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "x",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#27",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "info": true,
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getScriptInfo",
+     "reply": {
+      "allowlist": [
+       "*"
+      ],
+      "recent": [
+       {
+        "url": "https://t/",
+        "ok": true
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"allowlist\": [\n    \"*\"\n  ],\n  \"recent\": [\n    {\n      \"url\": \"https://t/\",\n      \"ok\": true\n    }\n  ]\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getScriptInfo",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#28",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id (integer) and code (non-empty string) are required (or info=true)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_result_shapes.py#19",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#55",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#91",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#127",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#163",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#199",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"ok\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#235",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#271",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_run_script",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "code": "1"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "runScript",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": \"x\",\n  \"tabIds\": \"x\",\n  \"opened\": null,\n  \"lines\": \"x\",\n  \"scroll\": null,\n  \"matches\": null,\n  \"messages\": null,\n  \"requests\": [\n    null,\n    1\n  ],\n  \"result\": null,\n  \"data\": \"x\",\n  \"viewport\": \"x\",\n  \"crop\": null,\n  \"truncated\": true,\n  \"hint\": \"rerun with out_path=/abs/file\"\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "runScript",
+      {
+       "tabId": 1,
+       "code": "1",
+       "timeoutMs": 20000,
+       "full": false
+      },
+      50.0
+     ]
+    ]
+   }
+  }
+ ]
+}

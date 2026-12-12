@@ -1,0 +1,2417 @@
+{
+ "tool": "browser_get_decision_log",
+ "cases": [
+  {
+   "name": "test_result_shapes.py#14",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#50",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"oops\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#86",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "5"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#122",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  1,\n  \"x\",\n  null\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#158",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": \"a\",\n    \"url\": null,\n    \"title\": null,\n    \"groupInfo\": \"g\",\n    \"groupId\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#194",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"ok\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#230",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#266",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": \"x\",\n  \"tabIds\": \"x\",\n  \"opened\": null,\n  \"lines\": \"x\",\n  \"scroll\": null,\n  \"matches\": null,\n  \"messages\": null,\n  \"requests\": [\n    null,\n    1\n  ],\n  \"result\": null,\n  \"data\": \"x\",\n  \"viewport\": \"x\",\n  \"crop\": null,\n  \"truncated\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#0",
+   "source": "test_bm.py",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "edge-59a2f80d"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "9cc459bb",
+     "name": "edge-59a2f80d",
+     "sock": "<RUN>/tab-manager-edge-9cc459bb.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097997246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097937246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097877246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097817246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097757246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097697246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097637246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097577246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097517246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097457246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097397246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097337246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097277246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097217246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097157246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097097246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097037246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096977246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096917246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096857246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096797246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096737246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096677246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096617246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096557246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096497246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096437246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096377246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096317246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096257246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096197246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096137246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096077246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096017246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095957246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797095897246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095837246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797095777246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095717246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797095657246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": [\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097997246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097937246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097877246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097817246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097757246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097697246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097637246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097577246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097517246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097457246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097397246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097337246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097277246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097217246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097157246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097097246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097037246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096977246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096917246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096857246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096797246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096737246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096677246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096617246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096557246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096497246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096437246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096377246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096317246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096257246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096197246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096137246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096077246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096017246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797095957246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797095897246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797095837246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797095777246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797095717246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797095657246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    }\n  ]\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#3",
+   "source": "test_bm.py",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "edge-54f24d93"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "edabe347",
+     "name": "edge-54f24d93",
+     "sock": "<RUN>/tab-manager-edge-edabe347.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097997246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097937246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097877246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097817246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097757246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097697246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097637246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097577246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097517246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097457246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097397246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097337246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097277246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797097217246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097157246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797097097246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797097037246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096977246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096917246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096857246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096797246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096737246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096677246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096617246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096557246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096497246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096437246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096377246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096317246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096257246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096197246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797096137246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797096077246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797096017246.493,
+        "features": {
+         "ageMinutes": 6.0,
+         "idleMinutes": 6.0,
+         "activationCount": 6.0,
+         "avgGapMinutes": 6.0,
+         "maxGapMinutes": 6.0,
+         "totalFocusMs": 6.0,
+         "avgFocusPerVisit": 6.0,
+         "sessionCount": 6.0,
+         "domainTabCount": 6.0,
+         "redirectCount": 6.0,
+         "domainKeptRate": 6.0,
+         "domainAvgLifespan": 6.0,
+         "domainTotalDecisions": 6.0,
+         "hasOpener": 6.0,
+         "isDuplicate": 6.0,
+         "isGrouped": 6.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095957246.493,
+        "features": {
+         "ageMinutes": 7.0,
+         "idleMinutes": 7.0,
+         "activationCount": 7.0,
+         "avgGapMinutes": 7.0,
+         "maxGapMinutes": 7.0,
+         "totalFocusMs": 7.0,
+         "avgFocusPerVisit": 7.0,
+         "sessionCount": 7.0,
+         "domainTabCount": 7.0,
+         "redirectCount": 7.0,
+         "domainKeptRate": 7.0,
+         "domainAvgLifespan": 7.0,
+         "domainTotalDecisions": 7.0,
+         "hasOpener": 7.0,
+         "isDuplicate": 7.0,
+         "isGrouped": 7.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797095897246.493,
+        "features": {
+         "ageMinutes": 1.0,
+         "idleMinutes": 1.0,
+         "activationCount": 1.0,
+         "avgGapMinutes": 1.0,
+         "maxGapMinutes": 1.0,
+         "totalFocusMs": 1.0,
+         "avgFocusPerVisit": 1.0,
+         "sessionCount": 1.0,
+         "domainTabCount": 1.0,
+         "redirectCount": 1.0,
+         "domainKeptRate": 1.0,
+         "domainAvgLifespan": 1.0,
+         "domainTotalDecisions": 1.0,
+         "hasOpener": 1.0,
+         "isDuplicate": 1.0,
+         "isGrouped": 1.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095837246.493,
+        "features": {
+         "ageMinutes": 2.0,
+         "idleMinutes": 2.0,
+         "activationCount": 2.0,
+         "avgGapMinutes": 2.0,
+         "maxGapMinutes": 2.0,
+         "totalFocusMs": 2.0,
+         "avgFocusPerVisit": 2.0,
+         "sessionCount": 2.0,
+         "domainTabCount": 2.0,
+         "redirectCount": 2.0,
+         "domainKeptRate": 2.0,
+         "domainAvgLifespan": 2.0,
+         "domainTotalDecisions": 2.0,
+         "hasOpener": 2.0,
+         "isDuplicate": 2.0,
+         "isGrouped": 2.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "manual",
+        "domain": "github.com",
+        "timestamp": 1797095777246.493,
+        "features": {
+         "ageMinutes": 3.0,
+         "idleMinutes": 3.0,
+         "activationCount": 3.0,
+         "avgGapMinutes": 3.0,
+         "maxGapMinutes": 3.0,
+         "totalFocusMs": 3.0,
+         "avgFocusPerVisit": 3.0,
+         "sessionCount": 3.0,
+         "domainTabCount": 3.0,
+         "redirectCount": 3.0,
+         "domainKeptRate": 3.0,
+         "domainAvgLifespan": 3.0,
+         "domainTotalDecisions": 3.0,
+         "hasOpener": 3.0,
+         "isDuplicate": 3.0,
+         "isGrouped": 3.0
+        }
+       },
+       {
+        "outcome": "kept",
+        "source": "cleanup",
+        "domain": "docs.example.com",
+        "timestamp": 1797095717246.493,
+        "features": {
+         "ageMinutes": 4.0,
+         "idleMinutes": 4.0,
+         "activationCount": 4.0,
+         "avgGapMinutes": 4.0,
+         "maxGapMinutes": 4.0,
+         "totalFocusMs": 4.0,
+         "avgFocusPerVisit": 4.0,
+         "sessionCount": 4.0,
+         "domainTabCount": 4.0,
+         "redirectCount": 4.0,
+         "domainKeptRate": 4.0,
+         "domainAvgLifespan": 4.0,
+         "domainTotalDecisions": 4.0,
+         "hasOpener": 4.0,
+         "isDuplicate": 4.0,
+         "isGrouped": 4.0
+        }
+       },
+       {
+        "outcome": "closed",
+        "source": "extension",
+        "domain": "github.com",
+        "timestamp": 1797095657246.493,
+        "features": {
+         "ageMinutes": 5.0,
+         "idleMinutes": 5.0,
+         "activationCount": 5.0,
+         "avgGapMinutes": 5.0,
+         "maxGapMinutes": 5.0,
+         "totalFocusMs": 5.0,
+         "avgFocusPerVisit": 5.0,
+         "sessionCount": 5.0,
+         "domainTabCount": 5.0,
+         "redirectCount": 5.0,
+         "domainKeptRate": 5.0,
+         "domainAvgLifespan": 5.0,
+         "domainTotalDecisions": 5.0,
+         "hasOpener": 5.0,
+         "isDuplicate": 5.0,
+         "isGrouped": 5.0
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"data\": [\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097997246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097937246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097877246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097817246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097757246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097697246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097637246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097577246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097517246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097457246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097397246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097337246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097277246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097217246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097157246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797097097246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797097037246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096977246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096917246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096857246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096797246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096737246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096677246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096617246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096557246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096497246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096437246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096377246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096317246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096257246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096197246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096137246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797096077246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797096017246.493,\n      \"features\": {\n        \"ageMinutes\": 6.0,\n        \"idleMinutes\": 6.0,\n        \"activationCount\": 6.0,\n        \"avgGapMinutes\": 6.0,\n        \"maxGapMinutes\": 6.0,\n        \"totalFocusMs\": 6.0,\n        \"avgFocusPerVisit\": 6.0,\n        \"sessionCount\": 6.0,\n        \"domainTabCount\": 6.0,\n        \"redirectCount\": 6.0,\n        \"domainKeptRate\": 6.0,\n        \"domainAvgLifespan\": 6.0,\n        \"domainTotalDecisions\": 6.0,\n        \"hasOpener\": 6.0,\n        \"isDuplicate\": 6.0,\n        \"isGrouped\": 6.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797095957246.493,\n      \"features\": {\n        \"ageMinutes\": 7.0,\n        \"idleMinutes\": 7.0,\n        \"activationCount\": 7.0,\n        \"avgGapMinutes\": 7.0,\n        \"maxGapMinutes\": 7.0,\n        \"totalFocusMs\": 7.0,\n        \"avgFocusPerVisit\": 7.0,\n        \"sessionCount\": 7.0,\n        \"domainTabCount\": 7.0,\n        \"redirectCount\": 7.0,\n        \"domainKeptRate\": 7.0,\n        \"domainAvgLifespan\": 7.0,\n        \"domainTotalDecisions\": 7.0,\n        \"hasOpener\": 7.0,\n        \"isDuplicate\": 7.0,\n        \"isGrouped\": 7.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797095897246.493,\n      \"features\": {\n        \"ageMinutes\": 1.0,\n        \"idleMinutes\": 1.0,\n        \"activationCount\": 1.0,\n        \"avgGapMinutes\": 1.0,\n        \"maxGapMinutes\": 1.0,\n        \"totalFocusMs\": 1.0,\n        \"avgFocusPerVisit\": 1.0,\n        \"sessionCount\": 1.0,\n        \"domainTabCount\": 1.0,\n        \"redirectCount\": 1.0,\n        \"domainKeptRate\": 1.0,\n        \"domainAvgLifespan\": 1.0,\n        \"domainTotalDecisions\": 1.0,\n        \"hasOpener\": 1.0,\n        \"isDuplicate\": 1.0,\n        \"isGrouped\": 1.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797095837246.493,\n      \"features\": {\n        \"ageMinutes\": 2.0,\n        \"idleMinutes\": 2.0,\n        \"activationCount\": 2.0,\n        \"avgGapMinutes\": 2.0,\n        \"maxGapMinutes\": 2.0,\n        \"totalFocusMs\": 2.0,\n        \"avgFocusPerVisit\": 2.0,\n        \"sessionCount\": 2.0,\n        \"domainTabCount\": 2.0,\n        \"redirectCount\": 2.0,\n        \"domainKeptRate\": 2.0,\n        \"domainAvgLifespan\": 2.0,\n        \"domainTotalDecisions\": 2.0,\n        \"hasOpener\": 2.0,\n        \"isDuplicate\": 2.0,\n        \"isGrouped\": 2.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"manual\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797095777246.493,\n      \"features\": {\n        \"ageMinutes\": 3.0,\n        \"idleMinutes\": 3.0,\n        \"activationCount\": 3.0,\n        \"avgGapMinutes\": 3.0,\n        \"maxGapMinutes\": 3.0,\n        \"totalFocusMs\": 3.0,\n        \"avgFocusPerVisit\": 3.0,\n        \"sessionCount\": 3.0,\n        \"domainTabCount\": 3.0,\n        \"redirectCount\": 3.0,\n        \"domainKeptRate\": 3.0,\n        \"domainAvgLifespan\": 3.0,\n        \"domainTotalDecisions\": 3.0,\n        \"hasOpener\": 3.0,\n        \"isDuplicate\": 3.0,\n        \"isGrouped\": 3.0\n      }\n    },\n    {\n      \"outcome\": \"kept\",\n      \"source\": \"cleanup\",\n      \"domain\": \"docs.example.com\",\n      \"timestamp\": 1797095717246.493,\n      \"features\": {\n        \"ageMinutes\": 4.0,\n        \"idleMinutes\": 4.0,\n        \"activationCount\": 4.0,\n        \"avgGapMinutes\": 4.0,\n        \"maxGapMinutes\": 4.0,\n        \"totalFocusMs\": 4.0,\n        \"avgFocusPerVisit\": 4.0,\n        \"sessionCount\": 4.0,\n        \"domainTabCount\": 4.0,\n        \"redirectCount\": 4.0,\n        \"domainKeptRate\": 4.0,\n        \"domainAvgLifespan\": 4.0,\n        \"domainTotalDecisions\": 4.0,\n        \"hasOpener\": 4.0,\n        \"isDuplicate\": 4.0,\n        \"isGrouped\": 4.0\n      }\n    },\n    {\n      \"outcome\": \"closed\",\n      \"source\": \"extension\",\n      \"domain\": \"github.com\",\n      \"timestamp\": 1797095657246.493,\n      \"features\": {\n        \"ageMinutes\": 5.0,\n        \"idleMinutes\": 5.0,\n        \"activationCount\": 5.0,\n        \"avgGapMinutes\": 5.0,\n        \"maxGapMinutes\": 5.0,\n        \"totalFocusMs\": 5.0,\n        \"avgFocusPerVisit\": 5.0,\n        \"sessionCount\": 5.0,\n        \"domainTabCount\": 5.0,\n        \"redirectCount\": 5.0,\n        \"domainKeptRate\": 5.0,\n        \"domainAvgLifespan\": 5.0,\n        \"domainTotalDecisions\": 5.0,\n        \"hasOpener\": 5.0,\n        \"isDuplicate\": 5.0,\n        \"isGrouped\": 5.0\n      }\n    }\n  ]\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#10",
+   "source": "test_bm.py",
+   "tool": "browser_get_decision_log",
+   "args": {
+    "profile": "edge-54f24d93"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "edabe347",
+     "name": "edge-54f24d93",
+     "sock": "<RUN>/tab-manager-edge-edabe347.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "error": "extension unreachable"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: extension unreachable"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getDecisionLog",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

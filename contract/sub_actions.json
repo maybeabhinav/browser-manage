@@ -1,0 +1,74 @@
+{
+  "click": {
+    "input": true, "tabLevel": false, "navigation": false, "reported": true, "focus": false,
+    "honors": {
+      "cdp": ["selector", "ref", "text", "x", "y", "button", "double", "real", "wait"],
+      "dom": ["selector", "ref", "text", "x", "y", "double", "wait"]},
+    "domLimits": {
+      "button": "synthetic DOM clicks always press the primary button",
+      "real": "real mouse input needs the debugger; the DOM path only has synthetic events"}
+  },
+  "type": {
+    "input": true, "tabLevel": false, "navigation": false, "reported": true, "focus": false,
+    "honors": {
+      "cdp": ["selector", "ref", "text", "clear", "wait"],
+      "dom": ["selector", "ref", "text", "clear", "wait"]},
+    "domLimits": {}
+  },
+  "key": {
+    "input": true, "tabLevel": false, "navigation": false, "reported": true, "focus": false,
+    "honors": {
+      "cdp": ["key", "selector", "ref", "wait"],
+      "dom": ["key", "selector", "ref", "wait"]},
+    "domLimits": {}
+  },
+  "scroll": {
+    "input": true, "tabLevel": false, "navigation": false, "reported": true, "focus": false,
+    "honors": {
+      "cdp": ["selector", "ref", "x", "y", "deltaX", "deltaY", "wait"],
+      "dom": ["selector", "ref", "deltaX", "deltaY", "wait"]},
+    "domLimits": {
+      "x": "a DOM scroll moves the page (or the element selector/ref names), not the box under a point",
+      "y": "a DOM scroll moves the page (or the element selector/ref names), not the box under a point"}
+  },
+  "activate": {
+    "input": false, "tabLevel": true, "navigation": false, "reported": false, "focus": true,
+    "honors": {"cdp": [], "dom": []},
+    "domLimits": {}
+  },
+  "navigate": {
+    "input": false, "tabLevel": true, "navigation": true, "reported": true, "focus": false,
+    "honors": {"cdp": ["url"], "dom": ["url"]},
+    "domLimits": {}
+  },
+  "back": {
+    "input": false, "tabLevel": true, "navigation": true, "reported": true, "focus": false,
+    "honors": {"cdp": [], "dom": []},
+    "domLimits": {}
+  },
+  "forward": {
+    "input": false, "tabLevel": true, "navigation": true, "reported": true, "focus": false,
+    "honors": {"cdp": [], "dom": []},
+    "domLimits": {}
+  },
+  "reload": {
+    "input": false, "tabLevel": false, "navigation": true, "reported": true, "focus": false,
+    "honors": {"cdp": ["hard"], "dom": null},
+    "domLimits": {"*": "reload runs through the debugger: without one it is refused with unsupported: true (D12)"}
+  },
+  "paint": {
+    "input": false, "tabLevel": false, "navigation": false, "reported": false, "focus": false,
+    "honors": {"cdp": ["ms", "method"], "dom": null},
+    "domLimits": {"*": "frames come from the debugger (screencast or captures): refused without one"}
+  },
+  "visible": {
+    "input": false, "tabLevel": false, "navigation": false, "reported": false, "focus": false,
+    "honors": {"cdp": ["ms"], "dom": null},
+    "domLimits": {"*": "focus emulation, the visibility spoof and the screencast all need the debugger: refused without one"}
+  },
+  "dialog": {
+    "input": false, "tabLevel": false, "navigation": false, "reported": true, "focus": false,
+    "honors": {"cdp": ["accept", "text"], "dom": null},
+    "domLimits": {"*": "JS dialogs are only seen and answered through the debugger"}
+  }
+}

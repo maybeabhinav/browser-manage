@@ -1,0 +1,158 @@
+{
+ "action": "getTabTracking",
+ "cases": [
+  {
+   "name": "fresh",
+   "source": "ws0",
+   "action": "getTabTracking",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "data": {
+      "5": {
+       "createdAt": 1767225600000,
+       "lastVisitedAt": 1767225600000,
+       "totalFocusMs": 0,
+       "focusStartedAt": null,
+       "activationCount": 0,
+       "activationTimestamps": [],
+       "sessionCount": 1,
+       "openerTabId": null,
+       "openerDomain": "",
+       "domain": "site5.example.com",
+       "redirectCount": 0,
+       "redirectedFrom": ""
+      }
+     }
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "stored",
+   "source": "ws0",
+   "action": "getTabTracking",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabTracking": {
+       "5": {
+        "createdAt": 1767189600000,
+        "lastVisitedAt": 1767207600000,
+        "totalFocusMs": 60000,
+        "focusStartedAt": null,
+        "activationCount": 3,
+        "activationTimestamps": [
+         1767193200000,
+         1767200400000,
+         1767207600000
+        ],
+        "sessionCount": 2,
+        "openerTabId": null,
+        "openerDomain": "",
+        "domain": "site5.example.com",
+        "redirectCount": 0,
+        "redirectedFrom": ""
+       }
+      },
+      "trackingBoot": "00000001-0000-4000-8000-000000000001"
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "data": {
+      "5": {
+       "createdAt": 1767189600000,
+       "lastVisitedAt": 1767207600000,
+       "totalFocusMs": 60000,
+       "focusStartedAt": null,
+       "activationCount": 3,
+       "activationTimestamps": [
+        1767193200000,
+        1767200400000,
+        1767207600000
+       ],
+       "sessionCount": 2,
+       "openerTabId": null,
+       "openerDomain": "",
+       "domain": "site5.example.com",
+       "redirectCount": 0,
+       "redirectedFrom": ""
+      }
+     }
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no tabs",
+   "source": "ws0",
+   "action": "getTabTracking",
+   "payload": {},
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": []
+   },
+   "expect": {
+    "result": {
+     "data": {}
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

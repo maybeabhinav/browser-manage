@@ -1,0 +1,1177 @@
+{
+ "tool": "browser_read_page",
+ "cases": [
+  {
+   "name": "explicit:schema-required",
+   "source": "explicit",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Input validation error: 'tab_id' is a required property"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "explicit:empty-tab-id",
+   "source": "explicit",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": " ",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id is empty (did a shell variable expand to nothing?)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "explicit:handle",
+   "source": "explicit",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "docs",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "resolveTab",
+     "reply": {
+      "tabId": 5,
+      "how": "bound"
+     }
+    },
+    {
+     "action": "readPage",
+     "reply": {
+      "url": "https://docs.example.com/a",
+      "title": "Docs",
+      "scroll": {
+       "y": 0,
+       "height": 900,
+       "viewport": 900
+      },
+      "nodes": 1,
+      "tree": "button \"Go\" [ref=1]",
+      "chars": 19
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "url: https://docs.example.com/a\ntitle: Docs\nscroll: y=0 of 900 (viewport 900) · 1 nodes\nbutton \"Go\" [ref=1]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "resolveTab",
+      {
+       "name": "docs"
+      },
+      10
+     ],
+     [
+      "readPage",
+      {
+       "tabId": 5,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:handle-missing",
+   "source": "explicit",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "nope",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "resolveTab",
+     "reply": {
+      "error": "no tab handle 'nope' in profile work. Handles: docs. Create it: browser_tab name=nope url=<URL>",
+      "handle": null
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: no tab handle 'nope' in profile work. Handles: docs. Create it: browser_tab name=nope url=<URL>",
+     "{\"handle\": null}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "resolveTab",
+      {
+       "name": "nope"
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:handle-bad-name",
+   "source": "explicit",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "9lives!",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id '9lives!' is neither a tab id nor a handle name (a letter, then letters, digits, _ . -; at most 40)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "explicit:timeout-alive-read",
+   "source": "explicit",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": 5,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": {
+      "error": "readPage got no answer within 30s, but the extension is alive (it answered a ping): the tab is busy or the command is stuck on it; retrying is safe",
+      "extension_alive": true,
+      "retryable": true
+     }
+    }
+   ],
+   "wire": [
+    {
+     "action": "readPage",
+     "payload": {
+      "tabId": 5,
+      "filter": "interactive",
+      "maxChars": 30000,
+      "ref": null
+     },
+     "wait_s": 30,
+     "transfer_s": null,
+     "reply": {
+      "error": "timeout waiting for extension"
+     }
+    },
+    {
+     "action": "ping",
+     "payload": {},
+     "wait_s": 3,
+     "transfer_s": null,
+     "reply": "pong"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: readPage got no answer within 30s, but the extension is alive (it answered a ping): the tab is busy or the command is stuck on it; retrying is safe",
+     "{\"extension_alive\": true, \"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 5,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_args.py#8",
+   "source": "test_args.py:84",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id is empty (did a shell variable expand to nothing?)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_args.py#9",
+   "source": "test_args.py:84",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "  ",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id is empty (did a shell variable expand to nothing?)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_args.py#10",
+   "source": "test_args.py:84",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": null,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id is empty (did a shell variable expand to nothing?)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_args.py#13",
+   "source": "test_args.py:97",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id has 5000 digits: not a tab id"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_args.py#14",
+   "source": "test_args.py:104",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": 1,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": {
+      "url": "https://example.com/",
+      "title": "Example",
+      "scroll": {
+       "y": 0,
+       "height": 900,
+       "viewport": 900
+      },
+      "nodes": 1,
+      "tree": "button \"Go\" [ref=1]",
+      "chars": 19,
+      "truncated": false
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "url: https://example.com/\ntitle: Example\nscroll: y=0 of 900 (viewport 900) · 1 nodes\nbutton \"Go\" [ref=1]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#0",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": 5,
+    "filter": "all",
+    "ref": "ref_3",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": {
+      "url": "https://x.test/",
+      "title": "X",
+      "scroll": {
+       "y": 0,
+       "height": 900,
+       "viewport": 900
+      },
+      "nodes": 2,
+      "chars": 40,
+      "truncated": false,
+      "tree": "button \"Go\" [ref=1]\nlink \"Home\" [ref=2] href=\"/\""
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "url: https://x.test/\ntitle: X\nscroll: y=0 of 900 (viewport 900) · 2 nodes\nbutton \"Go\" [ref=1]\nlink \"Home\" [ref=2] href=\"/\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 5,
+       "filter": "all",
+       "maxChars": 30000,
+       "ref": "ref_3"
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#3",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": 5.5,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id '5.5' is neither a tab id nor a handle name (a letter, then letters, digits, _ . -; at most 40)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#18",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "stmt",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "resolveTab",
+     "reply": {
+      "tabId": 812,
+      "how": "bound"
+     }
+    },
+    {
+     "action": "readPage",
+     "reply": {
+      "url": "https://x.test/",
+      "title": "X",
+      "scroll": {
+       "y": 0,
+       "height": 900,
+       "viewport": 900
+      },
+      "nodes": 2,
+      "chars": 40,
+      "truncated": false,
+      "tree": "button \"Go\" [ref=1]\nlink \"Home\" [ref=2] href=\"/\""
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "url: https://x.test/\ntitle: X\nscroll: y=0 of 900 (viewport 900) · 2 nodes\nbutton \"Go\" [ref=1]\nlink \"Home\" [ref=2] href=\"/\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "resolveTab",
+      {
+       "name": "stmt"
+      },
+      10
+     ],
+     [
+      "readPage",
+      {
+       "tabId": 812,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#21",
+   "source": "test_page_tools.py:165",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "gone",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "resolveTab",
+     "reply": {
+      "error": "tab handle 'gone' has no open tab (last at https://x.test/). Reopen it: browser_tab name=gone",
+      "handle": "gone"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: tab handle 'gone' has no open tab (last at https://x.test/). Reopen it: browser_tab name=gone",
+     "{\"handle\": \"gone\"}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "resolveTab",
+      {
+       "name": "gone"
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#23",
+   "source": "test_page_tools.py:170",
+   "tool": "browser_read_page",
+   "args": {
+    "tab_id": "my tab",
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: tab_id 'my tab' is neither a tab id nor a handle name (a letter, then letters, digits, _ . -; at most 40)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_result_shapes.py#21",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#57",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#93",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#129",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#165",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#201",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "url: None\ntitle: None\nscroll: y=None of None (viewport None) · None nodes\n(no matching elements)"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#237",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#273",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "url: None\ntitle: None\nscroll: y=None of None (viewport None) · None nodes\n(no matching elements)\n[truncated: showing 30000 of None chars; narrow with ref= or filter=interactive]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#292",
+   "source": "test_result_shapes.py:88",
+   "tool": "browser_read_page",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readPage",
+     "reply": [
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readPage",
+      {
+       "tabId": 1,
+       "filter": "interactive",
+       "maxChars": 30000,
+       "ref": null
+      },
+      30
+     ]
+    ]
+   }
+  }
+ ]
+}

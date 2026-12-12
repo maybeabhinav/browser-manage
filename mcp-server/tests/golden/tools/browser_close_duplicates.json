@@ -1,0 +1,1060 @@
+{
+ "tool": "browser_close_duplicates",
+ "cases": [
+  {
+   "name": "test_analysis.py#1",
+   "source": "test_analysis.py:164",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://console.cloud.google.com/logs/query?project=alpha",
+       "title": "Logs",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://console.cloud.google.com/logs/query?project=beta",
+       "title": "Logs",
+       "groupId": -1
+      },
+      {
+       "id": 3,
+       "url": "https://console.cloud.google.com/logs/query?project=alpha",
+       "title": "Logs",
+       "groupId": -1
+      },
+      {
+       "id": 4,
+       "url": "https://example.com/a#x",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 5,
+       "url": "https://example.com/a#y",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 6,
+       "url": "https://github.com/o/r/issues/9",
+       "title": "Sign in fails on Safari · Issue #9",
+       "groupId": -1
+      },
+      {
+       "id": 7,
+       "url": "https://accounts.google.com/v3/signin/identifier",
+       "title": "Sign in - Google Accounts",
+       "groupId": -1
+      },
+      {
+       "id": 14,
+       "url": "https://app.example.com/oauth/callback?code=1",
+       "title": "",
+       "groupId": -1
+      },
+      {
+       "id": 15,
+       "url": "https://app.example.com/signin?next=%2Fhome",
+       "title": "Sign in",
+       "groupId": -1
+      },
+      {
+       "id": 18,
+       "url": "https://signin.ebay.com/ws/eBayISAPI.dll?SignIn",
+       "title": "Sign in or Register | eBay",
+       "groupId": -1
+      },
+      {
+       "id": 19,
+       "url": "https://old.example.com/signin.html",
+       "title": "Login",
+       "groupId": -1
+      },
+      {
+       "id": 20,
+       "url": "https://app.example.com/signin-oidc",
+       "title": "",
+       "groupId": -1
+      },
+      {
+       "id": 16,
+       "url": "https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits",
+       "title": "Signing commits",
+       "groupId": -1
+      },
+      {
+       "id": 17,
+       "url": "https://example.com/blog/signing-day",
+       "title": "Signing day",
+       "groupId": -1
+      },
+      {
+       "id": 8,
+       "url": "edge://newtab/",
+       "title": "New tab",
+       "groupId": -1
+      },
+      {
+       "id": 9,
+       "url": "about:newtab",
+       "title": "",
+       "groupId": -1
+      },
+      {
+       "id": 10,
+       "url": "https://github.com/o/r/pull/1",
+       "title": "PR 1",
+       "groupId": -1
+      },
+      {
+       "id": 11,
+       "url": "https://github.com/o/r/pull/2",
+       "title": "PR 2",
+       "groupId": -1
+      },
+      {
+       "id": 12,
+       "url": "https://console.cloud.google.com/logs/query?project=alpha",
+       "title": "Logs",
+       "groupId": 5
+      },
+      {
+       "id": 13,
+       "url": "https://www.google.com/search?q=x",
+       "title": "x - Google Search",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": {
+      "closed": 4
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Closed 4 duplicate tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        3,
+        12,
+        8,
+        9
+       ]
+      },
+      12.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#3",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#39",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#75",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#111",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "No duplicate tabs found"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#147",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "No duplicate tabs found"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#183",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#219",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#255",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'tabs': 'x', 'tabIds': 'x', 'opened': None, 'lines': 'x', 'scroll': None, 'matches': None, 'messages': None, 'requests': [None, 1], 'result': None, 'data': 'x', 'viewport': 'x', 'crop': None, 'truncated': True}",
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#330",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Closed 1 duplicate tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        10
+       ]
+      },
+      10.5
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#337",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": true
+    }
+   ],
+   "expect": {
+    "content": [
+     "Closed 1 duplicate tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        10
+       ]
+      },
+      10.5
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#344",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": 0
+    }
+   ],
+   "expect": {
+    "content": [
+     "Closed 1 duplicate tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        10
+       ]
+      },
+      10.5
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#351",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": [
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Closed 1 duplicate tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        10
+       ]
+      },
+      10.5
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#358",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": "done"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Closed 1 duplicate tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        10
+       ]
+      },
+      10.5
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#365",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Closed 1 duplicate tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        10
+       ]
+      },
+      10.5
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#372",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_close_duplicates",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "closeTabs",
+     "reply": {
+      "error": "boom",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "closeTabs",
+      {
+       "tabIds": [
+        10
+       ]
+      },
+      10.5
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,456 @@
+{
+ "tool": "browser_record_cleanup",
+ "cases": [
+  {
+   "name": "test_result_shapes.py#16",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#52",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"oops\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#88",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "5"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#124",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  1,\n  \"x\",\n  null\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#160",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": \"a\",\n    \"url\": null,\n    \"title\": null,\n    \"groupInfo\": \"g\",\n    \"groupId\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#196",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"ok\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#232",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#268",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": \"x\",\n  \"tabIds\": \"x\",\n  \"opened\": null,\n  \"lines\": \"x\",\n  \"scroll\": null,\n  \"matches\": null,\n  \"messages\": null,\n  \"requests\": [\n    null,\n    1\n  ],\n  \"result\": null,\n  \"data\": \"x\",\n  \"viewport\": \"x\",\n  \"crop\": null,\n  \"truncated\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_bm.py#9",
+   "source": "test_bm.py",
+   "tool": "browser_record_cleanup",
+   "args": {
+    "profile": "edge-x",
+    "kept": [
+     {
+      "tabId": 1,
+      "domain": "github.com"
+     },
+     {
+      "tabId": 2,
+      "domain": "docs.example.com"
+     }
+    ],
+    "closed": []
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "3014c082",
+     "name": "edge-x",
+     "sock": "<RUN>/tab-manager-edge-3014c082.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "recordCleanupResult",
+     "reply": {
+      "recorded": 2
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"recorded\": 2\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "recordCleanupResult",
+      {
+       "kept": [
+        {
+         "tabId": 1,
+         "domain": "github.com"
+        },
+        {
+         "tabId": 2,
+         "domain": "docs.example.com"
+        }
+       ],
+       "closed": []
+      },
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

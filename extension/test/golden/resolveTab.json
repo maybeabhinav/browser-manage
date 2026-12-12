@@ -1,0 +1,208 @@
+{
+ "action": "resolveTab",
+ "cases": [
+  {
+   "name": "bound",
+   "source": "ws0",
+   "action": "resolveTab",
+   "payload": {
+    "name": "docs"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 5,
+        "boot": "00000001-0000-4000-8000-000000000001",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "tabId": 5,
+     "how": "bound"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "unknown",
+   "source": "ws0",
+   "action": "resolveTab",
+   "payload": {
+    "name": "nope"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "profileName": "work",
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 5,
+        "boot": "00000001-0000-4000-8000-000000000001",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "no tab handle 'nope' in profile work. Handles: docs. Create it: browser_tab name=nope url=<URL>",
+     "handle": null
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no open tab",
+   "source": "ws0",
+   "action": "resolveTab",
+   "payload": {
+    "name": "docs"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [],
+    "storage": {
+     "local": {
+      "tabHandles": {
+       "docs": {
+        "name": "docs",
+        "tabId": 5,
+        "boot": "00000001-0000-4000-8000-000000000001",
+        "lastUrl": "https://site5.example.com/page",
+        "url": "https://site5.example.com/page",
+        "match": "site5.example.com/page",
+        "group": null,
+        "color": "blue",
+        "updated": 1767222000000
+       }
+      }
+     },
+     "session": {
+      "bootId": "00000001-0000-4000-8000-000000000001"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "tab handle 'docs' has no open tab (last at https://site5.example.com/page). Reopen it: browser_tab name=docs",
+     "handle": {
+      "name": "docs",
+      "lastUrl": "https://site5.example.com/page",
+      "url": "https://site5.example.com/page",
+      "match": "site5.example.com/page",
+      "group": null
+     }
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "bad name",
+   "source": "ws0",
+   "action": "resolveTab",
+   "payload": {
+    "name": "A B"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "bad handle name \"A B\": a letter first, then up to 39 of a-z 0-9 _ . - (case doesn't matter)",
+     "handle": null
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

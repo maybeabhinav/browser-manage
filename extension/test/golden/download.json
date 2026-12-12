@@ -1,0 +1,605 @@
+{
+ "action": "download",
+ "cases": [
+  {
+   "name": "url, page mode",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "url": "/file.txt"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "status": 200,
+     "mime": "text/plain",
+     "url": "https://example.com/file.txt",
+     "disposition": null,
+     "bytes": 5,
+     "b64": "aGVsbG8=",
+     "mode": "page"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "pageDownload",
+      "args": [
+       "https://site5.example.com/file.txt",
+       50282496
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "scriptLog"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "selector",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "selector": "a.dl"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "status": 200,
+     "mime": "text/plain",
+     "url": "https://example.com/file.txt",
+     "disposition": null,
+     "bytes": 5,
+     "b64": "aGVsbG8=",
+     "mode": "page"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "pageDownload",
+      "args": [
+       "https://site5.example.com/file.txt",
+       50282496
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "scriptLog"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "text",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "text": "Download"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "status": 200,
+     "mime": "text/plain",
+     "url": "https://example.com/file.txt",
+     "disposition": null,
+     "bytes": 5,
+     "b64": "aGVsbG8=",
+     "mode": "page"
+    },
+    "calls": [
+     {
+      "api": "scripting.executeScript",
+      "fn": "markByText",
+      "world": "MAIN",
+      "args": [
+       "Download",
+       "data-bm-text-<mark>"
+      ],
+      "allFrames": false
+     },
+     {
+      "api": "scripting.executeScript",
+      "fn": "unmarkText",
+      "world": "MAIN",
+      "args": [
+       "data-bm-text-<mark>"
+      ],
+      "allFrames": false
+     },
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "pageDownload",
+      "args": [
+       "https://site5.example.com/file.txt",
+       50282496
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "scriptLog"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no target",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "download needs url, selector, ref or text"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "two targets",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "url": "/a",
+    "selector": "a"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "give exactly one of url, selector, ref, text (got url and selector)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "http error",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "url": "/missing"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "pageDownload": {
+      "status": 404,
+      "url": "https://site5.example.com/missing",
+      "bodyStart": "Not Found"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "GET https://site5.example.com/missing returned 404; nothing written",
+     "status": 404,
+     "bodyStart": "Not Found"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "pageDownload",
+      "args": [
+       "https://site5.example.com/missing",
+       50282496
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "scriptLog"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "page fails, extension fetches",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "url": "https://files.example.com/a.txt"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "pageDownload": {
+      "fetchError": "TypeError: Failed to fetch"
+     }
+    },
+    "fetch": {
+     "https://files.example.com/a.txt": {
+      "status": 200,
+      "headers": {
+       "content-type": "text/plain"
+      },
+      "b64": "aGVsbG8="
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "status": 200,
+     "mime": "text/plain",
+     "url": "https://files.example.com/a.txt",
+     "disposition": null,
+     "bytes": 5,
+     "b64": "aGVsbG8=",
+     "mode": "extension"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "pageDownload",
+      "args": [
+       "https://files.example.com/a.txt",
+       50282496
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "scriptLog"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "both fail",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "url": "https://files.example.com/a.txt"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "pageDownload": {
+      "fetchError": "TypeError: Failed to fetch"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "fetching https://files.example.com/a.txt failed in the page (TypeError: Failed to fetch) and from the extension (fetch failed); nothing written"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Runtime.evaluate",
+      "fn": "pageDownload",
+      "args": [
+       "https://files.example.com/a.txt",
+       50282496
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "scriptLog"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "not allowlisted",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "url": "/a.txt"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "storage": {
+     "local": {
+      "scriptAllowlist": [
+       "github.com"
+      ]
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "Domain 'site5.example.com' is not in the script allowlist. Add it from the extension popup (Script allowlist).",
+     "allowlist": [
+      "github.com"
+     ]
+    },
+    "calls": [
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "scriptLog"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "element without a url",
+   "source": "ws0",
+   "action": "download",
+   "payload": {
+    "tabId": 5,
+    "selector": "#d"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "linkTarget": {
+      "error": "no url",
+      "tag": "div"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "#d (<div>) has no URL to fetch (no href, src or data): click it instead, then save what it loaded with browser_read_network request_id=… out_path=…"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

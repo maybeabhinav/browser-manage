@@ -1,0 +1,1268 @@
+{
+ "tool": "browser_smart_cleanup",
+ "cases": [
+  {
+   "name": "test_analysis.py#0",
+   "source": "test_analysis.py:159",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "gh": {
+    "o/r/pull/1": "merged",
+    "o/r/pull/2": "open"
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://console.cloud.google.com/logs/query?project=alpha",
+       "title": "Logs",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://console.cloud.google.com/logs/query?project=beta",
+       "title": "Logs",
+       "groupId": -1
+      },
+      {
+       "id": 3,
+       "url": "https://console.cloud.google.com/logs/query?project=alpha",
+       "title": "Logs",
+       "groupId": -1
+      },
+      {
+       "id": 4,
+       "url": "https://example.com/a#x",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 5,
+       "url": "https://example.com/a#y",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 6,
+       "url": "https://github.com/o/r/issues/9",
+       "title": "Sign in fails on Safari · Issue #9",
+       "groupId": -1
+      },
+      {
+       "id": 7,
+       "url": "https://accounts.google.com/v3/signin/identifier",
+       "title": "Sign in - Google Accounts",
+       "groupId": -1
+      },
+      {
+       "id": 14,
+       "url": "https://app.example.com/oauth/callback?code=1",
+       "title": "",
+       "groupId": -1
+      },
+      {
+       "id": 15,
+       "url": "https://app.example.com/signin?next=%2Fhome",
+       "title": "Sign in",
+       "groupId": -1
+      },
+      {
+       "id": 18,
+       "url": "https://signin.ebay.com/ws/eBayISAPI.dll?SignIn",
+       "title": "Sign in or Register | eBay",
+       "groupId": -1
+      },
+      {
+       "id": 19,
+       "url": "https://old.example.com/signin.html",
+       "title": "Login",
+       "groupId": -1
+      },
+      {
+       "id": 20,
+       "url": "https://app.example.com/signin-oidc",
+       "title": "",
+       "groupId": -1
+      },
+      {
+       "id": 16,
+       "url": "https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits",
+       "title": "Signing commits",
+       "groupId": -1
+      },
+      {
+       "id": 17,
+       "url": "https://example.com/blog/signing-day",
+       "title": "Signing day",
+       "groupId": -1
+      },
+      {
+       "id": 8,
+       "url": "edge://newtab/",
+       "title": "New tab",
+       "groupId": -1
+      },
+      {
+       "id": 9,
+       "url": "about:newtab",
+       "title": "",
+       "groupId": -1
+      },
+      {
+       "id": 10,
+       "url": "https://github.com/o/r/pull/1",
+       "title": "PR 1",
+       "groupId": -1
+      },
+      {
+       "id": 11,
+       "url": "https://github.com/o/r/pull/2",
+       "title": "PR 2",
+       "groupId": -1
+      },
+      {
+       "id": 12,
+       "url": "https://console.cloud.google.com/logs/query?project=alpha",
+       "title": "Logs",
+       "groupId": 5
+      },
+      {
+       "id": 13,
+       "url": "https://www.google.com/search?q=x",
+       "title": "x - Google Search",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": []
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": []
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": []
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 20,\n  \"merged_prs\": [\n    {\n      \"id\": 10,\n      \"title\": \"PR 1\",\n      \"url\": \"https://github.com/o/r/pull/1\"\n    }\n  ],\n  \"signin_pages\": [\n    {\n      \"id\": 7,\n      \"title\": \"Sign in - Google Accounts\",\n      \"url\": \"https://accounts.google.com/v3/signin/identifier\"\n    },\n    {\n      \"id\": 14,\n      \"title\": \"\",\n      \"url\": \"https://app.example.com/oauth/callback?code=1\"\n    },\n    {\n      \"id\": 15,\n      \"title\": \"Sign in\",\n      \"url\": \"https://app.example.com/signin?next=%2Fhome\"\n    },\n    {\n      \"id\": 18,\n      \"title\": \"Sign in or Register | eBay\",\n      \"url\": \"https://signin.ebay.com/ws/eBayISAPI.dll?SignIn\"\n    },\n    {\n      \"id\": 19,\n      \"title\": \"Login\",\n      \"url\": \"https://old.example.com/signin.html\"\n    },\n    {\n      \"id\": 20,\n      \"title\": \"\",\n      \"url\": \"https://app.example.com/signin-oidc\"\n    }\n  ],\n  \"new_tabs\": [\n    {\n      \"id\": 8,\n      \"title\": \"New tab\",\n      \"url\": \"edge://newtab/\"\n    },\n    {\n      \"id\": 9,\n      \"title\": \"\",\n      \"url\": \"about:newtab\"\n    }\n  ],\n  \"search_results\": [\n    {\n      \"id\": 13,\n      \"title\": \"x - Google Search\",\n      \"url\": \"https://www.google.com/search?q=x\"\n    }\n  ],\n  \"duplicates\": [\n    {\n      \"id\": 3,\n      \"title\": \"Logs\",\n      \"url\": \"https://console.cloud.google.com/logs/query?project=alpha\"\n    }\n  ],\n  \"safe_to_close_ids\": [\n    10,\n    7,\n    14,\n    15,\n    18,\n    19,\n    20,\n    8,\n    9,\n    13,\n    3\n  ],\n  \"safe_to_close_count\": 11,\n  \"open_prs_count\": 1,\n  \"grouped_count\": 1,\n  \"keep_count\": 7\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ],
+    "gh_calls": [
+     [
+      "gh",
+      "pr",
+      "view",
+      "https://github.com/o/r/pull/1",
+      "--json",
+      "state",
+      "-q",
+      ".state"
+     ],
+     [
+      "gh",
+      "pr",
+      "view",
+      "https://github.com/o/r/pull/2",
+      "--json",
+      "state",
+      "-q",
+      ".state"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_classifier.py#1",
+   "source": "test_classifier.py:135",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.com/1",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://b.com/2",
+       "title": "B",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 600,
+         "idleMinutes": 600,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 601,
+         "idleMinutes": 601,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 602,
+         "idleMinutes": 602,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 603,
+         "idleMinutes": 603,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 604,
+         "idleMinutes": 604,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 605,
+         "idleMinutes": 605,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 606,
+         "idleMinutes": 606,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 607,
+         "idleMinutes": 607,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 608,
+         "idleMinutes": 608,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 609,
+         "idleMinutes": 609,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 610,
+         "idleMinutes": 610,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 611,
+         "idleMinutes": 611,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 612,
+         "idleMinutes": 612,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 613,
+         "idleMinutes": 613,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 614,
+         "idleMinutes": 614,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 615,
+         "idleMinutes": 615,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 616,
+         "idleMinutes": 616,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 617,
+         "idleMinutes": 617,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 618,
+         "idleMinutes": 618,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 619,
+         "idleMinutes": 619,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 600,
+         "idleMinutes": 5,
+         "activationCount": 10
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 601,
+         "idleMinutes": 6,
+         "activationCount": 11
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 602,
+         "idleMinutes": 7,
+         "activationCount": 12
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 603,
+         "idleMinutes": 8,
+         "activationCount": 13
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 604,
+         "idleMinutes": 9,
+         "activationCount": 14
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 605,
+         "idleMinutes": 10,
+         "activationCount": 15
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 606,
+         "idleMinutes": 11,
+         "activationCount": 16
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 607,
+         "idleMinutes": 12,
+         "activationCount": 17
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 608,
+         "idleMinutes": 13,
+         "activationCount": 18
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 609,
+         "idleMinutes": 14,
+         "activationCount": 19
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 610,
+         "idleMinutes": 5,
+         "activationCount": 10
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 611,
+         "idleMinutes": 6,
+         "activationCount": 11
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 612,
+         "idleMinutes": 7,
+         "activationCount": 12
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 613,
+         "idleMinutes": 8,
+         "activationCount": 13
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 614,
+         "idleMinutes": 9,
+         "activationCount": 14
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 615,
+         "idleMinutes": 10,
+         "activationCount": 15
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 616,
+         "idleMinutes": 11,
+         "activationCount": 16
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 617,
+         "idleMinutes": 12,
+         "activationCount": 17
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 618,
+         "idleMinutes": 13,
+         "activationCount": 18
+        }
+       },
+       {
+        "outcome": "kept",
+        "features": {
+         "ageMinutes": 619,
+         "idleMinutes": 14,
+         "activationCount": 19
+        }
+       }
+      ]
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "data": {}
+     }
+    },
+    {
+     "action": "getTabTracking",
+     "reply": {
+      "data": {
+       "1": {
+        "createdAt": 0,
+        "lastVisitedAt": 0,
+        "activationCount": 0,
+        "domain": "a.com"
+       },
+       "2": {
+        "createdAt": 0,
+        "lastVisitedAt": 38100000,
+        "activationCount": 15,
+        "domain": "b.com"
+       }
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 2,\n  \"safe_to_close_ids\": [],\n  \"safe_to_close_count\": 0,\n  \"keep_count\": 2,\n  \"predicted_disposable\": [],\n  \"prediction_stats\": {\n    \"total_decisions\": 40,\n    \"confidence\": \"low\"\n  }\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_classifier.py#4",
+   "source": "test_classifier.py:147",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 1,
+       "url": "https://a.com/1",
+       "title": "A",
+       "groupId": -1
+      },
+      {
+       "id": 2,
+       "url": "https://b.com/2",
+       "title": "B",
+       "groupId": -1
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": {
+      "data": [
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 600,
+         "idleMinutes": 600,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 601,
+         "idleMinutes": 601,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 602,
+         "idleMinutes": 602,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 603,
+         "idleMinutes": 603,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 604,
+         "idleMinutes": 604,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 605,
+         "idleMinutes": 605,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 606,
+         "idleMinutes": 606,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 607,
+         "idleMinutes": 607,
+         "activationCount": 1
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 608,
+         "idleMinutes": 608,
+         "activationCount": 0
+        }
+       },
+       {
+        "outcome": "closed",
+        "features": {
+         "ageMinutes": 609,
+         "idleMinutes": 609,
+         "activationCount": 1
+        }
+       }
+      ]
+     }
+    },
+    {
+     "action": "getDomainStats",
+     "reply": {
+      "error": "getDomainStats got no answer within 10s",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 2,\n  \"warnings\": [\n    \"no predictions: Error: getDomainStats got no answer within 10s\"\n  ],\n  \"safe_to_close_ids\": [],\n  \"safe_to_close_count\": 0,\n  \"keep_count\": 2\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#13",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#49",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#85",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#121",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getDomainStats",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "getTabTracking",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 0,\n  \"safe_to_close_ids\": [],\n  \"safe_to_close_count\": 0\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#157",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getDecisionLog",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getDomainStats",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "getTabTracking",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"total\": 0,\n  \"safe_to_close_ids\": [],\n  \"safe_to_close_count\": 0\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "getDecisionLog",
+      {},
+      10
+     ],
+     [
+      "getDomainStats",
+      {},
+      10
+     ],
+     [
+      "getTabTracking",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#193",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#229",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#265",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_smart_cleanup",
+   "args": {
+    "profile": "p",
+    "check_prs": false
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'tabs': 'x', 'tabIds': 'x', 'opened': None, 'lines': 'x', 'scroll': None, 'matches': None, 'messages': None, 'requests': [None, 1], 'result': None, 'data': 'x', 'viewport': 'x', 'crop': None, 'truncated': True}",
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

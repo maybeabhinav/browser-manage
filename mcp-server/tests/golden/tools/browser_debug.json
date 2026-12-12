@@ -1,0 +1,570 @@
+{
+ "tool": "browser_debug",
+ "cases": [
+  {
+   "name": "explicit:debug-one-shot",
+   "source": "explicit",
+   "tool": "browser_debug",
+   "args": {
+    "tab_id": 5,
+    "action": "start",
+    "duration_ms": 1500,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": {
+      "capturing": false,
+      "started": true,
+      "stopped": true,
+      "durationMs": 1500
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"capturing\": false, \"started\": true, \"stopped\": true, \"durationMs\": 1500}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 5,
+       "mode": "start",
+       "reload": false,
+       "durationMs": 1500
+      },
+      51.5
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#78",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_debug",
+   "args": {
+    "tab_id": 13,
+    "action": "start",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": {
+      "error": "Console/network capture needs the debugger, which this tab refuses"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: Console/network capture needs the debugger, which this tab refuses"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 13,
+       "mode": "start",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#79",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_debug",
+   "args": {
+    "tab_id": 1,
+    "action": "start",
+    "reload": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": {
+      "capturing": true,
+      "started": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"capturing\": true, \"started\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "start",
+       "reload": true,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#30",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#66",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#102",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#138",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#174",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#210",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#246",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#282",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_debug",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "debugCapture",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "debugCapture",
+      {
+       "tabId": 1,
+       "mode": "status",
+       "reload": false,
+       "durationMs": 0
+      },
+      50.0
+     ]
+    ]
+   }
+  }
+ ]
+}

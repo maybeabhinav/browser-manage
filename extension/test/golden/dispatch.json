@@ -1,0 +1,746 @@
+{
+ "action": "dispatch",
+ "cases": [
+  {
+   "name": "unknown action",
+   "source": "ws0",
+   "action": "noSuchAction",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "Unknown action: noSuchAction"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "browser page refused",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "chrome://settings/",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "chrome://settings/ is a browser page: browsers let no extension read, screenshot or click their own pages (settings, new tab, web store). Ask the user to do it there, set it by browser policy, or navigate the tab elsewhere.",
+     "browserPage": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "web store refused",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://chromewebstore.google.com/detail/x",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "https://chromewebstore.google.com/detail/x is a browser page: browsers let no extension read, screenshot or click their own pages (settings, new tab, web store). Ask the user to do it there, set it by browser policy, or navigate the tab elsewhere.",
+     "browserPage": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "about:blank allowed",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "about:blank",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "url": "about:blank",
+     "title": "Tab 5",
+     "scroll": {
+      "y": 0,
+      "height": 900,
+      "viewport": 900
+     },
+     "nodes": 1,
+     "tree": "button \"Go\" [ref=1]",
+     "chars": 19,
+     "truncated": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "pending url refused",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "",
+      "title": "Tab 5",
+      "active": false,
+      "pendingUrl": "edge://newtab/"
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "edge://newtab/ is a browser page: browsers let no extension read, screenshot or click their own pages (settings, new tab, web store). Ask the user to do it there, set it by browser policy, or navigate the tab elsewhere.",
+     "browserPage": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "discarded tab loaded first",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false,
+      "discarded": true
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "url": "https://site5.example.com/page",
+     "title": "T https://site5.example.com/page",
+     "scroll": {
+      "y": 0,
+      "height": 900,
+      "viewport": 900
+     },
+     "nodes": 1,
+     "tree": "button \"Go\" [ref=1]",
+     "chars": 19,
+     "truncated": false,
+     "loaded": "the tab was discarded (the browser unloaded it to save memory), so it was reloaded first"
+    },
+    "calls": [
+     {
+      "api": "tabs.reload",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 600
+   }
+  },
+  {
+   "name": "unloaded tab loaded first",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false,
+      "status": "unloaded"
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "url": "https://site5.example.com/page",
+     "title": "T https://site5.example.com/page",
+     "scroll": {
+      "y": 0,
+      "height": 900,
+      "viewport": 900
+     },
+     "nodes": 1,
+     "tree": "button \"Go\" [ref=1]",
+     "chars": 19,
+     "truncated": false,
+     "loaded": "the tab had not loaded since the browser restarted, so it was loaded first"
+    },
+    "calls": [
+     {
+      "api": "tabs.reload",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 600
+   }
+  },
+  {
+   "name": "unloaded tab still loading",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false,
+      "status": "unloaded"
+     }
+    ],
+    "loadMs": 60000
+   },
+   "expect": {
+    "result": {
+     "url": "https://site5.example.com/page",
+     "title": "T https://site5.example.com/page",
+     "scroll": {
+      "y": 0,
+      "height": 900,
+      "viewport": 900
+     },
+     "nodes": 1,
+     "tree": "button \"Go\" [ref=1]",
+     "chars": 19,
+     "truncated": false,
+     "loaded": "the tab had not loaded since the browser restarted; it was reloaded but was still loading after 20s"
+    },
+    "calls": [
+     {
+      "api": "tabs.reload",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "storage.local.set",
+      "args": [
+       [
+        "tabTracking",
+        "activeTabId",
+        "trackingBoot"
+       ]
+      ]
+     }
+    ],
+    "elapsedMs": 20100
+   }
+  },
+  {
+   "name": "gone tab",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 99
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "tab 99 no longer exists (closed, or the browser restarted and renumbered its tabs). Find it: browser_get_tabs_ext url_contains=<part of its URL>, or name it so it survives restarts: browser_tab name=<name> url=<URL>",
+     "gone": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "tabId not a number",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": "5"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "tabId (number) required"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "tab-level navigate on a browser page",
+   "source": "ws0",
+   "action": "action",
+   "payload": {
+    "tabId": 5,
+    "action": "navigate",
+    "url": "https://example.com/x"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "chrome://settings/",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "action": "navigate",
+     "tab_id": 5,
+     "url": "https://example.com/x",
+     "title": "T https://example.com/x",
+     "ready": "complete",
+     "settled_ms": 500,
+     "painted": false,
+     "changed": {
+      "url": {
+       "from": "chrome://settings/",
+       "to": "https://example.com/x"
+      },
+      "title": {
+       "from": "Tab 5",
+       "to": "T https://example.com/x"
+      }
+     }
+    },
+    "calls": [
+     {
+      "api": "tabs.update",
+      "args": [
+       5,
+       {
+        "url": "https://example.com/x"
+       }
+      ]
+     },
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Page.startScreencast"
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "Page.stopScreencast"
+     }
+    ],
+    "elapsedMs": 1100
+   }
+  },
+  {
+   "name": "tab-level on a discarded tab: no load",
+   "source": "ws0",
+   "action": "action",
+   "payload": {
+    "tabId": 5,
+    "action": "back"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false,
+      "discarded": true
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "Cannot find a next page in history."
+    },
+    "calls": [
+     {
+      "api": "tabs.goBack",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "scripting.executeScript",
+      "fn": "historyGo",
+      "world": "ISOLATED",
+      "args": [
+       -1
+      ],
+      "allFrames": false
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "url_contains alone on a discarded tab: no load",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "urlContains": "site5",
+    "timeoutMs": 100
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false,
+      "discarded": true
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "matched": "url containing \"site5\"",
+     "elapsedMs": 0,
+     "url": "https://site5.example.com/page",
+     "painted": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "selector on a discarded tab: loaded",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "selector": "#a",
+    "timeoutMs": 100
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false,
+      "discarded": true
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "matched": "selector #a",
+     "elapsedMs": 0,
+     "url": "https://site5.example.com/page",
+     "painted": false,
+     "loaded": "the tab was discarded (the browser unloaded it to save memory), so it was reloaded first"
+    },
+    "calls": [
+     {
+      "api": "tabs.reload",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 600
+   }
+  },
+  {
+   "name": "status on a discarded tab: no load",
+   "source": "ws0",
+   "action": "debugCapture",
+   "payload": {
+    "tabId": 5,
+    "mode": "status"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false,
+      "discarded": true
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "capturing": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "from the popup",
+   "source": "ws0",
+   "action": "getTabs",
+   "payload": {},
+   "ctx": {
+    "source": "popup",
+    "sender": {
+     "id": "fakeextensionid"
+    }
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "title": "Tab 5",
+      "url": "https://site5.example.com/page",
+      "groupId": -1,
+      "groupInfo": null,
+      "active": false,
+      "pinned": false,
+      "discarded": false,
+      "status": "complete",
+      "handle": null
+     }
+    ],
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

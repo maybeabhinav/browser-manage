@@ -1,0 +1,1571 @@
+{
+ "tool": "browser_create_group",
+ "cases": [
+  {
+   "name": "test_result_shapes.py#0",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#36",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#72",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#108",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'G' with 1 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "G",
+       "color": "blue",
+       "tabIds": [
+        1
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#144",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'G' with 1 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "G",
+       "color": "blue",
+       "tabIds": [
+        1
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#180",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'ok': True}",
+     "{\"ok\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#216",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#252",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: {'tabs': 'x', 'tabIds': 'x', 'opened': None, 'lines': 'x', 'scroll': None, 'matches': None, 'messages': None, 'requests': [None, 1], 'result': None, 'data': 'x', 'viewport': 'x', 'crop': None, 'truncated': True}",
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#327",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "New",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'New' with 2 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "New",
+       "color": "blue",
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#328",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "addToGroup",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Added 2 tabs to existing group 'G'"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "addToGroup",
+      {
+       "groupId": 7,
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#334",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "New",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": true
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'New' with 2 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "New",
+       "color": "blue",
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#335",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "addToGroup",
+     "reply": true
+    }
+   ],
+   "expect": {
+    "content": [
+     "Added 2 tabs to existing group 'G'"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "addToGroup",
+      {
+       "groupId": 7,
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#341",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "New",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": 0
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'New' with 2 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "New",
+       "color": "blue",
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#342",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "addToGroup",
+     "reply": 0
+    }
+   ],
+   "expect": {
+    "content": [
+     "Added 2 tabs to existing group 'G'"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "addToGroup",
+      {
+       "groupId": 7,
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#348",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "New",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": [
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'New' with 2 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "New",
+       "color": "blue",
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#349",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "addToGroup",
+     "reply": [
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Added 2 tabs to existing group 'G'"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "addToGroup",
+      {
+       "groupId": 7,
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#355",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "New",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": "done"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'New' with 2 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "New",
+       "color": "blue",
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#356",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "addToGroup",
+     "reply": "done"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Added 2 tabs to existing group 'G'"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "addToGroup",
+      {
+       "groupId": 7,
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#362",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "New",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Created group 'New' with 2 tabs"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "New",
+       "color": "blue",
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#363",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "addToGroup",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Added 2 tabs to existing group 'G'"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "addToGroup",
+      {
+       "groupId": 7,
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#369",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "New",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "createGroup",
+     "reply": {
+      "error": "boom",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "createGroup",
+      {
+       "name": "New",
+       "color": "blue",
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#370",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_create_group",
+   "args": {
+    "profile": "p",
+    "name": "G",
+    "tab_ids": [
+     1,
+     2
+    ]
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabs",
+     "reply": [
+      {
+       "id": 9,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": 7,
+       "groupInfo": {
+        "title": "G",
+        "color": "blue"
+       }
+      },
+      {
+       "id": 10,
+       "url": "https://x.test/",
+       "title": "X",
+       "groupId": -1,
+       "groupInfo": null
+      }
+     ]
+    },
+    {
+     "action": "addToGroup",
+     "reply": {
+      "error": "boom",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabs",
+      {},
+      10
+     ],
+     [
+      "addToGroup",
+      {
+       "groupId": 7,
+       "tabIds": [
+        1,
+        2
+       ]
+      },
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

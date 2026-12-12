@@ -1,0 +1,35 @@
+{
+ "tool": "browser_list_tabs",
+ "cases": [
+  {
+   "name": "test_args.py#15",
+   "source": "test_args.py:120",
+   "tool": "browser_list_tabs",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown tool browser_list_tabs. Did you mean browser_get_tabs_ext? (mcp-call browser-manage --tools lists all 24)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  }
+ ]
+}

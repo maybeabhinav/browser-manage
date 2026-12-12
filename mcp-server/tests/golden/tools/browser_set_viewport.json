@@ -1,0 +1,919 @@
+{
+ "tool": "browser_set_viewport",
+ "cases": [
+  {
+   "name": "explicit:viewport-report",
+   "source": "explicit",
+   "tool": "browser_set_viewport",
+   "args": {
+    "tab_id": 5,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "viewport": null,
+      "measured": {
+       "width": 1280,
+       "height": 800,
+       "dpr": 2,
+       "touch": false
+      }
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"viewport\": null, \"measured\": {\"width\": 1280, \"height\": 800, \"dpr\": 2, \"touch\": false}}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 5
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:viewport-mobile",
+   "source": "explicit",
+   "tool": "browser_set_viewport",
+   "args": {
+    "tab_id": 5,
+    "width": 390,
+    "height": 844,
+    "dpr": 3,
+    "mobile": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "ok": true,
+      "viewport": {
+       "width": 390,
+       "height": 844,
+       "dpr": 3,
+       "mobile": true
+      },
+      "measured": {
+       "width": 390,
+       "height": 844,
+       "dpr": 3,
+       "touch": true
+      },
+      "note": "Override stays"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true, \"viewport\": {\"width\": 390, \"height\": 844, \"dpr\": 3, \"mobile\": true}, \"measured\": {\"width\": 390, \"height\": 844, \"dpr\": 3, \"touch\": true}, \"note\": \"Override stays\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 5,
+       "width": 390,
+       "height": 844,
+       "dpr": 3,
+       "mobile": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:viewport-reset",
+   "source": "explicit",
+   "tool": "browser_set_viewport",
+   "args": {
+    "tab_id": 5,
+    "reset": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "ok": true,
+      "viewport": null,
+      "note": "no override was set"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true, \"viewport\": null, \"note\": \"no override was set\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 5,
+       "reset": true
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:viewport-one-side",
+   "source": "explicit",
+   "tool": "browser_set_viewport",
+   "args": {
+    "tab_id": 5,
+    "width": 390,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: give both width and height"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "explicit:viewport-refused",
+   "source": "explicit",
+   "tool": "browser_set_viewport",
+   "args": {
+    "tab_id": 5,
+    "width": 40000,
+    "height": 800,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "error": "width and height must be whole CSS px in 100..7680"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: width and height must be whole CSS px in 100..7680"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 5,
+       "width": 40000,
+       "height": 800
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#28",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#64",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"oops\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#100",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "5"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#136",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[1, \"x\", null]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#172",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[{\"id\": \"a\", \"url\": null, \"title\": null, \"groupInfo\": \"g\", \"groupId\": null}]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#208",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#244",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#280",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#332",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": true
+    }
+   ],
+   "expect": {
+    "content": [
+     "true"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#339",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": 0
+    }
+   ],
+   "expect": {
+    "content": [
+     "0"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#346",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": [
+      1
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[1]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#353",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": "done"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"done\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#367",
+   "source": "test_result_shapes.py:241",
+   "tool": "browser_set_viewport",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "width": 390,
+    "height": 844
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "setViewport",
+     "reply": {
+      "error": "boom",
+      "retryable": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom",
+     "{\"retryable\": true}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "setViewport",
+      {
+       "tabId": 1,
+       "width": 390,
+       "height": 844
+      },
+      50
+     ]
+    ]
+   }
+  }
+ ]
+}

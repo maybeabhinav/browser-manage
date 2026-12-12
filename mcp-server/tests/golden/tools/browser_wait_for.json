@@ -1,0 +1,1231 @@
+{
+ "tool": "browser_wait_for",
+ "cases": [
+  {
+   "name": "test_args.py#5",
+   "source": "test_args.py:71",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 1,
+    "selector": "a",
+    "timeout": 5000,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown argument 'timeout' for browser_wait_for. Did you mean 'timeout_ms'? Valid: tab_id*, selector, ref, text, url_contains, gone, timeout_ms, paint, profile (* = required)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_args.py#7",
+   "source": "test_args.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 1,
+    "selecter": "a",
+    "zzz": 1,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: unknown arguments 'selecter', 'zzz' for browser_wait_for. Did you mean 'selector' for 'selecter'? Valid: tab_id*, selector, ref, text, url_contains, gone, timeout_ms, paint, profile (* = required)"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#11",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 5,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: give at least one of selector, ref, text, url_contains"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_page_tools.py#12",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 5,
+    "selector": "#a",
+    "timeout_ms": 90000,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "ok": true,
+      "matched": "selector #a",
+      "elapsedMs": 12
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true, \"matched\": \"selector #a\", \"elapsedMs\": 12}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": "#a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#13",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 5,
+    "text": "x",
+    "paint": false,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "ok": true,
+      "matched": "selector #a",
+      "elapsedMs": 12
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true, \"matched\": \"selector #a\", \"elapsedMs\": 12}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "x",
+       "urlContains": null,
+       "gone": false,
+       "paint": false,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#14",
+   "source": "test_page_tools.py:120",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 5,
+    "text": "Done",
+    "timeout_ms": 120000,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 20000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 20000
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: timed out after 120000ms waiting for text \"Done\"",
+     "{\"last\": {\"text\": false}, \"elapsedMs\": 120000}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 20000
+      },
+      50.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#15",
+   "source": "test_page_tools.py:125",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 5,
+    "text": "Done",
+    "timeout_ms": 10000000,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for text \"Done\"",
+      "last": {
+       "text": false
+      },
+      "elapsedMs": 50000
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: timed out after 600000ms waiting for text \"Done\"",
+     "{\"last\": {\"text\": false}, \"elapsedMs\": 600000}"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "Done",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#16",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 5,
+    "text": "x",
+    "timeout_ms": 200000,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "timed out after 50000ms waiting for x",
+      "last": {},
+      "elapsedMs": 50000
+     }
+    },
+    {
+     "action": "waitFor",
+     "reply": {
+      "ok": true,
+      "matched": "x",
+      "elapsedMs": 700
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true, \"matched\": \"x\", \"elapsedMs\": 50700}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "x",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ],
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "x",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_page_tools.py#17",
+   "source": "test_page_tools.py:46",
+   "tool": "browser_wait_for",
+   "args": {
+    "tab_id": 5,
+    "text": "x",
+    "timeout_ms": 200000,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "No tab with id: 5"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: No tab with id: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 5,
+       "selector": null,
+       "ref": null,
+       "text": "x",
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 50000
+      },
+      80.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#24",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#60",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#96",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#132",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#168",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#204",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"ok\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#240",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#276",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_wait_for",
+   "args": {
+    "profile": "p",
+    "tab_id": 1,
+    "selector": "a"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "waitFor",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\"tabs\": \"x\", \"tabIds\": \"x\", \"opened\": null, \"lines\": \"x\", \"scroll\": null, \"matches\": null, \"messages\": null, \"requests\": [null, 1], \"result\": null, \"data\": \"x\", \"viewport\": \"x\", \"crop\": null, \"truncated\": true}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "waitFor",
+      {
+       "tabId": 1,
+       "selector": "a",
+       "ref": null,
+       "text": null,
+       "urlContains": null,
+       "gone": false,
+       "paint": true,
+       "timeoutMs": 10000
+      },
+      40.0
+     ]
+    ]
+   }
+  }
+ ]
+}

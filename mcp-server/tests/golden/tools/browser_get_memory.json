@@ -1,0 +1,535 @@
+{
+ "tool": "browser_get_memory",
+ "cases": [
+  {
+   "name": "explicit:memory",
+   "source": "explicit",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "tabs": [
+       {
+        "id": 5,
+        "windowId": 1,
+        "title": "Docs",
+        "url": "https://docs.example.com/a",
+        "groupId": -1,
+        "groupInfo": null,
+        "active": false,
+        "pinned": false,
+        "discarded": false,
+        "status": "complete",
+        "handle": null,
+        "memory_mb": 120.5,
+        "hog": true,
+        "hog_reason": "High memory: 120.5MB"
+       }
+      ],
+      "total_memory_mb": 120.5,
+      "total_memory_gb": 0.12,
+      "hog_count": 1
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": [\n    {\n      \"id\": 5,\n      \"windowId\": 1,\n      \"title\": \"Docs\",\n      \"url\": \"https://docs.example.com/a\",\n      \"groupId\": -1,\n      \"groupInfo\": null,\n      \"active\": false,\n      \"pinned\": false,\n      \"discarded\": false,\n      \"status\": \"complete\",\n      \"handle\": null,\n      \"memory_mb\": 120.5,\n      \"hog\": true,\n      \"hog_reason\": \"High memory: 120.5MB\"\n    }\n  ],\n  \"total_memory_mb\": 120.5,\n  \"total_memory_gb\": 0.12,\n  \"hog_count\": 1\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:memory-partial",
+   "source": "explicit",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "error": "Measuring tab memory needs the debugger, which this browser doesn't have",
+      "unsupported": true,
+      "tabs": [
+       {
+        "id": 5,
+        "windowId": 1,
+        "title": "Docs",
+        "url": "https://docs.example.com/a",
+        "groupId": -1,
+        "groupInfo": null,
+        "active": false,
+        "pinned": false,
+        "discarded": false,
+        "status": "complete",
+        "handle": null,
+        "memory_mb": null,
+        "hog": false,
+        "hog_reason": null
+       }
+      ],
+      "hog_count": 0
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"error\": \"Measuring tab memory needs the debugger, which this browser doesn't have\",\n  \"unsupported\": true,\n  \"tabs\": [\n    {\n      \"id\": 5,\n      \"windowId\": 1,\n      \"title\": \"Docs\",\n      \"url\": \"https://docs.example.com/a\",\n      \"groupId\": -1,\n      \"groupInfo\": null,\n      \"active\": false,\n      \"pinned\": false,\n      \"discarded\": false,\n      \"status\": \"complete\",\n      \"handle\": null,\n      \"memory_mb\": null,\n      \"hog\": false,\n      \"hog_reason\": null\n    }\n  ],\n  \"hog_count\": 0\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "explicit:memory-fails",
+   "source": "explicit",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "error": "Browser is shutting down"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: Browser is shutting down"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#4",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "null"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#40",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "\"oops\""
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#76",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "5"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#112",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  1,\n  \"x\",\n  null\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#148",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"id\": \"a\",\n    \"url\": null,\n    \"title\": null,\n    \"groupInfo\": \"g\",\n    \"groupId\": null\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#184",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"ok\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#220",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#256",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_get_memory",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "getTabsWithMemory",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "{\n  \"tabs\": \"x\",\n  \"tabIds\": \"x\",\n  \"opened\": null,\n  \"lines\": \"x\",\n  \"scroll\": null,\n  \"matches\": null,\n  \"messages\": null,\n  \"requests\": [\n    null,\n    1\n  ],\n  \"result\": null,\n  \"data\": \"x\",\n  \"viewport\": \"x\",\n  \"crop\": null,\n  \"truncated\": true\n}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "getTabsWithMemory",
+      {},
+      10
+     ]
+    ]
+   }
+  }
+ ]
+}

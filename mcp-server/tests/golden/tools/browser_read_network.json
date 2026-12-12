@@ -1,0 +1,816 @@
+{
+ "tool": "browser_read_network",
+ "cases": [
+  {
+   "name": "explicit:network-body-to-file",
+   "source": "explicit",
+   "tool": "browser_read_network",
+   "args": {
+    "tab_id": 5,
+    "request_id": "r1",
+    "out_path": "<TMP>/body.json",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/body.json": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": {
+      "requestId": "r1",
+      "url": "https://a.example.com/api",
+      "status": 200,
+      "mime": "application/json",
+      "base64": false,
+      "length": 2,
+      "truncated": false,
+      "body": "{}"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "200 application/json https://a.example.com/api: wrote 2 bytes to <TMP>/body.json"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 5,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": "r1",
+       "full": true
+      },
+      80
+     ]
+    ],
+    "files": {
+     "<TMP>/body.json": {
+      "kind": "file",
+      "mode": "0o600",
+      "size": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_args.py#1",
+   "source": "test_args.py:58",
+   "tool": "browser_read_network",
+   "args": {
+    "tab_id": 1,
+    "request_id": 20530.62,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": {
+      "total": 0,
+      "matched": 0,
+      "dropped": 0,
+      "requests": []
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "None None None (None chars)\n\n"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": "20530.62",
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#73",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_read_network",
+   "args": {
+    "tab_id": 1,
+    "only_failed": true,
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": {
+      "total": 2,
+      "matched": 1,
+      "dropped": 0,
+      "note": "Capture started just now",
+      "requests": [
+       {
+        "requestId": "r1",
+        "method": "GET",
+        "url": "https://t/api",
+        "type": "Fetch",
+        "status": 500,
+        "size": 2048,
+        "durationMs": 120
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "1 of 2 requests\nNote: Capture started just now\nr1  GET    500    Fetch         2.0KB   120ms  https://t/api"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": true,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#74",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_read_network",
+   "args": {
+    "tab_id": 1,
+    "request_id": "r1",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": {
+      "requestId": "r1",
+      "url": "https://t/api",
+      "status": 500,
+      "mime": "application/json",
+      "length": 13,
+      "body": "{\"err\":\"bad\"}"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "500 application/json https://t/api (13 chars)\n\n{\"err\":\"bad\"}"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": "r1",
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_p2_tools.py#75",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_read_network",
+   "args": {
+    "tab_id": 1,
+    "out_path": "<TMP>/tm-p2-00000001/net.json",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tm-p2-00000001/net.json": {
+     "kind": "missing",
+     "parent": "dir"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: out_path needs request_id (it writes one response body; list requests without out_path to find its id)"
+    ],
+    "is_error": true,
+    "calls": [],
+    "files": {
+     "<TMP>/tm-p2-00000001/net.json": {
+      "kind": "missing",
+      "parent": "dir"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_p2_tools.py#76",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_read_network",
+   "args": {
+    "tab_id": 1,
+    "request_id": "r1",
+    "out_path": "net.json",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: out_path must be an absolute path in an existing directory: net.json"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_p2_tools.py#77",
+   "source": "test_p2_tools.py:85",
+   "tool": "browser_read_network",
+   "args": {
+    "tab_id": 1,
+    "request_id": "r1",
+    "out_path": "<TMP>/tm-p2-00000001/no-such-dir/net.json",
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "files": {
+    "<TMP>/tm-p2-00000001/no-such-dir/net.json": {
+     "kind": "missing",
+     "parent": "missing"
+    }
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: out_path must be an absolute path in an existing directory: <TMP>/tm-p2-00000001/no-such-dir/net.json"
+    ],
+    "is_error": true,
+    "calls": [],
+    "files": {
+     "<TMP>/tm-p2-00000001/no-such-dir/net.json": {
+      "kind": "missing",
+      "parent": "missing"
+     }
+    }
+   }
+  },
+  {
+   "name": "test_result_shapes.py#32",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": null
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: None"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#68",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": "oops"
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: oops"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#104",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": 5
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: 5"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#140",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": [
+      1,
+      "x",
+      null
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [1, 'x', None]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#176",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": [
+      {
+       "id": "a",
+       "url": null,
+       "title": null,
+       "groupInfo": "g",
+       "groupId": null
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: unexpected result: [{'id': 'a', 'url': None, 'title': None, 'groupInfo': 'g', 'groupId': None}]"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#212",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": {
+      "ok": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "0 of 0 requests"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#248",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": {
+      "error": "boom"
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "Error: boom"
+    ],
+    "is_error": true,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  },
+  {
+   "name": "test_result_shapes.py#284",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_read_network",
+   "args": {
+    "profile": "p",
+    "tab_id": 1
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "148de9c5",
+     "name": "p",
+     "sock": "<RUN>/tab-manager-edge-148de9c5.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [
+    {
+     "action": "readNetwork",
+     "reply": {
+      "tabs": "x",
+      "tabIds": "x",
+      "opened": null,
+      "lines": "x",
+      "scroll": null,
+      "matches": null,
+      "messages": null,
+      "requests": [
+       null,
+       1
+      ],
+      "result": null,
+      "data": "x",
+      "viewport": "x",
+      "crop": null,
+      "truncated": true
+     }
+    }
+   ],
+   "expect": {
+    "content": [
+     "0 of 0 requests"
+    ],
+    "is_error": false,
+    "calls": [
+     [
+      "readNetwork",
+      {
+       "tabId": 1,
+       "urlPattern": null,
+       "onlyFailed": false,
+       "limit": 100,
+       "clear": false,
+       "requestId": null,
+       "full": false
+      },
+      50
+     ]
+    ]
+   }
+  }
+ ]
+}

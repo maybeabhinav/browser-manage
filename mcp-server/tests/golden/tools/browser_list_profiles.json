@@ -1,0 +1,220 @@
+{
+ "tool": "browser_list_profiles",
+ "cases": [
+  {
+   "name": "explicit:list-profiles",
+   "source": "explicit",
+   "tool": "browser_list_profiles",
+   "args": {},
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "4a0a339b",
+     "name": "personal",
+     "sock": "<RUN>/tab-manager-edge-4a0a339b.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"browser\": \"edge\",\n    \"profile\": \"00e13ed7\",\n    \"name\": \"work\",\n    \"sock\": \"<RUN>/tab-manager-edge-00e13ed7.sock\",\n    \"pid\": 1,\n    \"last_seen\": 1767225600.0\n  },\n  {\n    \"browser\": \"edge\",\n    \"profile\": \"4a0a339b\",\n    \"name\": \"personal\",\n    \"sock\": \"<RUN>/tab-manager-edge-4a0a339b.sock\",\n    \"pid\": 1,\n    \"last_seen\": 1767225600.0\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": []
+   }
+  },
+  {
+   "name": "explicit:list-profiles-filter",
+   "source": "explicit",
+   "tool": "browser_list_profiles",
+   "args": {
+    "profile": "personal"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "4a0a339b",
+     "name": "personal",
+     "sock": "<RUN>/tab-manager-edge-4a0a339b.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"browser\": \"edge\",\n    \"profile\": \"4a0a339b\",\n    \"name\": \"personal\",\n    \"sock\": \"<RUN>/tab-manager-edge-4a0a339b.sock\",\n    \"pid\": 1,\n    \"last_seen\": 1767225600.0\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": []
+   }
+  },
+  {
+   "name": "explicit:list-profiles-unknown",
+   "source": "explicit",
+   "tool": "browser_list_profiles",
+   "args": {
+    "profile": "zzz"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "00e13ed7",
+     "name": "work",
+     "sock": "<RUN>/tab-manager-edge-00e13ed7.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "4a0a339b",
+     "name": "personal",
+     "sock": "<RUN>/tab-manager-edge-4a0a339b.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "Error: Profile 'zzz' not found. Active: ['work (edge-00e13ed7)', 'personal (edge-4a0a339b)']"
+    ],
+    "is_error": true,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_args.py#16",
+   "source": "test_args.py:130",
+   "tool": "browser_list_profiles",
+   "args": {
+    "profile": "work"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "54f24d93",
+     "name": "work",
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "59a2f80d",
+     "name": null,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"browser\": \"edge\",\n    \"profile\": \"54f24d93\",\n    \"name\": \"work\",\n    \"last_seen\": 1767225600.0\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_args.py#19",
+   "source": "test_args.py:135",
+   "tool": "browser_list_profiles",
+   "args": {
+    "profile": "chrome"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "54f24d93",
+     "name": "work",
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "59a2f80d",
+     "name": null,
+     "last_seen": 1767225600.0
+    },
+    {
+     "browser": "edge",
+     "profile": "9390ef32",
+     "name": "chrome",
+     "sock": "<RUN>/tab-manager-edge-9390ef32.sock",
+     "pid": 1,
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"browser\": \"edge\",\n    \"profile\": \"9390ef32\",\n    \"name\": \"chrome\",\n    \"sock\": \"<RUN>/tab-manager-edge-9390ef32.sock\",\n    \"pid\": 1,\n    \"last_seen\": 1767225600.0\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": []
+   }
+  },
+  {
+   "name": "test_result_shapes.py#10",
+   "source": "test_result_shapes.py:75",
+   "tool": "browser_list_profiles",
+   "args": {
+    "profile": "p"
+   },
+   "profiles": [
+    {
+     "browser": "edge",
+     "profile": "p",
+     "last_seen": 1767225600.0
+    }
+   ],
+   "clock": {
+    "time": 1767225600.0,
+    "monotonic": 1000.0
+   },
+   "replies": [],
+   "expect": {
+    "content": [
+     "[\n  {\n    \"browser\": \"edge\",\n    \"profile\": \"p\",\n    \"last_seen\": 1767225600.0\n  }\n]"
+    ],
+    "is_error": false,
+    "calls": []
+   }
+  }
+ ]
+}

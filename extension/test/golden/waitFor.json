@@ -1,0 +1,461 @@
+{
+ "action": "waitFor",
+ "cases": [
+  {
+   "name": "selector met",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "selector": "#a"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "matched": "selector #a",
+     "elapsedMs": 0,
+     "url": "https://site5.example.com/page",
+     "painted": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "text times out",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "text": "Done",
+    "timeoutMs": 1000
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "waitProbe": {
+      "text": false
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "timed out after 1000ms waiting for text \"Done\"",
+     "last": {
+      "text": false
+     },
+     "elapsedMs": 1000,
+     "painted": true
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 1000
+   }
+  },
+  {
+   "name": "gone met",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "selector": "#spinner",
+    "gone": true
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "waitProbe": {
+      "selector": false
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "matched": "gone: selector #spinner",
+     "elapsedMs": 0,
+     "url": "https://site5.example.com/page",
+     "painted": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "url contains",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "urlContains": "site5"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "matched": "url containing \"site5\"",
+     "elapsedMs": 0,
+     "url": "https://site5.example.com/page",
+     "painted": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "url never",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "urlContains": "zzz",
+    "timeoutMs": 500
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "timed out after 500ms waiting for url containing \"zzz\"",
+     "last": {
+      "url": false
+     },
+     "elapsedMs": 600,
+     "painted": true
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 600
+   }
+  },
+  {
+   "name": "nothing to wait for",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "wait_for needs selector, ref, text or url_contains"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "probe error",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "selector": "a[",
+    "timeoutMs": 500
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "waitProbe": {
+      "error": "bad selector: a["
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "bad selector: a["
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "page never scriptable",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "text": "x",
+    "timeoutMs": 500
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "waitProbe": {
+      "$throw": "Frame was removed"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "timed out after 500ms waiting for text \"x\"; the page could not be checked: Frame was removed",
+     "last": {},
+     "elapsedMs": 600,
+     "painted": true,
+     "lastError": "Frame was removed"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 600
+   }
+  },
+  {
+   "name": "hidden tab painted",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 5,
+    "text": "x",
+    "paint": true
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "waitProbe": {
+      "$seq": [
+       {
+        "text": false
+       },
+       {
+        "text": true
+       }
+      ]
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "matched": "text \"x\"",
+     "elapsedMs": 200,
+     "url": "https://site5.example.com/page",
+     "painted": true
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 200
+   }
+  },
+  {
+   "name": "gone tab",
+   "source": "ws0",
+   "action": "waitFor",
+   "payload": {
+    "tabId": 99,
+    "text": "x"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "tab 99 no longer exists (closed, or the browser restarted and renumbered its tabs). Find it: browser_get_tabs_ext url_contains=<part of its URL>, or name it so it survives restarts: browser_tab name=<name> url=<URL>",
+     "gone": true
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

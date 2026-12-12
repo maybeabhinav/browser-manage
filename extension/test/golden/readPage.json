@@ -1,0 +1,176 @@
+{
+ "action": "readPage",
+ "cases": [
+  {
+   "name": "interactive",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "url": "https://site5.example.com/page",
+     "title": "Tab 5",
+     "scroll": {
+      "y": 0,
+      "height": 900,
+      "viewport": 900
+     },
+     "nodes": 1,
+     "tree": "button \"Go\" [ref=1]",
+     "chars": 19,
+     "truncated": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "all, subtree",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5,
+    "filter": "all",
+    "ref": "ref_3",
+    "maxChars": 500
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "url": "https://site5.example.com/page",
+     "title": "Tab 5",
+     "scroll": {
+      "y": 0,
+      "height": 900,
+      "viewport": 900
+     },
+     "nodes": 1,
+     "tree": "button \"Go\" [ref=1]",
+     "chars": 19,
+     "truncated": false
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "not scriptable",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "snapshotPage": null
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "page returned nothing (not scriptable: browser/extension page?)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "script refused",
+   "source": "ws0",
+   "action": "readPage",
+   "payload": {
+    "tabId": 5
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "snapshotPage": {
+      "$throw": "Cannot access contents of the page"
+     }
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "Cannot access contents of the page"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,953 @@
+{
+ "action": "uploadFiles",
+ "cases": [
+  {
+   "name": "upload [present]",
+   "source": "B:tmp-rw/b/diff/diff.mjs",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "files": [
+     {
+      "name": "a.txt",
+      "b64": ""
+     }
+    ],
+    "expectText": "Uploaded"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "present",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "ok": true,
+     "uploaded": 1,
+     "mode": "debugger",
+     "target": "input#f",
+     "changed": {
+      "nothing": true
+     },
+     "expect": {
+      "met": true,
+      "matched": "text \"Uploaded\"",
+      "waited_ms": 0
+     }
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "DOM.setFileInputFiles",
+      "params": {
+       "files": [
+        "/x/a.txt"
+       ],
+       "objectId": "upload-input"
+      }
+     }
+    ],
+    "elapsedMs": 400
+   }
+  },
+  {
+   "name": "upload [none]",
+   "source": "B:tmp-rw/b/diff/diff.mjs",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "files": [
+     {
+      "name": "a.txt",
+      "b64": ""
+     }
+    ],
+    "expectText": "Uploaded"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "none",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "ok": true,
+     "uploaded": 1,
+     "mode": "in-page (no debugger in this browser)",
+     "changed": {
+      "nothing": true
+     },
+     "expect": {
+      "met": true,
+      "matched": "text \"Uploaded\"",
+      "waited_ms": 0
+     }
+    },
+    "calls": [
+     {
+      "api": "scripting.executeScript",
+      "fn": "setInputFiles",
+      "world": "MAIN",
+      "args": [
+       "#f",
+       [
+        {
+         "name": "a.txt",
+         "b64": ""
+        }
+       ]
+      ],
+      "allFrames": false
+     }
+    ],
+    "elapsedMs": 400
+   }
+  },
+  {
+   "name": "upload [foreign]",
+   "source": "B:tmp-rw/b/diff/diff.mjs",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "files": [
+     {
+      "name": "a.txt",
+      "b64": ""
+     }
+    ],
+    "expectText": "Uploaded"
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "foreign",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "ok": true,
+     "uploaded": 1,
+     "mode": "in-page (debugger blocked by another extension's frame)",
+     "changed": {
+      "nothing": true
+     },
+     "expect": {
+      "met": true,
+      "matched": "text \"Uploaded\"",
+      "waited_ms": 0
+     }
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "scripting.executeScript",
+      "fn": "setInputFiles",
+      "world": "MAIN",
+      "args": [
+       "#f",
+       [
+        {
+         "name": "a.txt",
+         "b64": ""
+        }
+       ]
+      ],
+      "allFrames": false
+     }
+    ],
+    "elapsedMs": 400
+   }
+  },
+  {
+   "name": "upload bad [present]",
+   "source": "B:tmp-rw/b/diff/diff.mjs",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "present",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "error": "upload needs ref or selector of the file input"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "upload bad [none]",
+   "source": "B:tmp-rw/b/diff/diff.mjs",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "none",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "error": "upload needs ref or selector of the file input"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "upload bad [foreign]",
+   "source": "B:tmp-rw/b/diff/diff.mjs",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "foreign",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "error": "upload needs ref or selector of the file input"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "upload by ref [present]",
+   "source": "xreview-rewrite.md",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "ref": "ref_7",
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "present",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "ok": true,
+     "uploaded": 1,
+     "mode": "debugger",
+     "target": "input#f",
+     "changed": {
+      "nothing": true
+     }
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "DOM.setFileInputFiles",
+      "params": {
+       "files": [
+        "/x/a.txt"
+       ],
+       "objectId": "upload-input"
+      }
+     }
+    ],
+    "elapsedMs": 400
+   }
+  },
+  {
+   "name": "upload by ref [none]",
+   "source": "xreview-rewrite.md",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "ref": "ref_7",
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "none",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "error": "No debugger in this browser, and the files are too large for the in-page fallback (700KB total)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "upload by ref [foreign]",
+   "source": "xreview-rewrite.md",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "ref": "ref_7",
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "foreign",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "error": "Debugger blocked by another extension's frame, and the files are too large for the in-page fallback (700KB total)"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "upload 1ms timeout [present]",
+   "source": "xreview-rewrite.md",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "expectText": "Done",
+    "timeoutMs": 1
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "present",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "ok": true,
+     "uploaded": 1,
+     "mode": "debugger",
+     "target": "input#f",
+     "changed": {
+      "nothing": true
+     },
+     "expect": {
+      "met": true,
+      "matched": "text \"Done\"",
+      "waited_ms": 0
+     }
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "DOM.setFileInputFiles",
+      "params": {
+       "files": [
+        "/x/a.txt"
+       ],
+       "objectId": "upload-input"
+      }
+     }
+    ],
+    "elapsedMs": 400
+   }
+  },
+  {
+   "name": "upload 1ms timeout [none]",
+   "source": "xreview-rewrite.md",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "expectText": "Done",
+    "timeoutMs": 1
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "none",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "error": "No debugger in this browser, and the files are too large for the in-page fallback (700KB total)"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "upload 1ms timeout [foreign]",
+   "source": "xreview-rewrite.md",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "expectText": "Done",
+    "timeoutMs": 1
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "debugger": "foreign",
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://example.com/",
+      "title": "Home",
+      "active": true
+     }
+    ],
+    "page": {}
+   },
+   "timing": "exact",
+   "expect": {
+    "result": {
+     "error": "Debugger blocked by another extension's frame, and the files are too large for the in-page fallback (700KB total)"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "debugger path",
+   "source": "ws0",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "report": false
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "uploaded": 1,
+     "mode": "debugger",
+     "target": "input#f"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "debugger.sendCommand",
+      "method": "DOM.setFileInputFiles",
+      "params": {
+       "files": [
+        "/x/a.txt"
+       ],
+       "objectId": "upload-input"
+      }
+     }
+    ],
+    "elapsedMs": 400
+   }
+  },
+  {
+   "name": "foreign frame: in-page files",
+   "source": "ws0",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ],
+    "files": [
+     {
+      "name": "a.txt",
+      "type": "text/plain",
+      "b64": "aGk="
+     }
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "foreign"
+   },
+   "expect": {
+    "result": {
+     "ok": true,
+     "uploaded": 1,
+     "mode": "in-page (debugger blocked by another extension's frame)",
+     "changed": {
+      "nothing": true
+     }
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     },
+     {
+      "api": "scripting.executeScript",
+      "fn": "setInputFiles",
+      "world": "MAIN",
+      "args": [
+       "#f",
+       [
+        {
+         "name": "a.txt",
+         "type": "text/plain",
+         "b64": "aGk="
+        }
+       ]
+      ],
+      "allFrames": false
+     }
+    ],
+    "elapsedMs": 400
+   }
+  },
+  {
+   "name": "foreign frame: too big for the fallback",
+   "source": "ws0",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#f",
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "debugger": "foreign"
+   },
+   "expect": {
+    "result": {
+     "error": "Debugger blocked by another extension's frame, and the files are too large for the in-page fallback (700KB total)"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "no target",
+   "source": "ws0",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ]
+   },
+   "expect": {
+    "result": {
+     "error": "upload needs ref or selector of the file input"
+    },
+    "calls": [],
+    "elapsedMs": 0
+   }
+  },
+  {
+   "name": "not a file input",
+   "source": "ws0",
+   "action": "uploadFiles",
+   "payload": {
+    "tabId": 5,
+    "selector": "#d",
+    "paths": [
+     "/x/a.txt"
+    ]
+   },
+   "ctx": {
+    "source": "native"
+   },
+   "world": {
+    "windows": [
+     {
+      "id": 1,
+      "focused": true
+     }
+    ],
+    "tabs": [
+     {
+      "id": 5,
+      "windowId": 1,
+      "url": "https://site5.example.com/page",
+      "title": "Tab 5",
+      "active": false
+     }
+    ],
+    "page": {
+     "uploadTarget": "the element is a <div>, not <input type=file>"
+    }
+   },
+   "expect": {
+    "result": {
+     "error": "the element is a <div>, not <input type=file>"
+    },
+    "calls": [
+     {
+      "api": "debugger.attach",
+      "args": [
+       5
+      ]
+     }
+    ],
+    "elapsedMs": 0
+   }
+  }
+ ]
+}
