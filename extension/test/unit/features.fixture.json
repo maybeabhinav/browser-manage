@@ -1,0 +1,11 @@
+{
+  "comment": "One tab's tracking entry and the features both sides must compute from it: extension/test/unit/core-classifier.test.mjs (core/classifier.js tabFeatures) and mcp-server/tests/unit/test_classifier.py (analysis/classifier.py tab_features)",
+  "now": 600000,
+  "tab": "1",
+  "tracking": {
+    "1": { "createdAt": 0, "lastVisitedAt": 240000, "activationCount": 2, "activationTimestamps": [60000, 240000], "totalFocusMs": 3000, "sessionCount": 2, "domain": "a.com", "redirectCount": 1 },
+    "2": { "createdAt": 0, "lastVisitedAt": 0, "domain": "a.com" },
+    "3": { "createdAt": 0, "lastVisitedAt": 0, "domain": "b.com" }
+  },
+  "expected": { "ageMinutes": 10, "idleMinutes": 6, "activationCount": 2, "avgGapMinutes": 3, "maxGapMinutes": 3, "totalFocusMs": 3000, "avgFocusPerVisit": 1500, "sessionCount": 2, "domainTabCount": 2, "redirectCount": 1 }
+}

@@ -8,7 +8,8 @@ took a choice this design left open or worded differently.
 
 **Basis.** BASE = v3.5.0 (067e129): v3.4.0 (snapshot `quality/design-v340`) plus the r5 branches
 `quality/r5-{js,py,tests}`. BASE is the oracle for every tool result, error text, `isError` flag and extension answer this
-doc calls "unchanged". File:line refs are to v3.4.0 unless marked r5.
+doc calls "unchanged". File:line refs are to v3.4.0 unless marked r5. The 4.0.0 swap (§5.1) removed BASE's files: a
+name like `main.js`, `ipc.py`, `preview.js` or `gen-page.mjs` here is BASE's file, for provenance, not one in this tree.
 **Contract (unchanged):** the 24 listed + 12 hidden tools (`browser_smart_cleanup`, `_get_stale_tabs`, `_get_tab_activity`,
 `_get_memory`, `_get_predictions`, `_get_decision_log`, `_get_domain_stats`, `_record_cleanup`, `_close_duplicates`,
 `_script_info`, `_batch`, `_record`), their names, arguments, result texts/shapes/key order, error texts and `isError`;
@@ -103,7 +104,7 @@ closeTabs). A call site may add `extra_s` (wait_for slices, sheets' doubled acti
 
 ### 1.3 Generators (dev-only, node:* or stdlib only, outputs checked in)
 `scripts/gen/contract.mjs` → `extension/src/gen/contract.js`, `mcp-server/browser_manage/shared/contract.py`, its copy and the
-`shared/` copies in `native-host/bm_shared/`. `scripts/gen/page.mjs` (today's gen-page.mjs, moved; same grammar and errors) →
+`shared/` copies in `native-host/bm_shared/`. `scripts/gen/page.mjs` (BASE's gen-page.mjs, moved; same grammar and errors) →
 `extension/src/gen/page.js` and, for files under `page-src/server/`, `mcp-server/browser_manage/gen/page_fns.py`.
 `scripts/gen/docs.py` (run with uv) → README tool table, hidden-tool list and test table, between `<!-- BEGIN GENERATED`
 markers. `scripts/gen/all --check` exits 1 naming any stale file. As built: the lint target runs it (lint is the one CI
@@ -146,7 +147,7 @@ Import order (AST test `tests/unit/test_layers.py`): shared/gen ← core ← tra
 `time.sleep/monotonic/time`; only `transport/` opens sockets; only `files/` opens caller paths for writing.
 
 ### 1.6 Host (`native-host/`)
-`host.py` (shebang entry, 3.9; `host_next.py` until the swap renames it) + `bm_host/` (one class per module: `link`,
+`host.py` (shebang entry, 3.9) + `bm_host/` (one class per module: `link`,
 `clients`, `pending`, `registry`, `listener`, `log`, `host`) + `bm_shared/` (generated copies).
 Classes, each unit-testable under 3.9: `ExtensionLink` (frames),
 `ClientHub` (socket clients, outboxes), `Pending` (ids + TTL), `RegistryFile` (locked RMW, atomic replace), `Listener`
@@ -472,7 +473,8 @@ running and keep their tests green. page-src is shared: BASE's `gen-page.mjs` ke
 `page-src/server/`) and the new generator writes `src/gen/page.js`, both checked, until the swap deletes the old pair. Every merge into
 the integration branch `rewrite/integration` is green because the live code didn't change; goldens prove the new stacks equal BASE
 before anything points at them. The **swap** (WS7) is one small commit: manifest → `src/worker.js` and `popup/popup.html`,
-`server.py`/`bm.py` → shims, host.py → the new host, delete BASE files and the replaced tests, README regenerated.
+`server.py`/`bm.py` → shims, host.py → the new host, delete BASE files and the replaced tests, README regenerated. Done in
+4.0.0 (a few commits rather than one; `docs/rewrite-notes.md`, WS7).
 
 ### 5.2 Workstreams (code agent + separate test agent; disjoint files)
 | WS | Code agent owns | Test agent owns | Needs |

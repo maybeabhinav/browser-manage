@@ -211,6 +211,47 @@ def check_names(runtime: Any, wire: Any, C: Any) -> None:
     print("PASS [H10] profile_name (rules.profileName), safe_profile, entry_key, file names; TAB_MANAGER_DIR overrides the run dir")
 
 
+@contextlib.contextmanager
+def environ(**values: str | None) -> Iterator[None]:
+    """Environment variables set (None: unset) for the block, then restored."""
+    saved = {k: os.environ.get(k) for k in values}
+    try:
+        for k, v in values.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def check_runtime_dir_defaults(runtime: Any, wire: Any, C: Any) -> None:
+    """runtime_dir's default: ~/Library/Application Support/tab-manager on macOS, else $XDG_RUNTIME_DIR/tab-manager or ~/.local/state/tab-manager."""
+    # sys.platform isn't faked: each platform checks its own branch (CI runs this file on macOS and Linux). HOME points
+    # at a scratch path, so the paths are only computed, never the real ~/Library
+    home, xdg = os.path.join(TMP, "home"), os.path.join(TMP, "xdg")
+    with environ(TAB_MANAGER_DIR=None, HOME=home, XDG_RUNTIME_DIR=xdg):
+        with_xdg = runtime.runtime_dir()
+    with environ(TAB_MANAGER_DIR=None, HOME=home, XDG_RUNTIME_DIR=None):
+        without = runtime.runtime_dir()
+    with environ(TAB_MANAGER_DIR="/somewhere/tm", HOME=home, XDG_RUNTIME_DIR=xdg):
+        assert runtime.runtime_dir() == "/somewhere/tm"
+    assert not os.path.exists(home) and not os.path.exists(xdg), "runtime_dir only computes the path"
+    if sys.platform == "darwin":
+        want = os.path.join(home, "Library", "Application Support", "tab-manager")
+        assert with_xdg == without == want, (with_xdg, without)
+        print("PASS runtime_dir on macOS: ~/Library/Application Support/tab-manager (XDG_RUNTIME_DIR ignored); TAB_MANAGER_DIR wins")
+        return
+    assert with_xdg == os.path.join(xdg, "tab-manager"), with_xdg
+    assert without == os.path.join(home, ".local", "state", "tab-manager"), without
+    print(f"PASS runtime_dir on {sys.platform}: $XDG_RUNTIME_DIR/tab-manager, else ~/.local/state/tab-manager; TAB_MANAGER_DIR wins")
+
+
 def check_decode_entry(runtime: Any, wire: Any, C: Any) -> None:
     """[TR1] [H10] a registry entry is used only when well-formed: a dict, last_seen a number, every known field of its type."""
     good = {"browser": "edge", "profile": "a1", "name": None, "sock": "/r/s.sock", "pid": 12, "last_seen": 1.5,
@@ -229,7 +270,7 @@ def main() -> None:
     """Every check on both copies; list the failures at the end."""
     failed = []
     checks = (check_frames, check_frame_limit, check_lines, check_codecs, check_socket_path, check_private_dir, check_names,
-              check_decode_entry)
+              check_runtime_dir_defaults, check_decode_entry)
     try:
         for pkg, mods in COPIES.items():
             print(f"-- {pkg} (Python {sys.version.split()[0]})")

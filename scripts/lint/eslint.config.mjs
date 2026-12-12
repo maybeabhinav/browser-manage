@@ -1,16 +1,15 @@
 // ESLint for the extension's JS (scripts/test.sh lint runs it from the repo root with this config). Correctness rules
 // everywhere; the style gates of docs/architecture.md §3.8 (120 columns, functions ≤ 40 lines, complexity ≤ 10, ≤ 6
-// parameters, no magic numbers in src/) and §1.4's one owner per chrome.* namespace on the rewrite's code. BASE's
-// modules (src/*.js beside the new folders, preview.js) keep the correctness rules only until the swap deletes them.
+// parameters, no magic numbers in src/) and §1.4's one owner per chrome.* namespace on the extension's own code.
 // Generated files are measured by nothing (§1.3). Paths are relative to the repo root (basePath).
 import js from '@eslint/js';
 import globals from 'globals';
 
-// The rewrite's code, gated by §3.8
+// The extension's code, gated by §3.8
 const SRC = ['extension/src/{core,platform,services,features}/**/*.js', 'extension/src/{registry,dispatch,worker}.js'];
 const GATED = [...SRC, 'extension/popup/**/*.js', 'extension/page-src/**/*.js'];
-// Generated (scripts/gen/*.mjs, and BASE's gen-*.mjs until the swap): checked by `scripts/gen/all --check`, not measured
-const GENERATED = ['extension/src/gen/**', 'extension/src/page.js', 'extension/src/contract.js'];
+// Generated (scripts/gen/*.mjs): checked by `scripts/gen/all --check`, not measured
+const GENERATED = ['extension/src/gen/**'];
 // chrome.* namespace -> its one owner module (§1.4; extension/test/unit/layers.test.mjs checks the same from imports)
 const OWNERS = [['debugger', 'platform/cdp.js'], ['scripting', 'platform/scripting.js'], ['tabs', 'platform/tabs.js'],
   ['windows', 'platform/tabs.js'], ['tabGroups', 'platform/tabs.js'], ['storage', 'platform/store.js']];
@@ -42,22 +41,21 @@ export default [
     files: ['extension/src/**/*.js'],
     languageOptions: { globals: { ...globals.serviceworker, ...globals.browser, ...globals.webextensions } },
   },
-  // In-page sources (scripts/gen/page.mjs, and BASE's gen-page.mjs, generate from them): code that runs inside tabs
+  // In-page sources (scripts/gen/page.mjs generates from them): code that runs inside tabs
   {
     files: ['extension/page-src/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
-  // The popups: the rewrite's (popup/) and BASE's (preview.js)
+  // The popup
   {
-    files: ['extension/popup/**/*.js', 'extension/preview.js'],
+    files: ['extension/popup/**/*.js'],
     languageOptions: { globals: { ...globals.browser, ...globals.webextensions } },
   },
   // Node tests and their harnesses: node, plus the chrome.* stubs they install and the page code they evaluate
   {
-    files: ['extension/*.mjs', 'extension/*.test.js', 'extension/test/**/*.mjs'],
+    files: ['extension/test/**/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.webextensions, ...globals.browser } },
   },
-  { files: ['extension/*.test.js'], languageOptions: { sourceType: 'commonjs' } },
   // This config, the generators, the lint checks, the live e2e's helpers
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
   // §3.8: line length, function length, complexity and parameter count on the rewrite's code (page-src included: its

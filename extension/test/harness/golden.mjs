@@ -21,7 +21,8 @@ import { useVirtualClock } from './virtual-clock.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '../../..');
 export const GOLDEN_DIR = join(ROOT, 'extension/test/golden');
-// BASE's service worker entry (the oracle); the rewrite's dispatch lives in extension/src/dispatch.js
+// BASE's service worker entry (the oracle the recorder ran; only in a BASE tree since 4.0.0, see record-base.mjs);
+// a replay names its module (the rewrite's: test/component/dispatch-golden-entry.mjs)
 export const BASE_MAIN = join(ROOT, 'extension/src/main.js');
 // The virtual clock starts here, so timestamps in results are the same on every run
 export const CLOCK_START = Date.UTC(2026, 0, 1);

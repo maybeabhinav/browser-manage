@@ -10,9 +10,7 @@
 #   py      mcp-server/tests/{unit,component,integration}/test_*.py
 #   py39    mcp-server/tests/unit/test_{host,shared}*.py in-process under Python 3.9, then
 #           mcp-server/tests/integration/test_host*.py with the host under 3.9
-# BASE's suite (3.5.0's flat layout: extension/*.test.{mjs,js}, the Chrome ones being those that read
-# process.env.CHROME; extension/*.smoke.mjs; mcp-server/tests/test_*.py) runs beside the layers until the swap deletes
-# it: then drop the BASE_* globs. Works with the stock macOS bash 3.2 and without GNU coreutils.
+# Works with the stock macOS bash 3.2 and without GNU coreutils.
 # Env: CHROME=/path (else found), ALLOW_SKIP_CHROME=1 (no Chrome or Chrome for Testing: skip those suites instead of failing),
 #      CFT=/path (a Chrome for Testing binary for smoke; else downloaded, see below), CFT_VERSION (default stable),
 #      CFT_CACHE (download dir, default ~/.cache/browser-manage/chrome-for-testing), EXT_DIR=/path (smoke: load that
@@ -49,26 +47,18 @@ SMOKE_TESTS="extension/test/smoke/*.smoke.mjs"
 PY_TESTS="mcp-server/tests/unit/test_*.py mcp-server/tests/component/test_*.py mcp-server/tests/integration/test_*.py"
 PY39_TESTS="mcp-server/tests/unit/test_host*.py mcp-server/tests/unit/test_shared*.py"
 PY39_HOST_TESTS="mcp-server/tests/integration/test_host*.py"
-# BASE's suite, until the swap deletes it
-BASE_NODE_TESTS="extension/*.test.mjs extension/*.test.js"
-BASE_SMOKE_TESTS="extension/*.smoke.mjs"
-BASE_PY_TESTS="mcp-server/tests/test_*.py"
-BASE_PY39_TESTS="mcp-server/tests/test_host_frames.py"
-BASE_PY39_HOST_TESTS="mcp-server/tests/test_host_ipc.py"
 
 # files GLOBS...: the existing files the globs (each arg: space-separated globs) match, one per line
 files() { local g f; for g in "$@"; do for f in $g; do [[ -e $f ]] && echo "$f"; done; done; return 0; }
-is_chrome_test() { grep -q 'process\.env\.CHROME' "$1"; }
 # tests_of TARGET: every test file of a target (py39-host: the ones run with the host under 3.9)
 tests_of() {
-  local f
   case $1 in
-    js) files "$JS_TESTS"; for f in $(files "$BASE_NODE_TESTS"); do is_chrome_test "$f" || echo "$f"; done ;;
-    chrome) files "$CHROME_TESTS"; for f in $(files "$BASE_NODE_TESTS"); do is_chrome_test "$f" && echo "$f"; done ;;
-    smoke) files "$SMOKE_TESTS" "$BASE_SMOKE_TESTS" ;;
-    py) files "$PY_TESTS" "$BASE_PY_TESTS" ;;
-    py39) files "$PY39_TESTS" "$BASE_PY39_TESTS" ;;
-    py39-host) files "$PY39_HOST_TESTS" "$BASE_PY39_HOST_TESTS" ;;
+    js) files "$JS_TESTS" ;;
+    chrome) files "$CHROME_TESTS" ;;
+    smoke) files "$SMOKE_TESTS" ;;
+    py) files "$PY_TESTS" ;;
+    py39) files "$PY39_TESTS" ;;
+    py39-host) files "$PY39_HOST_TESTS" ;;
   esac
   return 0
 }
@@ -118,20 +108,17 @@ scratch() {
   mkdir -p "$tmp_root/$1"
 }
 # COVERAGE=1 for node tests: each writes V8 coverage (child processes too), and c8 reports on the extension's code.
-# Generated files are left out (src/gen/, BASE's page.js and contract.js): page.js's functions run inside Chrome's tabs,
-# where node can't see them (the Chrome tests cover them there)
+# Generated files are left out (src/gen/): page.js's functions run inside Chrome's tabs, where node can't see them (the
+# Chrome tests cover them there)
 node_coverage() {
   [[ ${COVERAGE:-} == 1 ]] || return 0
   scratch "v8-$1"
   export NODE_V8_COVERAGE="$tmp_root/v8-$1"
 }
-# The rewrite's extension code (spec §4.6: src/ minus gen/) and BASE's modules beside it, until the swap deletes them
-NEW_SRC=(--include 'extension/src/core/**' --include 'extension/src/platform/**' --include 'extension/src/services/**'
+# The extension's code (spec §4.6: src/ minus gen/)
+EXT_SRC=(--include 'extension/src/core/**' --include 'extension/src/platform/**' --include 'extension/src/services/**'
   --include 'extension/src/features/**' --include extension/src/registry.js --include extension/src/dispatch.js
   --include extension/src/worker.js)
-BASE_SRC=(--include 'extension/src/*.js' --include extension/preview.js --exclude extension/src/page.js
-  --exclude extension/src/contract.js --exclude extension/src/registry.js --exclude extension/src/dispatch.js
-  --exclude extension/src/worker.js)
 # node_coverage_report TARGET [c8 options: what to include, a floor]
 node_coverage_report() {
   [[ ${COVERAGE:-} == 1 ]] || return 0
@@ -147,7 +134,7 @@ if want lint; then
   # §3.8: no numeric literal >= 100 in browser_manage/tools outside module constants
   check run uv run --project mcp-server --locked python3 scripts/lint/py_numbers.py
   echo "== node --check extension JS"
-  for f in $(find extension/src extension/popup -name '*.js') extension/preview.js; do check node --check "$f"; done
+  while IFS= read -r f; do check node --check "$f"; done < <(find extension/src extension/popup -name '*.js')
   # ESLint and tsc, pinned by scripts/lint/package-lock.json (installed there again only when the lockfile changes); rules
   # in scripts/lint/eslint.config.mjs (correctness everywhere, §3.8's gates on the rewrite's code). Every finding fails
   # (none is suppressed)
@@ -175,11 +162,9 @@ if want js; then
   n=0
   for t in $(picked js); do check run bounded 120 node "$t"; n=$((n + 1)); done
   none_run js "$n"
-  # Floors: spec §4.6 for the rewrite's src/ (lines 85); BASE's modules keep theirs until the swap (measured 2026-12:
-  # lines 93.6%, branches 83.0%, functions 90.9%)
+  # Floor: spec §4.6 (lines 85)
   unset NODE_V8_COVERAGE
-  node_coverage_report js "${NEW_SRC[@]}" --check-coverage --lines 85
-  node_coverage_report js "${BASE_SRC[@]}" --check-coverage --lines 90 --branches 80 --functions 88
+  node_coverage_report js "${EXT_SRC[@]}" --check-coverage --lines 85
 fi
 if want chrome; then
   # Real headless Chrome; each test cleans up its own Chrome and temp profile (also on SIGTERM)
@@ -196,7 +181,7 @@ if want chrome; then
     for t in $(picked chrome); do check run bounded 180 node "$t"; n=$((n + 1)); done
     none_run chrome "$n"
     unset NODE_V8_COVERAGE
-    node_coverage_report chrome "${NEW_SRC[@]}"
+    node_coverage_report chrome "${EXT_SRC[@]}"
   elif [[ ${ALLOW_SKIP_CHROME:-} == 1 ]]; then
     echo "== SKIP chrome suite: no Chrome found (ALLOW_SKIP_CHROME=1)"
   else

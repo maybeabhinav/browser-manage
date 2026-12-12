@@ -18,7 +18,7 @@ import { Cdp, launchChrome, openPage, requireChrome, tempDir } from './chrome-br
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
-// BM_PAGE_JS=/path: another generated page.js (BASE's extension/src/page.js, to compare)
+// BM_PAGE_JS=/path: another generated page.js (e.g. a 3.5.0 checkout's extension/src/page.js, to compare)
 const GEN_PAGE = process.env.BM_PAGE_JS || join(ROOT, 'extension/src/gen/page.js');
 const PAGE_FNS = join(ROOT, 'mcp-server/browser_manage/gen/page_fns.py');
 const PYTHON = process.env.PYTHON || 'python3';

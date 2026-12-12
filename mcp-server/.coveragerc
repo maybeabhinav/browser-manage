@@ -26,5 +26,5 @@ omit =
 skip_empty = true
 sort = cover
 # Measured 93% with branches on macOS in 2026-12 (87% on macOS and Linux before bm.py and install.sh got tests). The
-# floor is a bit under that: Linux CI takes other platform branches in host.py/ipc.py, and some host paths depend on timing
+# floor is a bit under that: Linux CI takes other platform branches in the host and transport, and some host paths depend on timing
 fail_under = 90

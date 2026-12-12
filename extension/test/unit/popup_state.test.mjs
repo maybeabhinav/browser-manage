@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/popup_state.test.mjs
-// BASE's popup.test.mjs assertions on the popup's pure helpers (spec §4.8: re-homed before WS7 deletes preview.js),
+// 3.5.0's popup test assertions on the popup's pure helpers (spec §4.8: re-homed from its preview page's test),
 // against popup/state.js: temperature thresholds, stale tabs and their idle minutes, duplicates (the first of a URL
 // kept), and the dispose classifier's cold start and picks. The DOM flows (stats, views, close duplicates, refresh)
 // are test/chrome/popup.test.mjs's.

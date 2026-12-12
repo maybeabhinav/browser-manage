@@ -23,7 +23,3 @@ max-args = 6
 "native-host/bm_shared/*" = ["E501", "C901", "PLR0913", "PLR0915"]
 # Tests and test harnesses are not measured by the size gates
 "mcp-server/tests/**" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]
-# BASE's modules (3.5.0's layout) keep its rule set until the swap deletes them
-"mcp-server/{server,ipc,analysis,bm}.py" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]
-"mcp-server/tools/**" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]
-"native-host/host.py" = ["E501", "C901", "PLR0913", "PLR0915", "BLE001", "S110"]

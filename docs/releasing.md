@@ -37,9 +37,6 @@ The release workflow proves the tagged commit passes every check. What a reviewe
 (the body, or a comment before merging), each naming the commit it ran on:
 
 - The CI run of the PR's head commit, every job green (the required checks are a subset).
-- A change to `browser_action` that should keep its behaviour: `node scripts/compare-actions.mjs <last release tag>`
-  (113 scenarios x 3 variants through actions.js on both trees, browserless, a few seconds) and its last lines, e.g.
-  `unexpected differences: 0`. A difference you meant goes in the PR with why.
 - A live check in the owner's browser, when the change needs one: what was run (background tabs of the personal
   profile only) and what came back. A release runs the live e2e once: serve `scripts/e2e/site` on 127.0.0.1
   (`python3 -m http.server 8765 --bind 127.0.0.1 --directory scripts/e2e/site`), then `scripts/e2e/e2e.sh 8765`, and

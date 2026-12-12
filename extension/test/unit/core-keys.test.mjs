@@ -3,7 +3,7 @@
 // { base (keyDown and keyUp), extra (keyDown only) }; charEvent(ch) → { ev, text } | null; selectAllEvent(isMac).
 // Invariants K1–K3; the rest pins BASE's tables (keys.test.mjs, the agents' keys of four weeks of transcripts).
 import assert from 'node:assert';
-import { keyEvent, charEvent, selectAllEvent } from '../../src/core/keys.js';
+import { keyEvent, charEvent, charKey, selectAllEvent } from '../../src/core/keys.js';
 import { check, finish } from './core-kit.mjs';
 
 // CDP's Input.dispatchKeyEvent modifier bits (the protocol's, not this repo's)
@@ -106,6 +106,21 @@ await check('keys: typed characters carry a US keyboard\'s key, code and key cod
 await check('keys: select all is Cmd+A on the Mac and Ctrl+A elsewhere, never with Shift', () => {
   assert.deepStrictEqual(selectAllEvent(true), { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65, modifiers: META });
   assert.deepStrictEqual(selectAllEvent(false), { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65, modifiers: CTRL });
+});
+
+await check('keys: charKey gives a printable character\'s US key, code and key code, and whether Shift types it', () => {
+  assert.deepStrictEqual(charKey('b'), { key: 'b', code: 'KeyB', vk: 66, shift: false });
+  assert.deepStrictEqual(charKey('B'), { key: 'B', code: 'KeyB', vk: 66, shift: true });
+  assert.deepStrictEqual(charKey('7'), { key: '7', code: 'Digit7', vk: 55, shift: false });
+  assert.deepStrictEqual(charKey('&'), { key: '&', code: 'Digit7', vk: 55, shift: true });
+  assert.deepStrictEqual(charKey('?'), { key: '?', code: 'Slash', vk: 191, shift: true });
+  assert.deepStrictEqual(charKey(' '), { key: ' ', code: 'Space', vk: 32, shift: false });
+  assert.strictEqual(charKey('é'), null);
+});
+
+await check('keys: short names map to the real keys: Shift+Del is Delete with Shift', () => {
+  const { base } = keyEvent('Shift+Del', false);
+  assert.deepStrictEqual([base.key, base.code, base.modifiers], ['Delete', 'Delete', SHIFT]);
 });
 
 finish('core-keys');

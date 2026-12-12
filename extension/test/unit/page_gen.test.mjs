@@ -521,4 +521,58 @@ await check('CLI (in a copy): both outputs written; stale → --check exits 1 na
   }
 });
 
+// --- BASE's page_gen.test.mjs cases the checks above dropped ---
+// §1.2: every BASE page.js function is an entry in the page-src file that groups it by caller
+const ENTRY_FILES = {
+  'capture.js': ['saveScroll', 'restoreScroll', 'cropBox'],
+  'input.js': ['focusForTyping', 'domAction', 'selectorCenter', 'describePoint', 'markByText', 'unmarkText',
+    'activeEditable', 'markEditor', 'inEditor', 'clearEditorMark', 'resetInputCounter', 'inputCount', 'historyGo'],
+  'observe.js': ['pageState', 'domSize'],
+  'read.js': ['snapshotPage', 'pageText', 'waitProbe', 'linkTarget'],
+  'script.js': ['pageEval', 'pageDownload'],
+  'upload.js': ['uploadTarget', 'describeUploadTarget', 'setInputFiles'],
+};
+await check('readSources(page-src): lib/, entry and server/ files, paths relative to page-src, sorted by name, text as on disk', () => {
+  const src = readSources(PAGE_SRC);
+  const files = k => src[k].map(s => s.file);
+  for (const k of ['lib', 'entries', 'server']) {
+    assert.deepStrictEqual(files(k), [...files(k)].sort(), `${k} must be sorted by name`);
+    for (const s of src[k]) assert.strictEqual(s.text, readFileSync(join(PAGE_SRC, s.file), 'utf8'), `${s.file}: text differs from the file`);
+  }
+  assert(files('lib').every(f => f.startsWith('lib/')), `lib files outside lib/: ${files('lib')}`);
+  assert(files('server').every(f => f.startsWith('server/')), `server files outside server/: ${files('server')}`);
+  assert(!files('entries').some(f => f.includes('/')), `lib or server files among the entries: ${files('entries')}`);
+  for (const f of ['lib/dom.js', 'lib/snapshot.js']) assert(files('lib').includes(f), `no page-src/${f} (lib: ${files('lib')})`);
+  for (const f of Object.keys(ENTRY_FILES)) assert(files('entries').includes(f), `no page-src/${f} (entries: ${files('entries')})`);
+});
+await check('every BASE page.js function is an entry in the page-src file §1.2 groups it in', () => {
+  const wrong = [];
+  for (const [f, names] of Object.entries(ENTRY_FILES)) {
+    const t = existsSync(join(PAGE_SRC, f)) ? readFileSync(join(PAGE_SRC, f), 'utf8') : '';
+    for (const n of names) if (!new RegExp(`^export (?:async )?function ${n}\\(`, 'm').test(t)) wrong.push(`${n} not in page-src/${f}`);
+  }
+  assert.deepStrictEqual(wrong, []);
+});
+await check('§1.3: generate(readSources(page-src)) is the same text on every run', () => {
+  assert.strictEqual(generate(readSources(PAGE_SRC)), generate(readSources(PAGE_SRC)));
+});
+await check('§1.3 error: two lib items with one name in one file name both places', () => {
+  errors([file('lib/dom.js', 'export const A = 1;', 'export const A = 2;')], [file('a.js', 'export function a() {', '  return A;', '}')],
+    [/^page-src\/lib\/dom\.js:\d+: /, at('lib/dom.js', 1), at('lib/dom.js', 2), /\bA\b/]);
+});
+await check('§1.3 error: an entry declaration line ending in a comment, not {', () => {
+  errors(LIB, [file('a.js', '', 'export async function later() { // starts here', '  return 1;', '}')],
+    'page-src/a.js:2: later: the declaration line must end with {');
+});
+await check('§1.3 error: a helper uses one defined later in the same lib file', () => {
+  errors([file('lib/dom.js', 'export function pick(sel) {', '  return deepAll(sel)[0];', '}', '',
+    'export const deepAll = sel => [...document.querySelectorAll(sel)];')], [fnA], /^page-src\/lib\/dom\.js:\d+: pick uses deepAll, which is defined later$/);
+});
+await check('§1.3 error: an entry declares a shared helper it also uses, as let, var or a function too', () => {
+  for (const decl of ['let pick = s => s;', 'var pick = s => s;', 'function pick(s) { return s; }']) {
+    errors(LIB, [file('a.js', 'export function own(sel) {', `  ${decl}`, '  return pick(sel);', '}')],
+      /^page-src\/a\.js:\d+: own declares pick, a shared helper it also uses$/);
+  }
+});
+
 finish();

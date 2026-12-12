@@ -6,11 +6,14 @@
 // - Cdp.connect(wsUrl): send(method, params, sessionId), on(fn(method, params, sessionId)), close().
 // - openPage(cdp, url, { background }): a target with a session of the test's own (resets, effect reads), never the
 //   extension's: eval(expr), goto(url), reload(), waitReady().
-// - bridgeChrome(cdp, page, { variant, active }): FakeChrome installed as globalThis.chrome, tab 1 = page. variant
+// - bridgeChrome(cdp, page, { variant, active, realFetch }): FakeChrome installed as globalThis.chrome, tab 1 = page
+//   (or, for an array of pages, tab i + 1 = pages[i]; `active` then may be an array too, one flag per tab). variant
 //   'present' (chrome.debugger attaches its own CDP session to the page: detach drops it, so emulation and screencasts
 //   end as with the real API), 'none' (no chrome.debugger at all) or 'foreign' (attach refused as for a tab holding
 //   another extension's frame). scripting.executeScript evaluates in the page (ISOLATED: an isolated world of its
-//   own). tabs.get reads url, title and status off the live page. .cdpLog lists the CDP methods the extension sent,
+//   own). tabs.get reads url, title and status off the live page (a navigation tabs.update started reads 'loading'
+//   until its page is ready, as Chrome's tab status does). realFetch: the worker's fetch is node's (it reaches the
+//   test's local servers) instead of FakeChrome's offline one. .cdpLog lists the CDP methods the extension sent,
 //   .focusCalls() every tabs.update({active}) / windows.update({focused}) and focus-taking CDP method.
 // Usage: CHROME=/path (else Google Chrome's default path). A test that finds no Chrome fails, so a misconfigured CI can't
 // pass without running it; ALLOW_SKIP_CHROME=1 (a local opt-out, as scripts/test.sh's) prints SKIP and exits 0 instead.
@@ -152,23 +155,30 @@ export async function openPage(cdp, url, { background = true } = {}) {
 // The CDP methods that would bring a tab to the front or give it the user's focus (FO2: never sent)
 export const FOCUS_CDP = /^(Page\.bringToFront|Target\.activateTarget)$/;
 
-// FakeChrome as globalThis.chrome, with tab 1 bridged to page (see the header)
-export function bridgeChrome(cdp, page, { variant = 'present', active = false, windowFocused = true } = {}) {
+// FakeChrome as globalThis.chrome, with tab 1 bridged to page, or tab i + 1 to pages[i] (see the header)
+export function bridgeChrome(cdp, page, {
+  variant = 'present', active = false, windowFocused = true, realFetch = false,
+} = {}) {
+  const pages = Array.isArray(page) ? page : [page];
+  const pageOf = tabId => pages[tabId - 1] ?? pages[0];
+  const nodeFetch = globalThis.fetch;
   const fake = createFakeChrome({
     debugger: variant, windows: [{ id: 1, focused: windowFocused }],
-    tabs: [{ id: 1, windowId: 1, url: 'about:blank', title: '', active, status: 'complete' }],
+    tabs: pages.map((_, i) => ({ id: i + 1, windowId: 1, url: 'about:blank', title: '', active: !![active].flat()[i],
+      status: 'complete' })),
   }).install();
+  if (realFetch) globalThis.fetch = nodeFetch;
   const { chrome } = fake;
   const cdpLog = [];
   const sessions = new Map(); // tabId -> the extension's CDP session id
   const tabOf = sessionId => [...sessions].find(([, s]) => s === sessionId)?.[0];
-  bridgeTabs(fake, page);
-  bridgeScripting(fake, cdp, page);
+  bridgeTabs(fake, pageOf);
+  bridgeScripting(fake, cdp, pageOf);
   if (chrome.debugger) {
     const { attach, detach } = chrome.debugger;
     chrome.debugger.attach = async target => {
       await attach(target); // FakeChrome's checks: a foreign frame, an attachment already there
-      const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: page.targetId, flatten: true });
+      const { sessionId } = await cdp.send('Target.attachToTarget', { targetId: pageOf(target.tabId).targetId, flatten: true });
       sessions.set(target.tabId, sessionId);
     };
     chrome.debugger.detach = async target => {
@@ -197,32 +207,40 @@ export function bridgeChrome(cdp, page, { variant = 'present', active = false, w
 }
 
 // tabs.get / query read the live page (a JS dialog blocks reads: the last known values then); update's url navigates it
-function bridgeTabs(fake, page) {
+function bridgeTabs(fake, pageOf) {
   const tabs = fake.chrome.tabs;
   const { get, update } = tabs;
-  let last = { url: 'about:blank', title: '', status: 'complete' };
-  const live = () => Promise.race([
+  const last = new Map(); // tabId -> its last known { url, title, status }
+  const navigating = new Map(); // tabId -> the navigation tabs.update started, until its page is ready
+  const live = page => Promise.race([
     page.eval(`({ url: location.href, title: document.title, status: document.readyState === 'complete' ? 'complete' : 'loading' })`),
     sleep(TAB_READ_MS).then(() => null),
   ]).catch(() => null);
   tabs.get = async id => {
     const tab = await get(id); // FakeChrome's: logged, and "No tab with id" for a tab that is gone
-    const now = (await live()) ?? last;
-    last = now;
+    const known = last.get(id) ?? { url: 'about:blank', title: '', status: 'complete' };
+    // Until the new page commits, the page being left still answers (and says 'complete'): the tab is loading
+    const now = navigating.has(id) ? { ...known, status: 'loading' } : (await live(pageOf(id))) ?? known;
+    last.set(id, now);
     Object.assign(fake.state.tabs.get(id), { url: now.url, title: now.title });
     return { ...tab, ...now };
   };
   tabs.update = async (id, props) => {
     const out = await update(id, props);
-    if (props?.url) page.goto(props.url).catch(() => {});
+    if (props?.url) {
+      const nav = {};
+      navigating.set(id, nav);
+      pageOf(id).goto(props.url).catch(() => {}).finally(() => { if (navigating.get(id) === nav) navigating.delete(id); });
+    }
     return out;
   };
 }
 
 // executeScript runs func in the page: the main world, or (ISOLATED, the API's default) an isolated world of its own
-function bridgeScripting(fake, cdp, page) {
+function bridgeScripting(fake, cdp, pageOf) {
   const { executeScript } = fake.chrome.scripting;
   fake.chrome.scripting.executeScript = async opts => {
+    const page = pageOf(opts.target?.tabId);
     await executeScript({ ...opts, func: { name: opts.func?.name } }).catch(() => {}); // logged as FakeChrome logs it
     const params = { expression: `(${opts.func})(...${JSON.stringify(opts.args ?? [])})`, returnByValue: true, awaitPromise: true };
     if ((opts.world ?? 'ISOLATED') !== 'MAIN') {

@@ -173,6 +173,43 @@ await check('[PV1] no URL literal in extension/{src,page-src,popup} or mcp-serve
   assert.deepStrictEqual(bad, []);
 });
 
+// --- BASE's popup.test.mjs (preview.js) on the renderers: favicons, escapeHtml, getDomain (now views.js hostOf) ---
+const HOSTILE = '"><img src=x onerror=alert(1)>';
+await check('[PU2] a row\'s favicon is the browser\'s cached icon through the extension\'s own _favicon URL (page URL encoded, '
+  + 'then escaped), none for a browser page; no request to a site or a favicon service', () => {
+  const { createState } = modules['state.js'];
+  const { tabList } = modules['views.js'];
+  const state = createState();
+  state.tabs = [
+    { id: 1, title: HOSTILE, url: 'https://evil.example/"><script>', groupId: -1, groupInfo: null },
+    { id: 2, title: 'Docs', url: 'https://docs.example/a', groupId: 9, groupInfo: { title: '<b>grp</b>', color: 'red' } },
+    { id: 3, title: 'Docs again', url: 'https://docs.example/a', groupId: -1, groupInfo: null },
+    { id: 4, title: 'New tab', url: 'edge://newtab/', groupId: -1, groupInfo: null },
+  ];
+  const list = String(tabList(state, { now: 0, faviconBase: modules['api.js'].faviconBase() }));
+  assert(!/google\.com|s2\/favicons/.test(list), 'tab hosts sent to a favicon service');
+  const icon = u => `chrome-extension://bmpopuptest/_favicon/?pageUrl=${encodeURIComponent(u)}&amp;size=16`;
+  assert.deepStrictEqual([...list.matchAll(/<img class="favicon" src="([^"]*)">/g)].map(m => m[1]),
+    [icon('https://evil.example/"><script>'), icon('https://docs.example/a'), icon('https://docs.example/a')]);
+  assert.strictEqual((list.match(/<span class="favicon"><\/span>/g) || []).length, 1);
+  assert.strictEqual((list.match(/class="tab-item"/g) || []).length, 4);
+});
+
+await check('[PU1] escapeHtml as BASE: every character that could end an attribute or open a tag; \'\' for empty or missing', () => {
+  const { escapeHtml } = modules['views.js'];
+  assert.strictEqual(escapeHtml(HOSTILE), '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;');
+  assert.strictEqual(escapeHtml('a & b'), 'a &amp; b');
+  assert.strictEqual(escapeHtml(''), '');
+  assert.strictEqual(escapeHtml(undefined), '');
+});
+
+await check('views.js: hostOf (BASE\'s getDomain) is a URL\'s host name, the text itself when it is no URL, \'\' when missing', () => {
+  const { hostOf } = modules['views.js'];
+  assert.strictEqual(hostOf('https://www.a.example:8080/x?y'), 'www.a.example');
+  assert.strictEqual(hostOf('not a url'), 'not a url');
+  assert.strictEqual(hostOf(undefined), '');
+});
+
 if (failures.length) {
   console.log(`popup.test (unit): ${failures.length} check(s) failed`);
   process.exit(1);

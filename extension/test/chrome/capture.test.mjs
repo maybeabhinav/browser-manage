@@ -1,0 +1,306 @@
+// Run: node extension/test/chrome/capture.test.mjs   (headless Chrome at process.env.CHROME, else Google Chrome's path)
+// Screenshots, viewport emulation and hidden-tab input through the worker's dispatch on the chrome bridge, with two tabs
+// of one fixture page served from 127.0.0.1: tab 1 a visible target (the active tab), tab 2 a background target, which
+// Chrome reports as hidden and which reproduces the hidden-tab input hang (spec §4.8: BASE capture.test's assertions).
+// Checked: crops (selector, ref, clip) on both tabs with every scroll position put back (CP2), full-page tiles, the size
+// limits refused before the browser renders (CP1), viewport emulation (390/768/1440, mobile, status, reset, the user
+// cancelling the infobar), the hidden tab's input routes (AC2: keys and typing as real CDP input, mouse input as DOM
+// events unless real=true), type's refusals and warnings, the DOM fallback's pick among twins, covered-target clicks, key
+// codes, run_script's results and timeouts, paint, and a JS dialog (C7: the call that hits it, the next one failing
+// fast, action=dialog, reload). Never the user's browser.
+import assert from 'node:assert';
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
+import http from 'node:http';
+import process from 'node:process';
+import { URL } from 'node:url';
+import { Cdp, bridgeChrome, launchChrome, openPage, requireChrome, tempDir } from './chrome-bridge.mjs';
+
+const FIXTURE = `<!doctype html><html><head><title>Capture</title><style>
+  body { margin: 0; height: 20000px; } div { box-sizing: border-box; }
+  #hero { position: absolute; left: 10px; top: 10px; width: 300px; height: 80px; background: #08c; }
+  #far { position: absolute; left: 20px; top: 12000px; width: 200px; height: 100px; background: red; }
+  #shell { position: absolute; left: 0; top: 120px; width: 400px; height: 300px; overflow: auto; }
+  #shell .pad { height: 2000px; } #item { width: 150px; height: 40px; background: green; }
+  :focus-visible { outline: 3px solid orange; }
+</style></head><body>
+<div id="hero"></div><div id="far"></div>
+<div id="shell"><div class="pad"></div><div id="item" data-bm-ref="7"></div><div class="pad"></div></div>
+<input id="k1" style="position:absolute;top:500px"><button id="k2" style="position:absolute;top:540px">B</button>
+<div id="ed" contenteditable style="position:absolute;top:600px;width:200px;height:30px"></div>
+<div class="twin" data-testid="compose" style="display:none">inline</div>
+<div role="dialog" style="position:absolute;top:650px;left:0;width:300px;height:60px;background:#fff"><div class="twin" data-testid="compose" id="twin2" style="width:200px;height:30px">in dialog</div></div>
+<div id="draft" contenteditable style="position:absolute;top:720px;width:300px;height:60px;white-space:pre-wrap"></div>
+<button id="realbtn" style="position:absolute;top:800px;left:10px;width:120px;height:40px">real</button>
+<button id="covered" style="position:absolute;top:900px;left:10px;width:100px;height:30px">covered</button>
+<div id="overlay" style="position:absolute;top:890px;left:0;width:200px;height:60px;background:rgba(0,0,0,.1)"></div>
+<script>
+  window.twinClicks = []; document.querySelectorAll('.twin').forEach(t => t.addEventListener('click', () => twinClicks.push(t.textContent)));
+  // Like X's Draft.js composer: Enter is a newline that re-renders the editor, dropping focus for a moment
+  const draft = document.getElementById('draft');
+  draft.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); document.execCommand('insertLineBreak'); draft.blur();
+    requestAnimationFrame(() => draft.focus()); });
+  window.realClicks = []; document.getElementById('realbtn').addEventListener('click', e => realClicks.push(e.isTrusted));
+  window.coveredClicks = 0; document.getElementById('covered').addEventListener('click', () => coveredClicks++);
+  // Like Google Sheets' cell editor: only trusted input counts, and only while the document has focus
+  window.trusted = [];
+  document.getElementById('ed').addEventListener('input', e => { if (e.isTrusted && document.hasFocus()) window.trusted.push(e.data); });
+</script>
+</body></html>`;
+
+const failures = [];
+async function check(title, fn) {
+  try {
+    await fn();
+    console.log(`ok   ${title}`);
+  } catch (e) {
+    failures.push(title);
+    console.log(`FAIL ${title}\n  ${String(e?.message || e).split('\n').join('\n  ')}`);
+  }
+}
+
+requireChrome('capture.test');
+const server = http.createServer((req, res) => {
+  if (new URL(req.url, 'http://x').pathname !== '/') { res.writeHead(404); res.end('not found'); return; }
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(FIXTURE);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+server.unref();
+const url = `http://127.0.0.1:${server.address().port}/`;
+
+const png = b64 => { const b = Buffer.from(b64, 'base64'); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
+const native = { source: 'native' };
+
+const dir = tempDir('bm-capture-');
+// A hidden tab's renderer gets the lowest CPU priority (macOS): on a busy machine its CDP calls took seconds and the
+// test failed at random hidden-tab steps. launchChrome passes --disable-renderer-backgrounding; the tab stays hidden,
+// so hidden-tab behaviour is still what's tested
+const chrome = await launchChrome({ dir });
+let cdp;
+try {
+  cdp = await Cdp.connect(chrome.wsUrl);
+  // Tab 1 in front (visible), tab 2 a background target (hidden)
+  const pages = [await openPage(cdp, url, { background: false }), await openPage(cdp, url, { background: true })];
+  const evaluate = (tab, expr) => pages[tab - 1].eval(expr);
+  const bridge = bridgeChrome(cdp, pages, { active: [true, false] });
+  const { dispatch } = await import('../../src/worker.js');
+  const shoot = (tab, p = {}) => dispatch('screenshot', { tabId: tab, format: 'png', ...p }, native);
+  const shot = async (tab, p) => { const r = await shoot(tab, p); assert.ifError(r.error); return { ...r, ...png(r.data) }; };
+  const viewport = (tab, p) => dispatch('setViewport', { tabId: tab, ...p }, native);
+  const act = (tab, p) => dispatch('action', { tabId: tab, wait: 0, ...p }, native);
+  const runScript = (tab, code, timeoutMs) => dispatch('runScript', { tabId: tab, code, timeoutMs }, native);
+  const scrolls = tab => evaluate(tab, '({ y: scrollY, shell: document.getElementById("shell").scrollTop })');
+  const detaches = () => bridge.fake.log.filter(e => e.api === 'debugger.detach').length;
+
+  await check('tab 1 is visible and tab 2 hidden (the background target must be hidden for this test to mean anything)', async () => {
+    assert.strictEqual(await evaluate(1, 'document.visibilityState'), 'visible');
+    assert.strictEqual(await evaluate(2, 'document.visibilityState'), 'hidden', 'background target must be hidden for this test to mean anything');
+  });
+
+  await check('[CP2] screenshot crop on the visible tab: an element on screen comes straight off the frame, nothing scrolls', async () => {
+    await evaluate(1, 'scrollTo(0, 0)');
+    const r = await shot(1, { selector: '#hero' });
+    assert.deepStrictEqual([r.w, r.h], [300, 80]);
+    assert.deepStrictEqual(await scrolls(1), { y: 0, shell: 0 });
+  });
+  await check('[CP2] screenshot crop offscreen: below the window fold (visible tab) and inside a scroll container (hidden tab, by ref), scroll restored', async () => {
+    let r = await shot(1, { selector: '#far' });
+    assert.deepStrictEqual([r.w, r.h], [200, 100]);
+    assert.deepStrictEqual(await scrolls(1), { y: 0, shell: 0 });
+    await evaluate(2, 'scrollTo(0, 50)');
+    r = await shot(2, { ref: 'ref_7' });
+    assert.deepStrictEqual([r.w, r.h], [150, 40]);
+    assert.deepStrictEqual(await scrolls(2), { y: 50, shell: 0 }, 'container and window scroll restored');
+  });
+  await check('screenshot clip on the hidden tab; a selector that matches nothing and an empty clip are errors', async () => {
+    const r = await shot(2, { clip: { x: 10, y: 20, width: 100, height: 50 } });
+    assert.deepStrictEqual([r.w, r.h], [100, 50]);
+    assert.match((await shoot(2, { selector: '#nope' })).error, /selector not found/);
+    assert.match((await shoot(2, { clip: { x: 0, y: 0, width: 0, height: 10 } })).error, /empty/);
+  });
+  await check('screenshot full page: 20000px in 8000px tiles, the last one shorter, a tile past the end an error', async () => {
+    let r = await shot(2, { fullPage: true });
+    assert.deepStrictEqual([r.pageHeight, r.tileY, r.tileHeight, r.truncated, r.h], [20000, 0, 8000, true, 8000]);
+    r = await shot(2, { fullPage: true, tileY: 16000 });
+    assert.deepStrictEqual([r.tileY, r.tileHeight, r.truncated, r.h], [16000, 4000, false, 4000]);
+    assert.match((await shoot(2, { fullPage: true, tileY: 20000 })).error, /past the page height/);
+  });
+
+  // Viewport emulation on the hidden tab: innerWidth and screenshot size follow it; reset restores
+  const original = await evaluate(1, 'innerWidth');
+  await check('set_viewport on the hidden tab: innerWidth and the screenshot size follow it (390x844@1, 768x1024@2, 1440x900@1)', async () => {
+    for (const [w, h, dpr] of [[390, 844, 1], [768, 1024, 2], [1440, 900, 1]]) {
+      const v = await viewport(2, { width: w, height: h, dpr });
+      assert.ifError(v.error);
+      assert.deepStrictEqual([v.measured.width, v.measured.height, v.measured.dpr], [w, h, dpr]);
+      assert.strictEqual(await evaluate(2, 'innerWidth'), w);
+      const r = await shot(2, {});
+      assert.deepStrictEqual([r.w, r.h], [w * dpr, h * dpr], `hidden viewport ${w}x${h}@${dpr}`);
+      assert.deepStrictEqual(r.viewport, { width: w, height: h, dpr, mobile: false });
+    }
+    const r = await shot(2, { selector: '#hero' });
+    assert.deepStrictEqual([r.w, r.h], [300, 80], 'crop under emulation');
+  });
+  await check('set_viewport mobile=true reports touch; with no size it reports the override (status)', async () => {
+    const m = await viewport(2, { width: 390, height: 844, mobile: true });
+    assert.strictEqual(m.measured.touch, true);
+    assert.deepStrictEqual((await viewport(2, {})).viewport, { width: 390, height: 844, dpr: 1, mobile: true }, 'status');
+  });
+  await check('[CP1] oversized viewports and captures are refused before the browser renders them (a 40000px viewport plus a screenshot crashed Edge)', async () => {
+    assert.match((await viewport(2, { width: 50, height: 50 })).error, /100\.\.7680/);
+    assert.match((await viewport(2, { width: 40000, height: 40000 })).error, /100\.\.7680/);
+    assert.match((await shoot(2, { clip: { x: 0, y: 0, width: 40000, height: 100 } })).error, /too large for one image/);
+    assert.match((await shoot(2, { selector: 'body' })).error, /capture area \d+x20000 CSS px at dpr \d+ is too large/);
+  });
+  await check('set_viewport on the visible tab: the plain capture path follows the override too', async () => {
+    await viewport(1, { width: 1440, height: 900 });
+    const r = await shot(1, {});
+    assert.deepStrictEqual([r.w, r.h], [1440, 900], 'visible viewport 1440x900');
+  });
+  await check('set_viewport reset=true clears the override and releases the pinned session (a debugger detach), on both tabs', async () => {
+    for (const tab of [1, 2]) {
+      const before = detaches();
+      const reset = await viewport(tab, { reset: true });
+      assert.strictEqual(reset.viewport, null);
+      assert.strictEqual((await viewport(tab, {})).viewport, null);
+      assert(detaches() > before, 'reset releases the pinned session');
+    }
+    // Checked on the visible tab: a hidden headless target keeps its last layout size until it is shown again
+    // (in Edge the hidden tab's innerWidth is back right after reset)
+    assert.strictEqual(await evaluate(1, 'innerWidth'), original);
+    assert.strictEqual(await evaluate(2, 'navigator.maxTouchPoints'), 0);
+  });
+  await check('the user cancelling the debugging infobar (onDetach) drops the override bookkeeping', async () => {
+    await viewport(2, { width: 390, height: 844 });
+    // What Chrome does on Cancel: the attachment ends, then onDetach fires with the reason
+    await bridge.chrome.debugger.detach({ tabId: 2 });
+    bridge.fake.events.debuggerDetach.fire({ tabId: 2 }, 'canceled_by_user');
+    assert.strictEqual((await viewport(2, {})).viewport, null);
+    // The test's own session: the emulation must not outlive this check whatever ended it
+    await cdp.send('Emulation.clearDeviceMetricsOverride', {}, pages[1].sessionId);
+  });
+
+  await check('[AC2] keys on the hidden tab go through real CDP input (focus traversal + :focus-visible), not the DOM fallback', async () => {
+    await evaluate(2, 'document.getElementById("k1").focus(), 1');
+    const tab = await act(2, { action: 'key', key: 'Tab' });
+    assert.strictEqual(tab.mode, 'cdp (tab hidden)');
+    assert.strictEqual(await evaluate(2, 'document.activeElement.id + ":" + document.activeElement.matches(":focus-visible")'), 'k2:true');
+    await act(2, { action: 'key', key: 'Shift+Tab' });
+    assert.strictEqual(await evaluate(2, 'document.activeElement.id'), 'k1');
+  });
+  await check('[AC2] mouse-type actions on the hidden tab still take the DOM path, and say their events were synthetic', async () => {
+    const sc = await act(2, { action: 'scroll', deltaY: 100 });
+    assert.strictEqual(sc.mode, 'dom-fallback (tab hidden)');
+    assert.match(sc.warning, /synthetic DOM events/);
+  });
+  await check('[AC2] typing on the hidden tab is real input with focus emulated: an editor that ignores synthetic events gets it', async () => {
+    const ty = await act(2, { action: 'type', selector: '#ed', text: 'hello' });
+    assert.deepStrictEqual([ty.mode, ty.warning], ['cdp (tab hidden)', undefined]);
+    assert.strictEqual(await evaluate(2, 'window.trusted.join("")'), 'hello', 'trusted, focused input reached the editor');
+    assert.strictEqual(await evaluate(2, 'document.getElementById("ed").textContent'), 'hello');
+  });
+  await check('type refuses a target that isn\'t an editable field (no silent ok), and waits for one that shows up late', async () => {
+    const bad = await act(2, { action: 'type', selector: '#hero', text: 'x' });
+    assert.match(bad.error, /isn't an editable field.*Nothing was typed/);
+    await evaluate(2, 'setTimeout(() => { const i = document.createElement("input"); i.id = "late2"; document.body.append(i); }, 800), 1');
+    const late = await act(2, { action: 'type', selector: '#late2', text: 'ok' });
+    assert.ok(!late.error && !late.warning, JSON.stringify(late));
+    assert.strictEqual(await evaluate(2, 'document.getElementById("late2").value'), 'ok');
+  });
+  await check('with no editable field focused, type refuses instead of pressing keys on the page (single-key site shortcuts)', async () => {
+    await evaluate(2, 'window.pageKeys = 0; document.addEventListener("keydown", () => window.pageKeys++); document.activeElement.blur(), 1');
+    const lost = await act(2, { action: 'type', text: 'e#' });
+    assert.match(lost.error, /no editable field has focus.*Nothing was typed/);
+    assert.strictEqual(await evaluate(2, 'window.pageKeys'), 0, 'no key reached the page');
+  });
+  await check('an Enter that drops focus (a submitted form) stops the rest from landing on the page', async () => {
+    await evaluate(2, 'const f = document.createElement("input"); f.id = "f1"; f.addEventListener("keydown", e => { if (e.key === "Enter") f.blur(); }); document.body.append(f), 1');
+    const sub = await act(2, { action: 'type', selector: '#f1', text: 'a\nbcd' });
+    assert.match(sub.error, /focus left the field after typing "a\\n"/);
+    assert.strictEqual(await evaluate(2, 'document.getElementById("f1").value'), 'a');
+  });
+  await check('a field that swallows keys (no input event) gets a warning, not a silent ok', async () => {
+    await evaluate(2, 'const w = document.createElement("input"); w.id = "sw"; w.addEventListener("keydown", e => e.preventDefault()); document.body.append(w), 1');
+    const sw = await act(2, { action: 'type', selector: '#sw', text: 'zz' });
+    assert.match(sw.warning, /no input event reached the page/);
+  });
+  await check('with several matches the DOM-fallback click takes the visible one on top (a modal\'s copy) and names it', async () => {
+    const tw = await act(2, { action: 'click', selector: '[data-testid="compose"]' });
+    assert.strictEqual(tw.hit, 'div#twin2[data-testid="compose"] (in dialog)');
+    assert.deepStrictEqual(await evaluate(2, 'twinClicks'), ['in dialog']);
+  });
+  await check('multi-line typing survives an editor that re-renders on Enter and refocuses itself a moment later', async () => {
+    const dr = await act(2, { action: 'type', selector: '#draft', text: 'line1\nline2' });
+    assert.ok(!dr.error, JSON.stringify(dr));
+    assert.strictEqual(await evaluate(2, 'document.getElementById("draft").innerText.trim()'), 'line1\nline2');
+  });
+  await check('[AC2] real=true sends real (trusted) mouse input to the hidden tab', async () => {
+    const rc = await act(2, { action: 'click', selector: '#realbtn', real: true });
+    assert.strictEqual(rc.mode, 'cdp mouse (tab hidden, real)', JSON.stringify(rc));
+    assert.strictEqual(rc.hit, 'button "real"');
+    assert.deepStrictEqual(await evaluate(2, 'realClicks'), [true]);
+  });
+  await check('a covered target is refused, not clicked through to whatever is on top (visible tab, and real on a hidden one)', async () => {
+    for (const [tab, extra] of [[1, {}], [2, { real: true }]]) {
+      const cv = await act(tab, { action: 'click', selector: '#covered', ...extra });
+      assert.match(cv.error, /click refused: #covered is not what's on top at its centre \(div\b/, JSON.stringify(cv));
+    }
+    assert.strictEqual(await evaluate(1, 'coveredClicks') + await evaluate(2, 'coveredClicks'), 0);
+  });
+  await check('keystrokes carry real key codes (keydown-driven apps), clear=true replaces a field\'s text, Enter types "\\r"', async () => {
+    await evaluate(2, 'window.keys = []; document.getElementById("k1").value = "old"; document.getElementById("k1").addEventListener("keydown", e => keys.push(e.code + ":" + e.keyCode)); document.getElementById("k1").addEventListener("keypress", e => keys.push("press:" + e.keyCode)); 1');
+    await act(2, { action: 'type', selector: '#k1', text: 'B7', clear: true });
+    assert.strictEqual(await evaluate(2, 'document.getElementById("k1").value'), 'B7');
+    await act(2, { action: 'key', key: 'Enter' });
+    assert.deepStrictEqual(await evaluate(2, 'keys.filter(k => k !== "MetaLeft:91" && !k.startsWith("KeyA") && !k.startsWith("ControlLeft"))'),
+      ['ShiftLeft:16', 'KeyB:66', 'press:66', 'Digit7:55', 'press:55', 'Enter:13', 'press:13'].filter(k => k !== 'ShiftLeft:16'));
+  });
+
+  await check('run_script: the last expression, top-level await/return, a promise result settled, a rejection and a timeout are errors', async () => {
+    const run = (code, ms) => runScript(1, code, ms);
+    assert.deepStrictEqual(await run('1 + 1'), { result: 2, type: 'number' });
+    assert.deepStrictEqual(await run('const t = document.title; return t.length'), { result: 7, type: 'number' });
+    assert.deepStrictEqual(await run('await Promise.resolve(4)'), { result: 4, type: 'number' });
+    assert.deepStrictEqual(await run('Promise.resolve({ a: 1 })'), { result: { a: 1 }, type: 'object' });
+    assert.deepStrictEqual(await run('({ n: [1, 2] })'), { result: { n: [1, 2] }, type: 'object' });
+    assert.match((await run('Promise.reject(new Error("nope"))')).error, /nope/);
+    assert.match((await run('new Promise(() => {})', 1000)).error, /timed out after 1000ms/);
+  });
+
+  await check('paint keeps a hidden tab rendering: a chain of frame + timer + canvas steps started there runs to the end', async () => {
+    await evaluate(2, `window.chain = ['start']; requestAnimationFrame(() => { chain.push('raf1'); setTimeout(() => requestAnimationFrame(() => {
+      const c = document.createElement('canvas'); c.getContext('2d').fillRect(0, 0, 5, 5); c.toBlob(b => chain.push('blob ' + (b.size > 0))); }), 100); }); 1`);
+    const pt = await act(2, { action: 'paint', ms: 1500 });
+    assert.deepStrictEqual([pt.ok, pt.method], [true, 'screencast'], JSON.stringify(pt));
+    assert.deepStrictEqual(await evaluate(2, 'chain'), ['start', 'raf1', 'blob true']);
+  });
+  // A JS dialog blocks the page: the call that hits it says so (not a bare timeout), the next call fails fast,
+  // action=dialog closes it, and the page works again; then a reload goes through
+  await check('[C7] a JS dialog: the run that opens it says so, the next call fails fast, action=dialog closes it, then the page answers and reloads', async () => {
+    const dl = await runScript(1, 'alert("stuck here"); 1', 2000);
+    assert.match(dl.error, /showing a alert dialog \("stuck here"\)/, JSON.stringify(dl));
+    // At once, not after its 20s timeout (the ceiling leaves a busy runner 10s)
+    const t0 = Date.now();
+    assert.match((await runScript(1, '1 + 1', 20000)).error, /alert dialog/);
+    assert.ok(Date.now() - t0 < 10000, `fails fast while the dialog is open (${Date.now() - t0}ms)`);
+    const hd = await act(1, { action: 'dialog', accept: true });
+    assert.deepStrictEqual([hd.ok, hd.dialog.type], [true, 'alert'], JSON.stringify(hd));
+    assert.deepStrictEqual(await runScript(1, '1 + 1'), { result: 2, type: 'number' });
+    assert.match((await act(1, { action: 'dialog' })).error, /no dialog is open/);
+    const rl = await act(1, { action: 'reload' });
+    assert.ok(rl.ok && !rl.error, JSON.stringify(rl));
+  });
+} catch (e) {
+  failures.push(`setup: ${e.message}`);
+  console.log(`FAIL setup\n  ${e.stack}`);
+} finally {
+  cdp?.close();
+  chrome.close();
+}
+if (failures.length) {
+  console.log(`capture.test: ${failures.length} check(s) failed`);
+  process.exit(1);
+}
+console.log('capture.test OK');
+process.exit(0);

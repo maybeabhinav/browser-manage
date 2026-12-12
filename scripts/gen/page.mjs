@@ -19,8 +19,7 @@
 // That is text, not a parse: the name in a string literal or a trailing `//` comment counts as a use too (the helper is
 // copied in for nothing, harmless), while a use on a line that starts with `//` (one inside a multi-line template
 // string, say) is missed, and fails in the page with a ReferenceError. Keep such a line from starting with `//`.
-// The grammar and its errors are scripts/gen-page.mjs's (BASE's generator, which writes extension/src/page.js from the
-// same sources until the swap and ignores page-src/server).
+// The grammar and its errors are 3.5.0's generator's (it wrote extension/src/page.js from the same sources).
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';

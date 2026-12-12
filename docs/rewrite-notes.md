@@ -765,3 +765,56 @@ and both lint scripts compare real paths in their run-as-script guard (through m
 nothing and exited 0). `SKIP_TESTS` excuses an empty target only when it had test files. mutate.py runs the generators
 once unmutated first (a generator failing for any reason counted as a kill). Not built, owner's call later: §3.1's
 `scripts/lint/catches.mjs` and type-checking `page-src/` (tsc covers `src/`, `popup/` and the tests' harness only).
+
+## WS7: the swap (4.0.0)
+
+The manifest starts `src/worker.js` (module) and opens `popup/popup.html`, version 4.0.0 (permissions, key and ids
+as before). `native-host/host.py` is WS4's entry (`git mv host_next.py host.py`; `install.sh` already named host.py).
+`mcp-server/server.py` and `bm.py` are shims (`from browser_manage.app import main` / `.cli import main`, run under
+`__main__`); the console script stays `server:main`; the wheel ships `browser_manage`, `server.py` and `bm.py` only
+(no contract.json force-include). Removed: BASE's `ipc.py`, `analysis.py`, `tools/`, host.py, `extension/src/*.js`
+but worker/dispatch/registry, BASE's generated `src/page.js` and `src/contract.js`, `extension/contract.json`,
+`preview.html/js`, `scripts/{gen-page,gen-contract,compare-actions}.mjs`, and BASE's whole test suite (below). Nothing
+in `browser_manage/`, `bm_host/` or the extension imported any of them (checked before deleting).
+
+**§4.8, checked file by file.** Two read-only audits listed each BASE test's cases against the rewrite's suite and the
+goldens; what had no counterpart was ported before its file was deleted (same expected values and texts, the rewrite's
+harnesses, no source changed, no behaviour difference found):
+- Chrome: `page.test.mjs` and `capture.test.mjs` had no port at all; both now run through `dispatch` on the bridge
+  (`test/chrome/page.test.mjs`, `capture.test.mjs`, the name CI's Linux `SKIP_TESTS` matches). `chrome-bridge.mjs`
+  grew, backward compatibly: several tabs (`bridgeChrome(cdp, [pageA, pageB], { active: [true, false] })`),
+  `realFetch` (download's extension mode reaches the test's own servers), and a tab reads `loading` while a
+  `tabs.update({url})` navigation commits (the page being left answered `complete`). Fixtures are served from
+  127.0.0.1 (run_script's allowlist runs on http(s) only; BASE faked the URL).
+- Component/unit: debug event formatting, handle matching (glob, recency, group, onReplaced, navigated-away, reopen),
+  tracking marks and restored focus, openTabs waits, wait_for's frame pump, session pins and run_script's
+  `Runtime.terminateExecution`, BASE's shared values (only the contract holds them now that contract.test's BASE
+  oracle skips), key spellings, page_gen edge cases, popup renderers, waitProbe and describeUploadTarget (in node
+  over a stub `document`, as BASE did: `unit/page_probe.test.mjs`).
+- Server: the classifier (CL1, CL2's Python half: the fixture moved to `extension/test/unit/features.fixture.json`),
+  PR status cache, the duplicate rule, recordings (lifecycle, keys: WS5 decision 7 asserted), download names, sheets
+  read-back helpers, clamps sent, out_path quarantine, argument edges, the version (manifest = installed = CHANGELOG
+  section), runtime dir defaults (each OS checks its own branch: CI's two runners cover both), and two write_out races
+  timed by `sys.addaudithook` on the interpreter's own `open` events (BASE swapped `os.open`; the rewrite has no
+  injection point there, and an audit hook replaces nothing; each check fails if its race never fired).
+- Moved, not replaced: `test_protocol.py` and `test_install.py` to `tests/integration/` (server.py over stdio now runs
+  browser_manage.app), `test_gen_contract.py` and `test_golden_base.py` to `tests/unit/` (their BASE-oracle checks
+  SKIP: BASE is gone), the smoke test loads `src/worker.js` only and gained BASE smoke's popup-page checks (getTabs
+  with groupInfo, the decision log, the popup rendering its tab count).
+- Left unported (low): `test_host_ipc.py`'s every-tool-through-the-real-host run and its latency bench.
+
+**Goldens.** `extension/golden.test.mjs` is gone: `test/component/dispatch-goldens.test.mjs` replays every extension
+golden through the rewrite by default (with the CHANGES.md forms); `test_tool_goldens.py` the tool goldens. The
+recorders need BASE, which this tree no longer has: they refuse to run (exit 2) and say how. Record on the last
+commit that holds both BASE and the rewrite's files, checked out beside this one, then copy the goldens back:
+`git worktree add ../bm-base "$(git rev-list -n 1 HEAD -- mcp-server/ipc.py)^"` (tool goldens) and the same with
+`extension/src/main.js` (extension goldens).
+
+**Gates.** test.sh has no BASE globs or BASE c8 report (one report, `EXT_SRC`, floor 85); `node --check` reads `find`'s
+output line by line (SC2044 once preview.js left the list); ruff and ESLint lost BASE's blocks; release.yml's zip
+leaves out `extension/test/` and `extension/page-src/` only; the PR template's compare-actions bullet became the
+CHANGES.md rule. docs/architecture.md says BASE's file names are provenance now. CHANGELOG: `## 4.0.0 (2026-12-13)`,
+the format release.yml's notes step reads.
+
+**For the merger.** The live e2e (`scripts/e2e/`, with and without `WITH_BACK`), `scripts/mutate.py` on the merged
+tip, loading the unpacked extension in the owner's browser (reload it, restart the MCP server), and the tag push.

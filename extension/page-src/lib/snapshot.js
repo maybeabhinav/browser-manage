@@ -1,5 +1,5 @@
 // snapshotPage's units (read_page / find): the role and name tables, the walk, the line format, find's scoring and the
-// tree's budget. Plain functions of their inputs, so each can be read on its own; gen-page.mjs copies them into it
+// tree's budget. Plain functions of their inputs, so each can be read on its own; gen/page.mjs copies them into it
 import { clean, idsText } from './dom.js';
 
 // The stable ref an element gets, and the next free ref number (on <html>, so refs stay unique across reads)

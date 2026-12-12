@@ -48,7 +48,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: mcp-server/uv.lock
-      - name: Browserless tests (extension/test/{unit,component}, and BASE's that don't need Chrome until the swap), with c8 coverage reports and their floors (test.sh)
+      - name: Browserless tests (extension/test/{unit,component}), with a c8 coverage report and its floor (test.sh)
         env:
           COVERAGE: "1"
         run: scripts/test.sh js

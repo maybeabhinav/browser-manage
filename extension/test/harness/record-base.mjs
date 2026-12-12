@@ -7,6 +7,9 @@
 // tmp-rw/b/diff/diff.mjs, verbatim), the cross-reviewer's further cases (xreview-rewrite.md "Behaviour checks",
 // rebuilt from its list) - both in the three debugger variants (present, none, foreign frame) - and at least three per
 // action (happy, failure, odd input) plus every dispatch guard. Never touches a browser.
+// BASE's modules left this tree at the 4.0.0 swap: run this on the last commit that has both them and the rewrite's
+// harness, checked out beside this one, then copy extension/test/golden/ back:
+//   git worktree add ../bm-base "$(git rev-list -n 1 HEAD -- extension/src/main.js)^"
 import console from 'node:console';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -491,6 +494,10 @@ function verify(only) {
   return bad ? 1 : 0;
 }
 
+if (!existsSync(BASE_MAIN)) {
+  console.error(`record-base: ${BASE_MAIN} is gone (since 4.0.0): run this on a BASE tree, see the header`);
+  process.exit(2);
+}
 const argv = process.argv.slice(2);
 const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
 process.exitCode = argv.includes('--verify') ? verify(only) : record(only);

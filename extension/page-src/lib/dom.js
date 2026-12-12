@@ -1,5 +1,5 @@
-// Helpers shared by the in-page functions, each written once. scripts/gen-page.mjs copies the ones a function uses
-// into its body in extension/src/page.js: executeScript and Runtime.evaluate serialize only the function's own source
+// Helpers shared by the in-page functions, each written once. scripts/gen/page.mjs copies the ones a function uses
+// into its body (extension/src/gen/page.js): executeScript and Runtime.evaluate serialize only a function's own source
 
 // An open dialog
 export const DIALOG_SEL = '[role=dialog],[aria-modal=true]';

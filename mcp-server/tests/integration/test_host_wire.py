@@ -1,7 +1,7 @@
 """The native host as a subprocess, a fake extension on its stdio, the real transport over real sockets (H1-H12, TR1-TR6 end to end). Run: cd mcp-server && uv run python3 tests/integration/test_host_wire.py"""
 
 # The host runs under BM_HOST_PYTHON (HOST_PYTHON), e.g. /usr/bin/python3 (3.9, what the browser may start it with), else
-# this interpreter; BM_HOST names another host entry (default: native-host/host_next.py until WS7's swap, then host.py).
+# this interpreter; BM_HOST names another host entry (default: native-host/host.py).
 # Every host gets a private run dir of its own under TMPDIR (TAB_MANAGER_DIR), never the live one; socket paths there must
 # stay under AF_UNIX's 104 bytes, so the run dirs have short names and the identities are one letter.
 import atexit
@@ -31,7 +31,7 @@ from browser_manage.core.reply import ExtFailure, Ok  # noqa: E402
 from browser_manage.shared import contract as C  # noqa: E402
 from browser_manage.transport.client import ExtensionClient  # noqa: E402
 
-HOST = os.environ.get("BM_HOST") or next(p for p in (os.path.join(NATIVE, "host_next.py"), os.path.join(NATIVE, "host.py")) if os.path.isfile(p))
+HOST = os.environ.get("BM_HOST") or os.path.join(NATIVE, "host.py")
 HOST_PYTHON = os.environ.get("BM_HOST_PYTHON") or os.environ.get("HOST_PYTHON") or sys.executable
 REGISTRY_NAME, LOG_NAME = "tab-manager-registry.json", "tab-manager-host.log"
 TOO_LARGE = "request too large: native messaging carries at most 1MB per message to the extension (send less code or smaller files)"

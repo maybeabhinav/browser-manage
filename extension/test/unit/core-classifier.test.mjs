@@ -2,7 +2,7 @@
 // core/classifier.js (spec §2.1 L0): what the popup and the worker share about tabs: the memory-hog list, a tab's feature
 // vector, and the dispose classifier (nearest centroid over the decision log, with a cold start). Its numbers come from
 // the contract's rules.json, which the server reads too (CL1); features.fixture.json is the vector both sides must
-// compute from one tracking entry (CL2; mcp-server's classifier test reads the same file). Invariants CL1–CL2.
+// compute from one tracking entry (CL2; mcp-server/tests/unit/test_classifier.py reads the same file). Invariants CL1–CL2.
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
@@ -10,7 +10,7 @@ import { RULES } from '../../src/gen/contract.js';
 import { hogReason, tabFeatures, centroid, distance, coldStart, disposeProbability } from '../../src/core/classifier.js';
 import { check, finish } from './core-kit.mjs';
 
-const FIXTURE = new URL('../../features.fixture.json', import.meta.url);
+const FIXTURE = new URL('./features.fixture.json', import.meta.url);
 const KEYS = RULES.featureKeys;
 const zero = () => Object.fromEntries(KEYS.map(k => [k, 0]));
 const decisions = (closed, kept) => [

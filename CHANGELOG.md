@@ -1,15 +1,17 @@
 # Changelog
 
 One section per release, newest first; the GitHub release notes have the details. The version lives only in
-`extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (`tests/test_contract.py`
-checks the manifest's version has a section here, and the release workflow checks the tag matches the manifest).
+`extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
+the tag matches the manifest and the version has a section here).
 
-## Unreleased
+## 4.0.0 (2026-12-13)
 
 The full rewrite (docs/architecture.md): the extension, the MCP server and the native host rebuilt in layers around one
 contract (`contract/*.json`, generated into both sides). The tool contract is unchanged: every tool result and every
 extension answer recorded on 3.5.0 (661 tool goldens, 499 extension goldens) replays identically, except the changes
-below. Released as 4.0.0; the removals 3.x promised for v4.0 now say v5.0.
+below (those an agent can see are the rows of `mcp-server/tests/golden/CHANGES.md`). The removals 3.x promised for
+v4.0 now say v5.0. The launch commands, `install.sh`, the host name and the run dir are as before: after updating,
+reload the extension (its worker is now `src/worker.js`, its popup `popup/popup.html`) and restart the MCP server.
 
 - The `id` alias in tab rows and the hidden tools (all but `browser_record`) are now promised to go in v5.0, not v4.0
   (the tool descriptions and README say so).
@@ -43,6 +45,10 @@ below. Released as 4.0.0; the removals 3.x promised for v4.0 now say v5.0.
 - Error answers the extension never sends today are typed: a partial `getTabsWithMemory` failure behind
   `browser_tab_report kind=memory` prints `error` first, and a non-string `error` there or in a `browser_download`
   HTTP error shows as text.
+- A tab on a host named like an object key (`__proto__`) gets its own domain stats (it wrote onto every object's
+  prototype in 3.5.0); the tab event that wakes the worker now updates a named tab handle bound to that tab.
+- `browser_sheets_write` runs its in-page steps as functions of `extension/page-src/server/sheets.js`, called with
+  JSON arguments, instead of JavaScript built from strings: the same steps, waits, results and texts.
 - A tab on a host named like an object key (`__proto__`) gets its own domain stats (it wrote onto every object's
   prototype in 3.5.0); the tab event that wakes the worker now updates a named tab handle bound to that tab.
 - Process: every check of docs/architecture.md §3.8 fails CI (120 columns, functions of at most 40 lines, complexity

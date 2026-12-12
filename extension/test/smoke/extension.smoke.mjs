@@ -1,8 +1,9 @@
 // Run: CFT=/path/to/chrome-for-testing node extension/test/smoke/extension.smoke.mjs   (scripts/test.sh smoke)
 // The real extension, loaded unpacked into a throwaway headless Chrome for Testing profile (branded Chrome ignores
-// --load-extension), with the rewrite's real native host (native-host/host_next.py until WS7's swap makes it host.py):
+// --load-extension), with the real native host (native-host/host.py):
 // Chrome starts the host from the throwaway profile's own NativeMessagingHosts dir (Chromium's user-level dir), the
-// worker identifies itself, the host registers in a temp run dir, and the server's real transport
+// worker identifies itself, the popup page's messages reach the worker (ping, getTabs, the decision log) and the popup
+// renders, the host registers in a temp run dir, and the server's real transport
 // (browser_manage.transport.client.ExtensionClient) sends ping and getTabs through it. When Chrome goes, the host must
 // remove its socket and registry entry. Never touches the user's browser, profiles, NativeMessagingHosts or the live
 // hosts' run dir.
@@ -32,8 +33,7 @@ const REPO = resolve(HERE, '..', '..', '..');
 const EXT = process.env.EXT_DIR ? resolve(process.env.EXT_DIR) : join(REPO, 'extension');
 if (!existsSync(join(EXT, 'manifest.json'))) { console.error(`extension.smoke: no manifest.json in ${EXT} (EXT_DIR)`); process.exit(1); }
 const MANIFEST = JSON.parse(readFileSync(join(EXT, 'manifest.json'), 'utf8'));
-const HOST = process.env.BM_HOST ? resolve(process.env.BM_HOST)
-  : [join(REPO, 'native-host', 'host_next.py'), join(REPO, 'native-host', 'host.py')].find(p => existsSync(p));
+const HOST = process.env.BM_HOST ? resolve(process.env.BM_HOST) : join(REPO, 'native-host', 'host.py');
 const py = spawnSync(process.env.BM_PYTHON || 'python3', ['-c', 'import sys; print(sys.executable); sys.exit(sys.version_info < (3, 10))'], { encoding: 'utf8' });
 const PYTHON = py.stdout?.trim();
 if (py.status !== 0 || !PYTHON) { console.error(`extension.smoke: set BM_PYTHON to a Python 3.10+ (${py.error || py.stdout}${py.stderr})`); process.exit(1); }
@@ -124,11 +124,10 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); proc
 
 try {
   const worker = await until('the extension service worker', async () => (await getJson('/json/list'))
-    .find(t => t.type === 'service_worker' && /^chrome-extension:\/\/[a-p]{32}\/src\/(main|worker)\.js$/.test(t.url)));
+    .find(t => t.type === 'service_worker' && /^chrome-extension:\/\/[a-p]{32}\/src\/worker\.js$/.test(t.url)));
   const origin = `chrome-extension://${new URL(worker.url).host}`;
   // Not the id the host manifest allows: allow this one, and the worker's next reconnect (2s, then doubling) finds the host
   if (new URL(worker.url).host !== idOf(EXT)) writeHostManifest(new URL(worker.url).host);
-  const rewriteWorker = worker.url.endsWith('/src/worker.js');
 
   // The popup page, opened as a tab: an extension page, so chrome.runtime.sendMessage reaches the worker
   const { webSocketDebuggerUrl } = await getJson('/json/version');
@@ -157,7 +156,17 @@ try {
     return r.result.value;
   };
   await until('the popup page to load', async () => (await evaluate('location.href + " " + document.readyState')) === `${popupUrl} complete`);
-  assert.strictEqual(await evaluate(`chrome.runtime.sendMessage({ action: 'ping' })`), 'pong');
+  const message = msg => evaluate(`chrome.runtime.sendMessage(${JSON.stringify(msg)})`);
+  // The registry answers: a plain action, then one that reads the real chrome.tabs/tabGroups
+  assert.strictEqual(await message({ action: 'ping' }), 'pong');
+  const tabs = await message({ action: 'getTabs' });
+  assert.ok(Array.isArray(tabs) && tabs.some(t => t.url === popupUrl && typeof t.id === 'number' && 'groupInfo' in t), JSON.stringify(tabs));
+  // Storage through tracking: the decision log reads as data, not an error
+  const log = await message({ action: 'getDecisionLog' });
+  assert.ok(log && !log.error, JSON.stringify(log));
+  // The popup's own script rendered from the same answers (its tab count)
+  const shown = await until('the popup to render its tab count', async () => Number(await evaluate("document.getElementById('stat-total').textContent")) || null, 10000);
+  assert.ok(shown >= 1, `popup shows ${shown} tabs`);
 
   // The native host round trip: the worker's connectNative started the host, which registered in the test's run dir
   const via = await transport(60);
@@ -166,9 +175,8 @@ try {
   assert.strictEqual(statSync(via.entry.sock).mode & 0o777, 0o600);
   assert.deepStrictEqual(via.ping, { ok: 'pong' }, JSON.stringify(via));
   assert.ok(Array.isArray(via.tabs.ok) && via.tabs.ok.some(t => t.url === popupUrl && typeof t.id === 'number'), JSON.stringify(via.tabs));
-  // The rewrite's worker identifies with its version and the wire protocol (N5, H10); BASE's worker sends neither
-  if (rewriteWorker) assert.ok(via.entry.ext_version === MANIFEST.version && via.entry.protocol === 1, JSON.stringify(via.entry));
-  else assert.ok(!('ext_version' in via.entry) && !('protocol' in via.entry), JSON.stringify(via.entry));
+  // The worker identifies with its version and the wire protocol (N5, H10)
+  assert.ok(via.entry.ext_version === MANIFEST.version && via.entry.protocol === 1, JSON.stringify(via.entry));
 
   // Chrome goes away: the host sees EOF, exits, and takes its socket and registry entry with it
   chrome.kill('SIGKILL');
@@ -176,8 +184,9 @@ try {
   const regFile = join(tm, 'tab-manager-registry.json');
   const registry = existsSync(regFile) ? JSON.parse(readFileSync(regFile, 'utf8')) : {};
   assert.ok(!(via.key in registry) && !existsSync(via.entry.sock), `left behind: ${JSON.stringify(registry)}`);
-  console.log(`extension.smoke OK (${worker.url.replace(origin, '')}${process.env.EXT_DIR ? ` from ${EXT}` : ''}; native host `
-    + `${HOST.replace(`${REPO}/`, '')} ${via.key}: ping, getTabs (${via.tabs.ok.length}) through transport.client; cleaned up on exit)`);
+  console.log(`extension.smoke OK (${worker.url.replace(origin, '')}${process.env.EXT_DIR ? ` from ${EXT}` : ''}; popup page: ping, `
+    + `getTabs (${tabs.length}), getDecisionLog, render; native host ${HOST.replace(`${REPO}/`, '')} ${via.key}: ping, getTabs `
+    + `(${via.tabs.ok.length}) through transport.client; cleaned up on exit)`);
 } catch (e) {
   let hostLog = '';
   try { hostLog = readFileSync(join(tm, 'tab-manager-host.log'), 'utf8').slice(-2000); } catch { /* swallow: no log yet */ }

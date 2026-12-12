@@ -5,4 +5,4 @@
 - [ ] A new invariant in docs/architecture.md has a test titled `[ID] ...` (scripts/lint/invariants.mjs)
 - [ ] A user-visible change has a line under "Unreleased" in CHANGELOG.md
 - [ ] No version bump unless this is a release (only `extension/manifest.json` carries it)
-- [ ] A `browser_action` change meant to keep its behaviour: `node scripts/compare-actions.mjs <last tag>` output and the commit it ran on (docs/releasing.md)
+- [ ] A change to what an agent sees (a golden differs) has a row in `mcp-server/tests/golden/CHANGES.md` the owner approved

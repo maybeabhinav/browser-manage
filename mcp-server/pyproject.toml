@@ -18,13 +18,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-# The server package (browser_manage), and BASE's modules beside it until the swap (WS7 drops them and the
-# contract.json force-include below); the tests, the lockfile and dotfiles stay out of the wheel
-only-include = ["browser_manage", "server.py", "bm.py", "ipc.py", "analysis.py", "tools"]
-
-# The action contract ipc.py loads (extension/contract.json, outside this dir): beside ipc.py in the wheel
-[tool.hatch.build.targets.wheel.force-include]
-"../extension/contract.json" = "contract.json"
+# The server package (browser_manage) and its two entry shims; the tests, the lockfile and dotfiles stay out of the wheel
+only-include = ["browser_manage", "server.py", "bm.py"]
 
 [tool.hatch.version]
 path = "../extension/manifest.json"

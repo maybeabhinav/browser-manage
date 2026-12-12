@@ -10,8 +10,8 @@
 // document. Each channel runs in a child process of its own (the debugger's presence is fixed when the worker's
 // modules load), all against one Chrome. Also checked: each channel really took its route (mode and Input.* commands,
 // AC2), FO2 (nothing focused the tab), PV3 (the worker's console never carries typed or page text).
-// The pipeline: BM_DISPATCH=/path/module.js[#export] (default export name `dispatch`); else the rewrite's
-// src/dispatch.js once it exists (src/worker.js imported first), else BASE's src/main.js.
+// The pipeline: BM_DISPATCH=/path/module.js[#export] (default export name `dispatch`); else src/dispatch.js (src/worker.js
+// imported first).
 import assert from 'node:assert';
 import console from 'node:console';
 import { spawn } from 'node:child_process';
@@ -141,8 +141,7 @@ const same = (a, b) => { try { assert.deepStrictEqual(a, b); return true; } catc
 // --- child: one channel's run, printed as one JSON line ---
 async function loadDispatch() {
   let spec = process.env.BM_DISPATCH;
-  if (!spec && existsSync(join(EXT, 'src/dispatch.js'))) spec = join(EXT, 'src/dispatch.js');
-  spec ??= join(EXT, 'src/main.js');
+  spec ??= join(EXT, 'src/dispatch.js');
   const [path, name = 'dispatch'] = spec.split('#');
   const worker = join(EXT, 'src/worker.js');
   if (path.endsWith('/src/dispatch.js') && existsSync(worker)) await import(pathToFileURL(worker).href);

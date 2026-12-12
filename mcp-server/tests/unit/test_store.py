@@ -4,7 +4,9 @@
 # disk; Python ignores SIGXFSZ) and a FAT/exFAT/SMB volume, which reports rwx on every file: no such volume here, so that
 # check wraps os.fstat for the length of its write_out calls. A symlink planted between write_out's link check and its
 # open can't be timed either: os.path.islink says no for that one path. Those two stdlib wrappers are the only patches
-# here; no server module is patched.
+# here; no server module is patched. Two more races (a hard link made just after the open, a file made just before it)
+# are timed by an audit hook (sys.addaudithook, the interpreter's own 'open' events of os.open and os.fdopen) that a
+# check arms for one path: it replaces nothing.
 import base64
 import contextlib
 import io
@@ -16,6 +18,7 @@ import sys
 import tempfile
 import threading
 from collections.abc import Iterator
+from typing import Any
 
 from PIL import Image
 
@@ -28,6 +31,9 @@ from browser_manage.files import store  # noqa: E402
 from browser_manage.files.store import RunDirFiles  # noqa: E402
 
 QUARANTINE = "com.apple.quarantine"
+# What the audit hook does next: kind 'link' or 'appear' for path (None: nothing), and whether it did
+RACE: dict[str, Any] = {"kind": None, "path": "", "mode": 0, "fired": False}
+ORIGINAL = b"#!/bin/sh\necho original long script\n"
 
 
 def write_out(path: str, data: bytes, overwrite: bool = False, own: bool = False) -> str | None:
@@ -77,6 +83,35 @@ def link_planted_after_check(path: str) -> Iterator[None]:
         yield
     finally:
         os.path.islink = real
+
+
+def race_hook(event: str, args: tuple[Any, ...]) -> None:
+    """Audit hook: once armed, link the path when its new file is fdopen'ed, or make it just before an O_EXCL os.open."""
+    if event != "open" or RACE["kind"] is None or RACE["fired"]:
+        return
+    path, target = RACE["path"], args[0]
+    if RACE["kind"] == "link" and isinstance(target, int) and os.path.lexists(path) and os.path.samestat(os.fstat(target), os.lstat(path)):
+        RACE["fired"] = True
+        os.link(path, path + ".2")
+    elif RACE["kind"] == "appear" and target == path and isinstance(args[2], int) and args[2] & os.O_EXCL:
+        RACE["fired"] = True
+        with open(path, "wb") as f:
+            f.write(ORIGINAL)
+        os.chmod(path, RACE["mode"])
+
+
+sys.addaudithook(race_hook)
+
+
+@contextlib.contextmanager
+def raced(kind: str, path: str, mode: int = 0) -> Iterator[None]:
+    """The audit hook armed for path inside the block; afterwards, the race must have happened."""
+    RACE.update(kind=kind, path=path, mode=mode, fired=False)
+    try:
+        yield
+    finally:
+        fired, RACE["kind"] = RACE["fired"], None
+    assert fired, f"the {kind} race on {path} never happened"
 
 
 def check_symlink_never_followed() -> None:
@@ -199,6 +234,30 @@ def check_failures_leave_nothing() -> None:
     print("PASS [F7] a failed write (EFBIG) keeps the old file whole and leaves no new or temp file; a missing folder is an error text")
 
 
+def check_hard_link_raced_in() -> None:
+    """[F6] [F7] a hard link made just after the open (before its check) is refused, and the file this call created doesn't stay."""
+    d = tempfile.mkdtemp()
+    raced_path = os.path.join(d, "raced")
+    with raced("link", raced_path):
+        err = write_out(raced_path, b"x")
+    assert err == f"Error: refusing to write {raced_path}: not a regular file, or it has other hard links", err
+    assert not os.path.exists(raced_path) and read(raced_path + ".2") == b"", os.listdir(d)
+    print("PASS [F6] [F7] a hard link raced in after the open is refused (BASE text); the file write_out created is removed")
+
+
+def check_file_appearing_before_open() -> None:
+    """[F6] [F7] a file made just before the open (overwrite=true) is replaced whole, or refused if executable: existence comes from the open."""
+    # Whether it existed comes from the open itself (O_EXCL first), so no old tail survives and its exec bit is checked
+    d = tempfile.mkdtemp()
+    appears = os.path.join(d, "appears.sh")
+    for m, want, kept in ((0o644, None, b"PAGE"), (0o755, f"Error: refusing to write {appears}: it is executable", ORIGINAL)):
+        with raced("appear", appears, m):
+            err = write_out(appears, b"PAGE", overwrite=True)
+        assert err == want and read(appears) == kept and mode(appears) == (0o600 if want is None else m), (m, err, read(appears))
+        os.remove(appears)
+    print("PASS [F6] [F7] a file appearing just before the open is replaced whole (no old tail, 0600), or refused when executable")
+
+
 def xattr(path: str) -> bool:
     """Whether the file carries com.apple.quarantine."""
     return subprocess.run(["/usr/bin/xattr", "-p", QUARANTINE, path], capture_output=True, check=False).returncode == 0
@@ -286,7 +345,7 @@ def main() -> None:
     """Run every check."""
     kit.checks(check_symlink_never_followed, check_link_planted_after_check, check_no_overwrite_without_flag, check_fifo_never_hangs, check_irregular_and_hard_links,
                check_executable_refused, check_new_file_on_rwx_volume, check_modes_and_atomic_overwrite, check_failures_leave_nothing,
-               check_quarantine, check_prune, check_new_tmp_file)
+               check_hard_link_raced_in, check_file_appearing_before_open, check_quarantine, check_prune, check_new_tmp_file)
 
 
 if __name__ == "__main__":

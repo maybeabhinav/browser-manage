@@ -2,6 +2,9 @@
 
 # Usage, from mcp-server on a BASE tree (v3.5.0 plus the rewrite's new files):
 #   nice -n 15 uv run --locked python3 tests/golden/record_base.py [--verify] [--work DIR]
+# BASE's modules left this tree at the 4.0.0 swap: record on the last commit that has both them and the rewrite's files
+# (contract/, browser_manage/, these helpers), checked out beside this one, then copy tests/golden/tools/ back:
+#   git worktree add ../bm-base "$(git rev-list -n 1 HEAD -- mcp-server/ipc.py)^"
 # Recording: (A) every BASE test file in HARVEST runs in its own process under harvest_base.py, which notes each tool call it
 # makes and the replies its fakes gave; (B) each call (plus the EXPLICIT cases below) runs again through BASE's whole
 # pipeline (base_runner.py) with those replies scripted at the socket, on a FakeClock; what BASE answered is the golden.
@@ -445,6 +448,9 @@ def verify(work: str) -> int:
 
 def main(argv: list[str]) -> int:
     """record (default) or --verify; --work DIR keeps the work files there."""
+    if not os.path.isfile(os.path.join(SERVER_DIR, "ipc.py")):
+        print("record_base: BASE's modules aren't in this tree (gone since 4.0.0): run it on a BASE tree, see the header")
+        return 2
     if "--work" in argv:
         work = argv[argv.index("--work") + 1]
         os.makedirs(work, exist_ok=True)
