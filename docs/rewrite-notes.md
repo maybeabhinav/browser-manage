@@ -185,3 +185,124 @@ change shape (a WS0 file: say so in the PR).
    page functions outside `READ_ONLY_PAGE`); reads, and their channel, are free to change.
 5. Decided: waits compare numerically; reply `?` = may be absent (`T|null` where BASE sends null); BU1 states true
    worst cases, screenshot being the one documented 0 s-slack exception.
+
+# WS1: extension L0–L2 (`src/core/**`, `src/platform/{cdp,scripting,tabs,store}.js`, `src/services/**`)
+
+Every file starts with `// @ts-check` and passes `tsc --noEmit` (strict) with JSDoc types, ESLint with the §3.8 gates
+(`max-len` 120, `max-lines-per-function` 40, `complexity` 10, `no-magic-numbers` ignoring −1…2 and 1000/1024) and
+`no-restricted-properties` for each `chrome.*` namespace outside its owner. **Evidence:** all extension goldens (499
+since the rebase onto `rewrite/integration`; 488 at first) are identical when BASE's features and dispatch run on these layers (BASE's `util/cdp/keys/shared/observe/visible/viewport/
+dialog/target/report.js`, `waitFor`, `afterNavigation`/`followNavigation`, `ensureLoaded` and `guardedInput` replaced by
+re-exports of the WS1 modules, in a scratch copy); BASE's `keys.test.mjs` and the behavioural asserts of
+`shared.test.mjs` pass against `core/keys.js` and `core/classifier.js` (its source-regex block, one-line
+`NEW_TAB_URLS`/`FEATURE_KEYS` literals, can't hold for values from the contract; the spec retires it for CT1/CT5).
+The goldens don't reach `store.js`, `focusTab`, `runInPage` or `keys()` group writes (BASE's features call
+`chrome.*` directly there): those rest on the component tests until WS2's own golden replay.
+
+**`scripts/test.sh` (WS6's file):** the js and chrome targets also glob `extension/test/{unit,component,chrome}/
+*.test.mjs` so WS1's tests run. A stopgap: WS6 owns the target layout and replaces it.
+
+## 7. APIs (what WS2 imports)
+
+- `core/errors.js`: `fail(message, fields?)` → Failure (frozen; its own keys are its wire keys: `error` first, then
+  fields; an `error` field or a name not in `rules.failureFields` throws in tests, and in the extension is dropped with
+  a `console.warn` naming it, the real error kept: E4); `setStrictFailures(on)` (strict is on under node, so every test
+  and golden replay throws on a slip; a test of the extension's path turns it off); `messageOf(e)` (a thrown value's
+  text: its message, else `String(e)`); `toFailure(wire)` (a wire failure with
+  `error` anywhere in its key order: openTabs' `{opened, tabIds, tabs, failed, error}`); `withFields(f, fields)`;
+  `isFailure`; `toWire(x)` (a Failure as a plain object with the gone rewrite applied in place, `gone: true` appended;
+  anything else unchanged); `classify(err, action)` → Failure, never throws; `goneFields(message)`; `noDebugger(what,
+  extra?)`, `debuggerRefusal(what, err)` (BASE texts, `unsupported` only for missing); `isDebuggerUnavailable`,
+  `unavailableReason`; classes `TimeoutError` (+ `isTimeout`), `DebuggerUnavailableError(reason, message)` (`reason`:
+  `'missing' | 'foreign-frame'`), `PageScriptError`; `NOT_SCRIPTABLE`, `isNotScriptable(e)`.
+- `core/async.js`: `sleep`, `withTimeout(p, ms, label)`, `serialByKey()`, `serialQueue()`, `mapLimit(items, n, fn)`.
+- `core/numbers.js`: `clampNumber(v, min, max, dflt)`, `clampTo(v, LIMITS.X)` (the limit's range and default).
+- `core/urls.js`: `isBrowserPage`, `domainOf`, `currentUrl(tab)` (url ‖ pendingUrl ‖ ''), `targetUrl(tab)` (pendingUrl ‖
+  url, as Chrome gave it). The only reader of `.pendingUrl`.
+- `core/keys.js`: BASE's `keys.js` exports (`KEY_CODES`, `MODIFIER_BITS`, `IS_MAC`, `charKey`, `charEvent`,
+  `selectAllEvent`, `keyEvent`).
+- `core/classifier.js`: BASE's `shared.js` exports (hog list, `NEW_TAB_URLS`, `duplicateKey`, `FEATURE_KEYS`,
+  `activationGaps`, `tabFeatures`, `centroid`, `distance`, `COLD_START_DECISIONS`, `MIN_PER_OUTCOME`,
+  `DISPOSE_THRESHOLD`, `SCRIPT_ALLOWLIST_DEFAULT`), from `rules.json`, plus `coldStart(decisions)` and
+  `disposeProbability(features, closedCentroid, keptCentroid)` (the popup's rule, one place).
+- `core/allowlist.js`: `hostAllowed(host, list)`, `SCRIPT_ALLOWLIST_DEFAULT`.
+- `core/diff.js`: `diffState(before, after, extras)`, `minus`, `targetChange`.
+- `core/traits.js` (not in §2.1; pure helpers so dispatch and the action pipeline read traits in one place):
+  `inPageCall(action, payload)` (the contract's `inPage` forms, numeric `tabId` required), `isTabLevel(subAction)`,
+  `wantsFocus(action, payload)` (`focus.whenKey`, or the sub-action's `focus`), `focusBlocked(payload, ctx, what)` →
+  Failure | null (BASE text; the labels `activate`, `open_tabs active=true` stay with the caller).
+- `platform/cdp.js`: `withDebugger(tabId, fn(cmd), {keep, allowDialog})`, `pin/unpin(tabId, owner)`,
+  `getDialog/clearDialog`, `onDebuggerEvent(fn)` / `onDetach(fn)` (both return the unsubscribe),
+  `sendDebuggerCommand`, `evalValue(cmd, expr, extra)` (a page exception → `PageScriptError('page script failed: …')`),
+  `pageCall(fn, ...args)`, `HAS_DEBUGGER`, `onLeftoverCleanup(expr)`, `SCREENCAST_TINY`, `ackFrame`. `cmd(method,
+  params, ms = CDP_MS, label = method)`. Reconcile (C9) starts at import, as BASE's did.
+- `platform/scripting.js`: `runInPage(tabId, fn, args, {ms, world})` (S1: no answer, i.e. undefined/null, rejects with
+  `PageScriptError(NOT_SCRIPTABLE)`), `runInPageMaybe(...)` (BASE's `inPage`: the answer as it came, for functions
+  whose "nothing" is an answer: `markByText`, `unmarkText`, `waitProbe`, `domSize`, `historyGo`, `pageEval` fallback),
+  `runInFrames(tabId, fn, args, {ms})`. Default world `MAIN`, default `ms` `CDP_MS`, timeouts are `TimeoutError`
+  (`executeScript timed out after Nms`).
+- `platform/tabs.js`: `getTab` (null when gone), `requireTab` (Chrome's "No tab with id" rejection), `tabUrl`,
+  `queryTabs`, `editTabs(fn, tries)`, `isPainting(tab)`, `waitForComplete(tabId, ms)`, `focusTab(tabId, {window =
+  true})` (the only setter of `active`/`focused`; openTabs passes `window: false`), `createTab({url, windowId})`
+  (background), `navigateTab`, `setAutoDiscardable`, `reloadTab`, `removeTabs`, `goHistory(tabId, ±1)`,
+  `captureVisibleTab`, `getWindow`, `getWindows`, `groupTabs({tabIds, groupId?, createProperties?})`, `updateGroup`,
+  `queryGroups`, `getGroup` (null when gone), `onTabEvent('created'|'updated'|'removed'|'replaced'|'activated', fn)` →
+  unsubscribe. Calls BASE wrapped in `editTabs` (create, remove, group, tabGroups.update) are wrapped here.
+- `platform/store.js`: `key(name, {area = 'local', fallback, validate})` → `{get, update(fn), set}`; `keys(names,
+  {area, fallback: {name: v}, validate: {name: fn}})` → the same over several keys written in **one** storage write in
+  `names` order (the goldens record `["decisionLog","domainStats"]` and `["tabTracking","activeTabId","trackingBoot"]`
+  as single writes); `bootId()`.
+- `services/loader.js`: `ensureLoaded(tabId)` → note | null; `ensureLoadedFor(action, payload)` (only when
+  `inPageCall` holds: LD3).
+- `services/observe.js`: `snapshot(tabId, tab, target)`, `watchTab(tabId, {report, target})` → `{seen, stop,
+  changes({loading})}`, `observeAround(tabId, opts, run)`.
+- `services/paint.js`: `pumpFrames(cmd, n)`, `pumpOnce`, `needsFrames`, `paintWhile(tabId, fn, {strict})`,
+  `paintFor(tabId, p)` (action=paint), `settle(tabId, {budgetMs, paint})`, `waitLoaded(tabId, {timeoutMs, paint})`.
+- `services/visible.js`: `setVisible(tabId, p)`, `isVisibleMode`, `visibleFrames`. `services/viewport.js`:
+  `setViewport(tabId, p)` (the whole setViewport action, validation included), `getViewportOverride`.
+- `services/dialog.js`: `answerDialog`, `handleDialog` (action=dialog), `raceDialog`, `dialogQuote`, `guardedInput(cmd,
+  hidden, stop)` (moved from input.js: DG2 is this row's), `HIDDEN_INPUT_TIMEOUT_MS`.
+- `services/targets.js`: `refSelector`, `badRef(p)` (`bad ref: <ref>` | null), `targetSelector`, `notFound`,
+  `resolveTextTarget(tabId, q)` → `{q, release}` | Failure, `withTextTarget(tabId, q, fn)` (release in `finally`).
+- `services/wait.js`: `waitFor(tabId, p)` (the whole waitFor action, validation included).
+- `services/navigation.js`: `afterNavigation`, `followNavigation`, `actionTimeout(p)`, `stillLoading(ms)`.
+- `services/report.js`: `reportAround(tabId, q, act, {nav, timeoutMs, target, actionKeys, pause})`, `expectation`,
+  `expectError`, `expectFailure`, `assemble`, `NOTHING_CHANGED_WARNING`.
+
+**For WS2:** every service failure is a `Failure` (test with `isFailure`, not `.error`), and `reportAround` treats only
+a `Failure` from `act()` as an error: a plain `{error}` would be assembled as a success (DI2 then flags it). Spreading a
+Failure (`{...f, x}`) gives a plain object: use `withFields`/`toFailure`. A storage `update(fn)` gets a copy: change it in
+place (return nothing) or return the new value; fn must not use a handle on the same key (it would wait for itself).
+What `set`/`update` write is copied when they're called, and the cache keeps that copy: changing an object after
+passing it in, or the one `update` resolves, changes neither the cache nor storage.
+`scriptAllowlist` must be read without `validate` (`key('scriptAllowlist', {fallback: SCRIPT_ALLOWLIST_DEFAULT})`), so
+a corrupt value reaches `hostAllowed` and allows nothing (AL2); a missing one reads as the default.
+
+## 8. WS1 decisions
+
+1. **Page functions** are imported from BASE's generated `src/page.js` (`services/observe.js`, `paint.js`,
+   `targets.js`, `wait.js`), the same names WS3's `src/gen/page.js` will export: WS1 loads and its tests run before WS3
+   merges. Once `gen/page.js` exists, those four imports become `'../gen/page.js'` (one line each), before WS7 deletes
+   `src/page.js`.
+2. **C3:** an "already attached" tab is adopted only when the probe command resolves (the spec's rule). BASE also
+   adopted it when the probe failed with anything but "not attached" (a probe timeout); reconcile (C9) detaches our
+   leftovers first, so this only matters for a tab another debugger holds.
+3. **Foreign frame** refusals become `DebuggerUnavailableError('foreign-frame', <Chrome's text>)` at attach;
+   `isDebuggerUnavailable`/`classify` still recognise Chrome's raw text from anywhere else.
+4. **S1** counts `undefined` and `null` as "no answer" (a JSON world can only script `null`; BASE's callers treated both
+   alike). Callers where nothing is an answer use `runInPageMaybe`, so their BASE texts stay (`no element with text`,
+   `the page could not be scripted`, wait_for's unchecked reason).
+5. **Visible mode's spoof** is a function (`spoof`) run through `pageCall` instead of a template-literal string: same
+   page behaviour, same expression name and arguments (goldens unchanged), and SE2 has no exception. WS3 may move
+   `spoof`/`unspoof` into page-src.
+6. **store.js** caches each key once read and drops the cache on every `storage.onChanged` for it (the popup writes the
+   allowlist and the profile name from another context); a read or write runs in the key's queue, a group's in all its
+   keys' queues. `bootId()` is read once per worker (storage.session outlives a worker restart, not a browser restart).
+7. **focusTab** wraps its `tabs.update` in `editTabs` for both callers (BASE's activate didn't retry a drag error; only
+   that path differs).
+8. **keys.js** looks names up as own properties only (BASE accepted `toString`/`constructor` through the prototype and
+   sent a broken key event); `centroid` reads features with `Number()` (BASE's `+=` could concatenate a string).
+9. **Tooling** (for WS6 to wire into `scripts/lint`): typescript 6.0.3 and @types/chrome 0.3.10 (dev-only), tsconfig
+   `strict`, `allowJs`, `checkJs: false` with `// @ts-check` per file, `lib: ["ES2023", "DOM"]`, `types: ["chrome"]`,
+   `moduleResolution: "bundler"`; with `--checkJs` tsc also checks every imported file, so the generated `gen/contract.js`
+   (`deepFreeze`'s untyped parameter) and BASE's `page.js` would need `// @ts-nocheck` or types first.

@@ -1,0 +1,52 @@
+// @ts-check
+// The only module that touches chrome.scripting: page functions run in a tab without the debugger, in its main world
+// or the extension's isolated one. No infobar, and it works where another extension's frame blocks the debugger.
+import { CDP_MS } from '../gen/contract.js';
+import { withTimeout } from '../core/async.js';
+import { NOT_SCRIPTABLE, PageScriptError } from '../core/errors.js';
+
+/** @typedef {{ ms?: number, world?: 'MAIN' | 'ISOLATED' }} RunOpts */
+
+/**
+ * fn(...args) in the tab's top frame: the page's answer as it came (undefined or null when nothing came back: a page
+ * that takes no scripts, or a function that returned nothing). Rejects with a TimeoutError after ms (default CDP_MS).
+ * @param {number} tabId
+ * @param {Function} fn
+ * @param {unknown[]} [args]
+ * @param {RunOpts} [opts]
+ * @returns {Promise<any>}
+ */
+export async function runInPageMaybe(tabId, fn, args = [], { ms = CDP_MS, world = 'MAIN' } = {}) {
+  const injected = chrome.scripting.executeScript({ target: { tabId }, world, func: /** @type {any} */ (fn), args });
+  const [r] = await withTimeout(injected, ms, 'executeScript');
+  return r?.result;
+}
+
+/**
+ * The same, for a function that always answers: no answer at all rejects with PageScriptError(NOT_SCRIPTABLE).
+ * @param {number} tabId
+ * @param {Function} fn
+ * @param {unknown[]} [args]
+ * @param {RunOpts} [opts]
+ * @returns {Promise<any>}
+ */
+export async function runInPage(tabId, fn, args = [], opts = {}) {
+  const value = await runInPageMaybe(tabId, fn, args, opts);
+  if (value == null) throw new PageScriptError(NOT_SCRIPTABLE);
+  return value;
+}
+
+/**
+ * fn(...args) in the main world of every frame of the tab that takes scripts (iframes included): one answer per frame.
+ * @param {number} tabId
+ * @param {Function} fn
+ * @param {unknown[]} [args]
+ * @param {{ ms?: number }} [opts]
+ * @returns {Promise<any[]>}
+ */
+export async function runInFrames(tabId, fn, args = [], { ms = CDP_MS } = {}) {
+  const target = { tabId, allFrames: true };
+  const injected = chrome.scripting.executeScript({ target, world: 'MAIN', func: /** @type {any} */ (fn), args });
+  const rs = await withTimeout(injected, ms, 'executeScript');
+  return rs.map(r => r?.result);
+}

@@ -2,7 +2,7 @@
 # Run every check: lint, browserless node tests, headless-Chrome tests, the real extension in Chrome for Testing,
 # Python tests, host.py under Python 3.9.
 # Usage: scripts/test.sh [all|lint|js|chrome|smoke|py|py39]. CI runs these same targets, so a check or test file added here runs there too.
-# Test files are found by glob (extension/*.test.{mjs,js}, extension/*.smoke.mjs, mcp-server/tests/test_*.py); a node test that reads
+# Test files are found by glob (extension/*.test.{mjs,js}, extension/test/{unit,component,chrome}/*.test.mjs, extension/*.smoke.mjs, mcp-server/tests/test_*.py); a node test that reads
 # process.env.CHROME is a Chrome test. Works with the stock macOS bash 3.2 and without GNU coreutils.
 # Env: CHROME=/path (else found), ALLOW_SKIP_CHROME=1 (no Chrome or Chrome for Testing: skip those suites instead of failing),
 #      CFT=/path (a Chrome for Testing binary for smoke; else downloaded, see below), CFT_VERSION (default stable),
@@ -90,7 +90,9 @@ fi
 if want js; then
   node_coverage js
   n=0
-  for t in extension/*.test.mjs extension/*.test.js; do
+  # The rewrite's tests live under extension/test/ (unit, component); a glob with no match is skipped
+  for t in extension/*.test.mjs extension/*.test.js extension/test/unit/*.test.mjs extension/test/component/*.test.mjs; do
+    [[ -e $t ]] || continue
     is_chrome_test "$t" && continue
     skipped "$t" && continue
     check run bounded 60 node "$t"; n=$((n + 1))
@@ -111,7 +113,8 @@ if want chrome; then
     run "$CHROME" --version
     node_coverage chrome
     n=0
-    for t in extension/*.test.mjs extension/*.test.js; do
+    for t in extension/*.test.mjs extension/*.test.js extension/test/chrome/*.test.mjs; do
+      [[ -e $t ]] || continue
       is_chrome_test "$t" || continue
       skipped "$t" && continue
       check run bounded 180 node "$t"; n=$((n + 1))
