@@ -1,0 +1,193 @@
+// Run: CFT=/path/to/chrome-for-testing node extension/test/smoke/extension.smoke.mjs   (scripts/test.sh smoke)
+// The real extension, loaded unpacked into a throwaway headless Chrome for Testing profile (branded Chrome ignores
+// --load-extension), with the rewrite's real native host (native-host/host_next.py until WS7's swap makes it host.py):
+// Chrome starts the host from the throwaway profile's own NativeMessagingHosts dir (Chromium's user-level dir), the
+// worker identifies itself, the host registers in a temp run dir, and the server's real transport
+// (browser_manage.transport.client.ExtensionClient) sends ping and getTabs through it. When Chrome goes, the host must
+// remove its socket and registry entry. Never touches the user's browser, profiles, NativeMessagingHosts or the live
+// hosts' run dir.
+// Env: CFT (required), EXT_DIR (load this unpacked extension instead of extension/, e.g. the unzipped release),
+//      BM_PYTHON (a Python 3.10+ for the transport client; default python3), BM_HOST_PYTHON (the host's interpreter,
+//      e.g. /usr/bin/python3; default BM_PYTHON), BM_HOST (another host entry), BM_SMOKE_RUN_ROOT (where the host's run
+//      dir is made: its socket path must stay under AF_UNIX's 104 bytes; default TMPDIR when short enough, else /tmp)
+import assert from 'node:assert';
+import console from 'node:console';
+import process from 'node:process';
+import { Buffer } from 'node:buffer';
+import { performance } from 'node:perf_hooks';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { clearTimeout, setTimeout } from 'node:timers';
+import { setTimeout as sleepMs } from 'node:timers/promises';
+import { URL, fileURLToPath } from 'node:url';
+
+const CFT = process.env.CFT;
+if (!CFT || !existsSync(CFT)) { console.error(`extension.smoke: set CFT to a Chrome for Testing binary (got ${CFT})`); process.exit(1); }
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, '..', '..', '..');
+const EXT = process.env.EXT_DIR ? resolve(process.env.EXT_DIR) : join(REPO, 'extension');
+if (!existsSync(join(EXT, 'manifest.json'))) { console.error(`extension.smoke: no manifest.json in ${EXT} (EXT_DIR)`); process.exit(1); }
+const MANIFEST = JSON.parse(readFileSync(join(EXT, 'manifest.json'), 'utf8'));
+const HOST = process.env.BM_HOST ? resolve(process.env.BM_HOST)
+  : [join(REPO, 'native-host', 'host_next.py'), join(REPO, 'native-host', 'host.py')].find(p => existsSync(p));
+const py = spawnSync(process.env.BM_PYTHON || 'python3', ['-c', 'import sys; print(sys.executable); sys.exit(sys.version_info < (3, 10))'], { encoding: 'utf8' });
+const PYTHON = py.stdout?.trim();
+if (py.status !== 0 || !PYTHON) { console.error(`extension.smoke: set BM_PYTHON to a Python 3.10+ (${py.error || py.stdout}${py.stderr})`); process.exit(1); }
+const HOST_PYTHON = process.env.BM_HOST_PYTHON || PYTHON;
+const HOST_NAME = 'com.tabmanager.host'; // install.sh HOST_NAME, platform/native.js
+// A socket name is tab-manager-<browser>-<8-char profile id>.sock: the run dir must leave room for it under 104 bytes
+const SOCK_NAME_MAX = 'tab-manager-chrome-12345678.sock'.length;
+const runRoot = process.env.BM_SMOKE_RUN_ROOT || (tmpdir().length + 12 + SOCK_NAME_MAX < 104 ? tmpdir() : '/tmp');
+const dir = mkdtempSync(join(tmpdir(), 'bm-smoke-'));
+let tm = null;
+for (let i = 0; !tm && i < 100; i++) {
+  const p = join(runRoot, `s${i}`);
+  try { mkdirSync(p, { mode: 0o700 }); tm = p; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+}
+if (!tm || Buffer.byteLength(join(tm, 'x'.repeat(SOCK_NAME_MAX))) >= 104) {
+  console.error(`extension.smoke: run dir ${tm} leaves no room for a socket name under 104 bytes: set BM_SMOKE_RUN_ROOT to a shorter dir`);
+  process.exit(1);
+}
+// An unpacked extension's id: the first 32 hex digits of SHA-256 of its real path, written with the letters a-p
+const idOf = path => createHash('sha256').update(realpathSync(path)).digest('hex').slice(0, 32).replace(/./g, c => 'abcdefghijklmnop'[parseInt(c, 16)]);
+const sq = s => `'${s.replace(/'/g, `'\\''`)}'`;
+const hostManifest = join(dir, 'profile', 'NativeMessagingHosts', `${HOST_NAME}.json`);
+const writeHostManifest = id => writeFileSync(hostManifest, JSON.stringify({ name: HOST_NAME, description: 'browser-manage smoke test host',
+  path: join(dir, 'host.sh'), type: 'stdio', allowed_origins: [`chrome-extension://${id}/`] }));
+// The host as Chrome starts it, with the run dir set in the script itself (the live dir must never be the fallback)
+writeFileSync(join(dir, 'host.sh'), `#!/bin/sh\nTAB_MANAGER_DIR=${sq(tm)}; export TAB_MANAGER_DIR\nexec ${sq(HOST_PYTHON)} ${sq(HOST)} "$@"\n`, { mode: 0o755 });
+mkdirSync(dirname(hostManifest), { recursive: true });
+writeHostManifest(idOf(EXT));
+// Every Chrome call is bounded: a broken extension must fail the test with the step that hung, not hang it
+const CALL_MS = 15000;
+const bounded = (what, p) => Promise.race([p, sleepMs(CALL_MS).then(() => { throw new Error(`${what}: no answer in ${CALL_MS}ms`); })]);
+async function until(what, fn, ms = 30000) {
+  const end = performance.now() + ms;
+  for (;;) {
+    const v = await fn().catch(() => null);
+    if (v) return v;
+    if (performance.now() > end) throw new Error(`timed out after ${ms}ms waiting for ${what}`);
+    await sleepMs(100);
+  }
+}
+
+const port = await new Promise(res => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+const getJson = async path => (await globalThis.fetch(`http://127.0.0.1:${port}${path}`, { signal: globalThis.AbortSignal.timeout(5000) })).json();
+const chrome = spawn(CFT, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${join(dir, 'profile')}`,
+  '--no-first-run', '--no-default-browser-check', `--load-extension=${EXT}`, `--disable-extensions-except=${EXT}`, 'about:blank'],
+{ stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TAB_MANAGER_DIR: tm } });
+let stderr = '';
+chrome.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
+let ws;
+let cleaned = false;
+const cleanup = () => {
+  if (cleaned) return;
+  cleaned = true;
+  try { ws?.close(); } catch { /* swallow: already closed */ }
+  chrome.kill('SIGKILL');
+  for (const d of [dir, tm]) try { rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* swallow: best effort */ }
+};
+// The server's transport as the MCP server uses it: wait for the host to register, then ping and getTabs through it
+const CLIENT = `
+import json, sys, time
+sys.path.insert(0, sys.argv[1])
+from browser_manage.core.reply import Ok
+from browser_manage.transport.client import ExtensionClient
+client = ExtensionClient(clock=time, run_dir=sys.argv[3])
+end = time.monotonic() + float(sys.argv[2])
+while not client.profiles() and time.monotonic() < end:
+    time.sleep(0.1)
+active = client.profiles()
+if len(active) != 1:
+    sys.exit(f"expected one registered host in {sys.argv[3]}, got {active}")
+key = f"{active[0]['browser']}-{active[0]['profile']}"
+plain = lambda r: {"ok": r.value} if isinstance(r, Ok) else {"error": r.message, "fields": r.fields}
+print(json.dumps({"key": key, "entry": active[0], "ping": plain(client.call("ping", {}, profile=key)),
+                  "tabs": plain(client.call("getTabs", {}, profile=key))}))
+`;
+const transport = waitS => new Promise((res, rej) => {
+  const p = spawn(PYTHON, ['-c', CLIENT, join(REPO, 'mcp-server'), String(waitS), tm], { env: { ...process.env, TAB_MANAGER_DIR: tm }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '', err = '';
+  p.stdout.on('data', d => { out += d; });
+  p.stderr.on('data', d => { err += d; });
+  const timer = setTimeout(() => p.kill('SIGKILL'), (waitS + 60) * 1000);
+  p.on('close', code => { clearTimeout(timer); code === 0 ? res(JSON.parse(out)) : rej(new Error(`transport client exited ${code}: ${(err || out).slice(-2000)}`)); });
+});
+const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
+let hostPid = null;
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); process.exit(1); });
+
+try {
+  const worker = await until('the extension service worker', async () => (await getJson('/json/list'))
+    .find(t => t.type === 'service_worker' && /^chrome-extension:\/\/[a-p]{32}\/src\/(main|worker)\.js$/.test(t.url)));
+  const origin = `chrome-extension://${new URL(worker.url).host}`;
+  // Not the id the host manifest allows: allow this one, and the worker's next reconnect (2s, then doubling) finds the host
+  if (new URL(worker.url).host !== idOf(EXT)) writeHostManifest(new URL(worker.url).host);
+  const rewriteWorker = worker.url.endsWith('/src/worker.js');
+
+  // The popup page, opened as a tab: an extension page, so chrome.runtime.sendMessage reaches the worker
+  const { webSocketDebuggerUrl } = await getJson('/json/version');
+  ws = new globalThis.WebSocket(webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  let seq = 0;
+  const waiting = new Map();
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (!m.id || !waiting.has(m.id)) return;
+    const { res, rej } = waiting.get(m.id);
+    waiting.delete(m.id);
+    m.error ? rej(new Error(m.error.message)) : res(m.result);
+  };
+  const send = (method, params = {}, sessionId) => bounded(method, new Promise((res, rej) => {
+    const id = ++seq;
+    waiting.set(id, { res, rej });
+    ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+  }));
+  const popupUrl = `${origin}/${MANIFEST.action.default_popup}`;
+  const { targetId } = await send('Target.createTarget', { url: popupUrl });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const evaluate = async expr => {
+    const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, sessionId);
+    if (r.exceptionDetails) throw new Error(`${expr}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
+    return r.result.value;
+  };
+  await until('the popup page to load', async () => (await evaluate('location.href + " " + document.readyState')) === `${popupUrl} complete`);
+  assert.strictEqual(await evaluate(`chrome.runtime.sendMessage({ action: 'ping' })`), 'pong');
+
+  // The native host round trip: the worker's connectNative started the host, which registered in the test's run dir
+  const via = await transport(60);
+  hostPid = via.entry.pid;
+  assert.strictEqual(dirname(via.entry.sock), tm, `socket outside the run dir: ${JSON.stringify(via.entry)}`);
+  assert.strictEqual(statSync(via.entry.sock).mode & 0o777, 0o600);
+  assert.deepStrictEqual(via.ping, { ok: 'pong' }, JSON.stringify(via));
+  assert.ok(Array.isArray(via.tabs.ok) && via.tabs.ok.some(t => t.url === popupUrl && typeof t.id === 'number'), JSON.stringify(via.tabs));
+  // The rewrite's worker identifies with its version and the wire protocol (N5, H10); BASE's worker sends neither
+  if (rewriteWorker) assert.ok(via.entry.ext_version === MANIFEST.version && via.entry.protocol === 1, JSON.stringify(via.entry));
+  else assert.ok(!('ext_version' in via.entry) && !('protocol' in via.entry), JSON.stringify(via.entry));
+
+  // Chrome goes away: the host sees EOF, exits, and takes its socket and registry entry with it
+  chrome.kill('SIGKILL');
+  await until('the host to exit after Chrome', async () => !alive(hostPid), 10000);
+  const regFile = join(tm, 'tab-manager-registry.json');
+  const registry = existsSync(regFile) ? JSON.parse(readFileSync(regFile, 'utf8')) : {};
+  assert.ok(!(via.key in registry) && !existsSync(via.entry.sock), `left behind: ${JSON.stringify(registry)}`);
+  console.log(`extension.smoke OK (${worker.url.replace(origin, '')}${process.env.EXT_DIR ? ` from ${EXT}` : ''}; native host `
+    + `${HOST.replace(`${REPO}/`, '')} ${via.key}: ping, getTabs (${via.tabs.ok.length}) through transport.client; cleaned up on exit)`);
+} catch (e) {
+  let hostLog = '';
+  try { hostLog = readFileSync(join(tm, 'tab-manager-host.log'), 'utf8').slice(-2000); } catch { /* swallow: no log yet */ }
+  console.error(`extension.smoke failed: ${e.stack || e}\nChrome's last stderr:\n${stderr}\nThe host's log:\n${hostLog || '(none: the host never started)'}`);
+  process.exitCode = 1;
+} finally {
+  chrome.kill('SIGKILL');
+  for (let i = 0; i < 50 && hostPid && alive(hostPid); i++) await sleepMs(100);
+  if (hostPid && alive(hostPid)) try { process.kill(hostPid, 'SIGTERM'); } catch { /* swallow: it just exited */ }
+  cleanup();
+  // An open DevTools socket or Chrome's stderr pipe must not keep node running
+  process.exit(process.exitCode ?? 0);
+}

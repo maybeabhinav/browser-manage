@@ -53,8 +53,8 @@ any finite number; neither accepts a bool (FakeExtension's jsonschema also takes
 
 **BASE call sites against the formula** (all 638 tool goldens' calls checked): every wait matches with `extra_s = 0`,
 except `tools/sheets.py _act` (`action` with `timeout=2 * ACTION_TIMEOUT_S`): BASE 80 s, formula 65.2 s, so that
-call site needs `extra_s = 14.8` (= ACTION_S − ACTION_TIMEOUT_MS/1000 − STEP_SETTLE_MS/1000) to keep BASE's wait,
-or a `CHANGES.md` entry. sheets' `_js` (no `timeoutMs`: the script default) and `_read`, and wait_for's slices, need none.
+call site needs `extra_s = 14.8` (= ACTION_S − ACTION_TIMEOUT_MS/1000 − STEP_SETTLE_MS/1000, STEP_SETTLE_MS being
+`tools/sheets.py`'s own 200 ms constant, not a contract limit) to keep BASE's wait, or a `CHANGES.md` entry. sheets' `_js` (no `timeoutMs`: the script default) and `_read`, and wait_for's slices, need none.
 
 **sub_actions.json** entries have exactly `input, tabLevel, navigation, reported, focus, honors, domLimits`.
 `honors.cdp` = fields honoured with the debugger, `honors.dom` = without it (DOM events, chrome.scripting, chrome.tabs):
@@ -389,3 +389,94 @@ markup, `main.js` as its module), `api.js` (the popup's only chrome.* use: `call
   "Shift+Tab" with no modifier), `Control+a` as `a` with Ctrl, short names (`Esc`, `Return`) as the keys they name,
   and an unmodified Enter still submits the form. As before on that path, the events are synthetic: Tab and Shift+Tab
   move no focus.
+
+## WS4: the wire (native host, transport, native.js)
+
+BASE's `native-host/host.py` and `mcp-server/ipc.py` stay in place and in use until WS7. Everything below is beside them.
+
+**Layout and names (what WS5, WS2, WS7 and the tests import).**
+- `browser_manage/shared/runtime.py` (3.9-safe, copied to `native-host/bm_shared/`): `runtime_dir`, `private_dir`,
+  `registry_path`, `log_path`, `profile_name` (the contract's `rules.profileName`), `safe_profile`, `entry_key`,
+  `socket_name`, `socket_path(run_dir, name, fallback_root)` (pure: `/tmp/tab-manager-<uid>/` once the path is ≥ 104
+  bytes), `decode_entry` (`ENTRY_TYPES`, now with `ext_version: str`, `protocol: int`), the file-name constants.
+- `browser_manage/shared/wire.py` (same): `PROTOCOL` (= the contract's `WIRE_PROTOCOL`), `dumps`/`loads` (BASE's `json.dumps` bytes: the caps count
+  them), `encode_frame`, `FrameReader(limit)` (`feed`, `next` → body | None, `FrameTooLong`), `encode_line`,
+  `request_line`, `reply_line`, `LineReader(limit)` (`feed` → lines, newline searched in the new chunk only, `LineTooLong`).
+  Shared modules import each other relatively (`from .contract import ...`), so the host copies work as `bm_shared.*`.
+- `native-host/bm_host/` (3.9-safe, one class per module): `log.Log(path, max_bytes, stamp)` (`line`, `message(verb,
+  action, id, size)`, `tighten`), `link.ExtensionLink(infd, out, log, limit_in, limit_out)` (`read`, `feed`, `messages()`,
+  `send` → bool), `clients.ClientHub(sel, log, on_request, on_drop, pause)` (`accept`, `readable`, `writable`, `reply`,
+  `drop`; `.limit`), `pending.Pending(ttl_s, now, pid)` (`add` → `s<pid>-<n>`, `pop`, `drop_client`, `expire`),
+  `registry.RegistryFile(path)` (`edit`, `read`, `entries`, `put`, `remove_own(key, pid)`), `listener.Listener()`
+  (`open(path)`, `close`), `host.Host(run_dir, link, log, sel, now)` (`handle`, `identify`, `forward`, `heartbeat`,
+  `step(timeout)`, `run`, `cleanup`; `.fallback_root`) and `host.main()`. The entry is `native-host/host_next.py`
+  (shebang, executable, imports `bm_host.host.main`); **WS7's swap is `git mv native-host/host_next.py
+  native-host/host.py`** (replacing BASE's), plus the smoke test's host path.
+- `browser_manage/transport/`: `budget.budget_s(action, payload, extra_s=0)` (also `term_ms`, `own_s`; every budget
+  term form, `nonPositive` and `upTo`'s `default` included); `sock.request(path,
+  line, budget, clock, connect=unix_connect, transfer=None)` → reply line bytes, raising `TimeoutError`, `HostClosed` or
+  another `OSError`, plus `Clock` and `Conn` Protocols, `Connect`, `TIMEOUT_ERROR`; `profiles`: `ProfileEntry` (=
+  `core.reply.ProfileInfo`), `read_registry(path)`, `host_running`, `active_profiles(entries, clock, alive, running)`,
+  `key`, `label`, `named_by`, `match(profile, active)`, `resolve(profile, entries, clock, alive, running)` → entry or BASE's
+  error text; `client.ExtensionClient(clock, run_dir=None, connect=unix_connect, server_version=None)` with `call` and
+  `profiles` (the `ExtensionPort`), plus `send` (BASE's raw answer: value or `{error, ...}`), `send_to(entry, action,
+  payload, wait, transfer)` (one socket round trip, `TIMED_OUT` sentinel), `alive`, `after_timeout`, `skew_hint`; module
+  helpers `safe_to_resend`, `host_down`, `host_gone`, `decode_reply`.
+- `extension/src/platform/native.js`: `startNative(onCall, identify)`, `postRename(name)`, `sizedReply(id, result,
+  max)`, `PROTOCOL`. `onCall(action, payload, {source: 'native'})` is dispatch's signature, so worker.js wires
+  `startNative(dispatch, identity)`; `identify()` → `{browser, profile, name}` is features/profile.js's (PF1; it owns the
+  storage reads), and native.js adds `version` (manifest) and `protocol`. The keepalive alarm calls `startNative` again:
+  a no-op while a port is open (N1), a reconnect otherwise. `setProfileName` calls `postRename`.
+
+**Decisions where the spec left a choice (BASE kept unless said).**
+1. `startNative` takes `identify` as a second argument: chrome.storage is store.js's and identity is profile.js's, so
+   native.js can't build `identify` itself.
+2. `Clock`: `core/clock.py` is WS5's and doesn't exist yet, so `transport/sock.py` declares the same structural
+   Protocol (`monotonic`, `time`, `sleep`); `core.clock.SYSTEM`, a FakeClock, or the `time` module all satisfy it.
+   transport never touches `time.*` itself. WS5 may switch the import to `core.clock.Clock`.
+3. The registry's owner check (TR1) is in `profiles.read_registry`; the socket's (TR7) is an `os.stat` in
+   `ExtensionClient.send_to`, before connecting, so it applies whatever `connect` is: a test with a fake `connect` must
+   create a file at the entry's `sock` path. Order as BASE: resolve, sock stat, 1 MiB check (TR6), connect.
+4. D11 lives in the client (the only place that has both the registry entry and the reply): `skew_hint` appends
+   `; the extension runs X: reload it (browser_reload_extension)` to an `Unknown action...` failure when
+   `server_version` is set and the entry's `ext_version` differs (an entry without `ext_version`, i.e. a BASE extension,
+   gets no hint). It is off by default, so the goldens replay unchanged; WS5's app.py turns it on by passing the
+   server's version, and records the `CHANGES.md` entry.
+5. An action the contract doesn't name (only tests send one) gets BASE's default wait (`DEFAULT_S`, no load wait) and
+   is never resent, as BASE treated an action outside its lists.
+6. `profile_name` applies the contract's rule (`[^a-z0-9_-]` dropped, 24 chars) instead of BASE host's `isalnum()`:
+   equal for every ASCII name (the popup only ever sends ASCII); a non-ASCII letter is now dropped like the popup does.
+   Socket file names keep BASE's `safe_profile` (`isalnum()` else `-`, 32 chars).
+7. An undecodable frame is logged and skipped; BASE handed `{}` on, which also logged "Dropped reply for unknown id
+   None". A logged action or id is cut to 80 characters (H12: a client can send any string as an action).
+8. A registry `sock` that `os.stat`/`connect` reject with `ValueError` (a NUL byte) is a `native host socket error`
+   failure instead of an exception (TR4); BASE raised.
+9. Pending's TTL and the heartbeat use wall time (`time.time`), as BASE, so a Mac's sleep counts: the first heartbeat
+   after wake comes at once.
+10. The registry entry gains `ext_version`/`protocol` only when identify carried them (an old extension's has neither).
+    `browser_list_profiles` prints entries as they are, so on a live registry it shows the two keys too; the goldens'
+    profiles have neither. WS5 decides whether to keep them in that output.
+11. Cross-review fixes beyond BASE: a frame nested past Python's recursion limit is an undecodable frame (BASE's host
+    died on it), and the drain goes on after any bad frame; a client line nested that deep is `bad request: not JSON`.
+    Liveness pings get `transfer=0` (BASE: the 30 s default), so a trickled pong can't stretch the 45 s after-timeout
+    bound. A socket file is ours when its device and inode match. A refused request's action is logged as repr (as
+    BASE), and an action name is shown unquoted only when printable. `budget_s` treats an int too big for a float as
+    not a number. A broken stdout exits 0 (BASE: 120, its exit flush failed again).
+
+**Notes for the tests (WS4's test agent) and WS5.**
+- Transport goldens: the 9 tool-golden cases with a `wire` script (timeouts, recovery, resend, host down/gone) replay
+  exactly through `ExtensionClient.send` with a `FakeClock` and a fake `connect` whose `recv` advances the clock by the
+  socket timeout before raising `TimeoutError` (texts, flags, key order, and each `send_to`'s wait and transfer).
+- TR3: `budget_s` equals every golden call's `wait_s` (661 goldens, 1053 calls) except sheets' `action`, also inside
+  browser_batch (80 s at BASE, 65.2 s by the formula: `extra_s = 14.8` at WS5's call site gives 80.0, §6.3; the 14.8 is
+  ACTION_S − ACTION_TIMEOUT_MS/1000 − `tools/sheets.py`'s STEP_SETTLE_MS/1000, that 200 ms being sheets' own constant
+  sent as `wait`, not a contract limit); and it equals `fakes.contract_wait_s` on a sweep of every budget term at
+  absent, 0, −1, range ends, huge, bool and string. Equal as numbers; the formula gives a float where BASE had an int
+  (runScript 50.0, openTabs 10.0), exactly as `fakes.contract_wait_s` does.
+- FakeChrome's `port` is one object for every `connectNative`, so a native.js test that reconnects sees listeners pile
+  up on it (each connect adds its own); count connects from the call log and fire messages knowing that.
+- tools can't import transport (§1.5), yet BASE's list_profiles/search_all_tabs use `match`/`label`/`key`: they are pure
+  functions over entries in `transport/profiles.py`. BASE's search_all_tabs called `send_to_entry` per profile (10 s, no
+  recovery); `ExtensionPort.call(..., profile=key(p))` has the same wait but recovers after a timeout.
+
+**Open (WS4).** None: the protocol number now comes from `rules.wireProtocol` (`WIRE_PROTOCOL`) on both sides.

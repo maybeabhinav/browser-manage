@@ -2,7 +2,7 @@
 # Run every check: lint, browserless node tests, headless-Chrome tests, the real extension in Chrome for Testing,
 # Python tests, host.py under Python 3.9.
 # Usage: scripts/test.sh [all|lint|js|chrome|smoke|py|py39]. CI runs these same targets, so a check or test file added here runs there too.
-# Test files are found by glob (extension/*.test.{mjs,js}, extension/test/{unit,component,chrome}/*.test.mjs, extension/*.smoke.mjs, mcp-server/tests/test_*.py); a node test that reads
+# Test files are found by glob (extension/*.test.{mjs,js}, extension/test/{unit,component,chrome}/*.test.mjs, extension/*.smoke.mjs, extension/test/smoke/*.smoke.mjs, mcp-server/tests/{,unit/,integration/}test_*.py); a node test that reads
 # process.env.CHROME is a Chrome test. Works with the stock macOS bash 3.2 and without GNU coreutils.
 # Env: CHROME=/path (else found), ALLOW_SKIP_CHROME=1 (no Chrome or Chrome for Testing: skip those suites instead of failing),
 #      CFT=/path (a Chrome for Testing binary for smoke; else downloaded, see below), CFT_VERSION (default stable),
@@ -144,7 +144,8 @@ if want smoke; then
     export CFT
     run "$CFT" --version
     n=0
-    for t in extension/*.smoke.mjs; do
+    for t in extension/*.smoke.mjs extension/test/smoke/*.smoke.mjs; do
+      [[ -e $t ]] || continue
       skipped "$t" && continue
       check run bounded 180 node "$t"; n=$((n + 1))
     done
@@ -169,9 +170,11 @@ if want py; then
     py=("${cov[@]}" run)
   fi
   n=0
-  for t in mcp-server/tests/test_*.py; do
+  # The rewrite's tests also live in tests/unit and tests/integration; a glob with no match is skipped
+  for t in mcp-server/tests/test_*.py mcp-server/tests/unit/test_*.py mcp-server/tests/integration/test_*.py; do
+    [[ -e $t ]] || continue
     skipped "$t" && continue
-    check run_in mcp-server bounded 300 "${py[@]}" "tests/$(basename "$t")"; n=$((n + 1))
+    check run_in mcp-server bounded 300 "${py[@]}" "${t#mcp-server/}"; n=$((n + 1))
   done
   ((n > 0)) || fail "no Python tests found"
   if [[ ${COVERAGE:-} == 1 ]]; then
@@ -193,8 +196,13 @@ if want py39; then
     py_scratch
     export TAB_MANAGER_DIR="${TAB_MANAGER_DIR:-$(mktemp -d "$TMPDIR/tm.XXXXXX")}"
     check run bounded 60 "$py39" -B mcp-server/tests/test_host_frames.py
+    # The rewrite's host and its shared codecs run under 3.9 in-process too, then its wire test with the host under 3.9
+    for t in mcp-server/tests/unit/test_host.py mcp-server/tests/unit/test_shared.py; do
+      [[ -e $t ]] && check run bounded 60 "$py39" -B "$t"
+    done
     export BM_HOST_PYTHON="$py39"
     check run_in mcp-server bounded 300 uv run --locked python3 tests/test_host_ipc.py
+    [[ -e mcp-server/tests/integration/test_host_wire.py ]] && check run_in mcp-server bounded 300 uv run --locked python3 tests/integration/test_host_wire.py
   elif [[ $what == py39 ]]; then
     fail "no Python 3.9 found: set PY39=/path/to/python3.9"
   else
