@@ -1,11 +1,15 @@
-// Extension goldens (spec §4.2b): BASE's dispatch (extension/src/main.js) on FakeChrome answers every golden in
-// extension/test/golden exactly as recorded: results byte for byte, mutating calls in order (sorted argument keys,
-// generated ids normalized), elapsed virtual time where a case says timing: exact (test/harness/golden.mjs compare).
-// Each case runs in a child process of its own (the worker's modules keep state), a few at a time. Run: node extension/golden.test.mjs
+// Extension goldens (spec §4.2b): a dispatch on FakeChrome answers every golden in extension/test/golden exactly as
+// recorded: results byte for byte, mutating calls in order (sorted argument keys, generated ids normalized), elapsed
+// virtual time where a case says timing: exact (test/harness/golden.mjs compare). BM_DISPATCH picks the dispatch:
+// unset or 'base' → BASE's (extension/src/main.js); 'rewrite' → the rewrite's worker (extension/src/worker.js, which
+// exports the dispatch it wires); any other value → that module's path (it must export dispatch). The rewrite answers
+// the cases mcp-server/tests/golden/CHANGES.md lists differently, on purpose: those are checked against the row instead.
+// Each case runs in a child process of its own (the worker's modules keep state), a few at a time.
+// Run: node extension/golden.test.mjs, or BM_DISPATCH=rewrite node extension/golden.test.mjs
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { BASE_MAIN, compare, loadGoldens } from './test/harness/golden.mjs';
@@ -22,11 +26,20 @@ if (Number(process.versions.node.split('.')[0]) < GOLDEN_MIN_NODE) {
 const PARALLEL = Math.max(1, Math.min(4, availableParallelism() - 1));
 // A case's child never needs more than a few seconds (virtual clock); a stuck one fails the test instead of hanging it
 const CASE_TIMEOUT_MS = 20000;
+const REWRITE_WORKER = fileURLToPath(new URL('./src/worker.js', import.meta.url));
+const TARGET = process.env.BM_DISPATCH || 'base';
+const MODULE = TARGET === 'base' ? BASE_MAIN : TARGET === 'rewrite' ? REWRITE_WORKER : resolve(TARGET);
+// The owner-approved changes (CHANGES.md rows) the rewrite makes, by `action: case name`: what the new answer must be
+const CHANGED = {
+  // setProfileName is popup-only (contract source: popup): refused from native, nothing written
+  'setProfileName: from native (BASE accepted it)': got => (typeof got.result?.error === 'string' && !got.calls?.length
+    ? [] : [`expected a refusal with no mutating call, got ${JSON.stringify(got)}`]),
+};
 
 // One case in a child (golden.mjs --run): its result, or { crashed }
 function runCase(file) {
   return new Promise(resolve => {
-    const child = spawn(process.execPath, [RUNNER, '--run', file, '--module', BASE_MAIN], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [RUNNER, '--run', file, '--module', MODULE], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { err += d; });
@@ -43,8 +56,8 @@ function runCase(file) {
   });
 }
 
-if (!existsSync(BASE_MAIN)) {
-  console.log(`SKIP extension goldens: ${BASE_MAIN} is gone (after the swap the rewrite's dispatch replays them)`);
+if (!existsSync(MODULE)) {
+  console.log(`SKIP extension goldens: ${MODULE} is gone (after the swap the rewrite's dispatch replays them)`);
   process.exit(0);
 }
 const cases = loadGoldens();
@@ -65,9 +78,15 @@ try {
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
-const diffs = cases.flatMap((c, i) => compare(c, results[i]).map(d => `${c.action}: ${c.name}\n  ${d}`));
+const changed = c => (TARGET === 'base' ? undefined : CHANGED[`${c.action}: ${c.name}`]);
+const check = (c, got) => (changed(c) ? changed(c)(got) : compare(c, got));
+const diffs = cases.flatMap((c, i) => check(c, results[i]).map(d => `${c.action}: ${c.name}\n  ${d}`));
+const what = { base: "BASE's dispatch", rewrite: "the rewrite's dispatch (src/worker.js)" }[TARGET] ?? `${MODULE}'s dispatch`;
 if (diffs.length) {
-  console.error(`${diffs.length} differences between the extension goldens and BASE's dispatch:\n${diffs.slice(0, 15).join('\n')}`);
+  console.error(`${diffs.length} differences between the extension goldens and ${what}:\n${diffs.slice(0, 15).join('\n')}`);
   process.exit(1);
 }
-console.log(`extension goldens OK (BASE's dispatch answers all ${cases.length} as recorded: results, mutating calls, exact timings)`);
+const nChanged = cases.filter(changed).length;
+const asListed = nChanged ? `, ${nChanged} changed as CHANGES.md lists` : '';
+console.log(`extension goldens OK (${what} answers ${cases.length - nChanged} of ${cases.length} as recorded: results, `
+  + `mutating calls, exact timings${asListed})`);

@@ -122,12 +122,16 @@ async function write(area, names, held, items) {
 /**
  * A handle on several storage keys written together (in one storage write, in names' order).
  * @param {string[]} names
- * @param {{ area?: Area, fallback?: Record<string, unknown>, validate?: Record<string, Validate> }} [opts]
+ * @param {{ area?: Area, fallback?: Record<string, unknown>, validate?: Record<string, Validate>, fresh?: boolean }} [opts]
  */
-export function keys(names, { area = 'local', fallback = {}, validate = {} } = {}) {
+export function keys(names, { area = 'local', fallback = {}, validate = {}, fresh = false } = {}) {
   watchChanges();
   const held = names.map(n => slot(area, n));
-  const read = async () => decode(names, await load(area, names, held), fallback, validate);
+  const read = async () => {
+    // fresh: storage is asked every time (another page's write is seen before its change event arrives)
+    if (fresh) for (const s of held) s.loaded = false;
+    return decode(names, await load(area, names, held), fallback, validate);
+  };
   return {
     /** The values ({ name: value }), as of every write queued before this read. */
     get: () => queued(held, read),
@@ -161,10 +165,11 @@ export function keys(names, { area = 'local', fallback = {}, validate = {} } = {
  * update(fn) a serialized read-modify-write (fn changes the copy it gets in place, or returns the new value; resolves
  * the value written), set(value).
  * @param {string} name
- * @param {{ area?: Area, fallback?: unknown, validate?: Validate }} [opts]
+ * @param {{ area?: Area, fallback?: unknown, validate?: Validate, fresh?: boolean }} [opts]
  */
-export function key(name, { area = 'local', fallback, validate } = {}) {
-  const group = keys([name], { area, fallback: { [name]: fallback }, validate: validate ? { [name]: validate } : {} });
+export function key(name, { area = 'local', fallback, validate, fresh = false } = {}) {
+  const group = keys([name],
+    { area, fallback: { [name]: fallback }, validate: validate ? { [name]: validate } : {}, fresh });
   return {
     /** @returns {Promise<any>} */
     get: () => group.get().then(v => v[name]),

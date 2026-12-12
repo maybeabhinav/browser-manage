@@ -27,6 +27,6 @@
   "failureFields": [
     "retryable", "extension_alive", "gone", "unsupported", "browserPage", "frozen", "loaded", "changed", "expect", "url",
     "title", "opened_tab_ids", "errors", "allowlist", "mode", "status", "mime", "bodyStart", "last", "elapsedMs", "painted",
-    "lastError", "handle", "opened", "tabIds", "tabs", "failed", "hog_count"
+    "lastError", "handle", "opened", "tabIds", "tabs", "failed", "hog_count", "scroll"
   ]
 }

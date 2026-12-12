@@ -982,6 +982,7 @@ export const RULES = deepFreeze({
     "tabs",
     "failed",
     "hog_count",
+    "scroll",
   ],
 });
 // The native-messaging protocol version identify carries (spec §1.1, D2): RULES.wireProtocol
