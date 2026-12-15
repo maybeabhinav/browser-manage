@@ -38,6 +38,14 @@ const NEW_FORM = {
     ...(isWireFailure(got.result) ? [] : [`not a refusal: ${JSON.stringify(got.result)}`]),
     ...(got.calls.length ? [`chrome calls on a refusal: ${JSON.stringify(got.calls)}`] : []),
   ],
+  // Crop follow-up: a hidden tab's element crop is measured again (cropBox without scrolling) after a frame was
+  // rendered for it; the answer and every other call as recorded
+  'screenshot: crop selector': (got, c) => {
+    const i = got.calls.findIndex(e => e.fn === 'cropBox' && e.args?.[2] === false);
+    const after = i > 0 && got.calls[i - 1].fn === 'cropBox' && got.calls[i - 1].args?.[2] === true;
+    return [...(after ? [] : [`no re-measure right after the measure: ${JSON.stringify(got.calls)}`]),
+      ...compare(c, { ...got, calls: got.calls.filter((_, k) => k !== i) })];
+  },
 };
 function allowedChanges() {
   const rows = [...readFileSync(CHANGES_MD, 'utf8').matchAll(/`extension\/test\/golden\/([\w-]+)\.json`\s+"([^"]+)"/g)];
@@ -106,7 +114,7 @@ cases.forEach((c, i) => {
   if (got.crashed) { problems.push(`[DI1] ${key(c)}: ${got.crashed}`); return; }
   if (NEW_FORM[key(c)] && listed.includes(key(c))) {
     // A CHANGES.md row: the new form, not BASE's answer
-    const bad = NEW_FORM[key(c)](got);
+    const bad = NEW_FORM[key(c)](got, c);
     if (bad.length) problems.push(`${key(c)} (a CHANGES.md row): ${bad.join('; ')}`);
     else changed += 1;
   } else {

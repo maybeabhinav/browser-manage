@@ -936,6 +936,74 @@ core/storage-keys.js, shared with the worker; the allowlist's read-modify-write 
 popup's own queue is gone) and focuses through platform/tabs.js `focusTab`: no `chrome.storage/tabs/windows` left in
 popup/. features/debug/{events,session,read}.js. browser_action's RUNS ∪ DRIVERS are checked against the contract's
 sub-actions at import (`checkRuns`). page-src's defaults that restated contract numbers are gone (callers pass them).
+
+## Crop follow-up (after 4.0.1's crop fix)
+
+**Report.** app.slack.com in a hidden Edge tab, after the caller's own `scrollIntoView({block:'start'})` twice: a
+mid-channel message cropped right; the last message of a DM came out shifted (its bottom edge, then empty space), a
+next-to-last one (~460 px) ~130 px down (its header cut, the next message's header at the bottom); a viewport shot
+looked right.
+
+**Root cause (headless Chrome 159).** A probe logged, in a hidden tab's page, what each kind of `Page.captureScreenshot`
+does: with `captureBeyondViewport: true` (Chromium re-emulates the view for it: 1x1, then back, scrollbars hidden) the
+page gets a `resize` and a visualViewport `resize` event in the frame the capture renders, innerWidth/innerHeight
+unchanged; with a clip alone, or no clip, none. In a hidden tab that frame is the first since the scroll, and it runs
+resize steps before the scroll events and requestAnimationFrame callbacks. A list that keeps its place on resize (pinned
+to the bottom, or back at the offset it last saw) from scroll state it updates a frame late (rAF-throttled, as chat and
+virtual lists commonly are; 4.0.1's synthetic scroll event only helps a handler that updates at once) jumps back after
+cropBox measured. Evidence: the same crop of a pinned pane's next-to-last message is right with the clip alone and wrong
+with captureBeyondViewport, by the 160 px the crop's own scroll moved it (the last message's colour at the bottom: the
+report's symptom); the viewport shot (also captureBeyondViewport) shows the moved list too, it only looks right. Not the
+cause in either fixture: the page's deferred scroll work itself (rAF, a virtual list rendering its items anew) once no
+resize runs first.
+
+**Fix (features/capture.js `offscreenShot`).** A crop whose box lies inside the viewport (after cropBox's scroll) is
+captured with its clip alone; a box past the viewport, a full-page tile and (until R3 below) a hidden tab's viewport
+shot keep captureBeyondViewport. Same clip (page coordinates, scale 1), DPR, format, quality, scroll save/restore and
+pause, result keys and texts; no CDP call added or removed (the golden replay is unchanged; a CHANGES.md row for what
+the page sees). `[R6-SHOT2]`: capture.test tabs 4 and 5 (a pinned chat pane; a virtual list that renders its items anew
+a frame after each scroll), the last and next-to-last item, scrolled in by the crop or by the agent first, by selector
+and by clip: all 10 cases wrong on 4.0.1, right after; a features-capture check pins the capture params (Linux CI, where
+capture.test doesn't run); the ref crop in a scrolled window now checks a pixel (the clip is in page coordinates).
+
+**Live re-run, and settle (R6-SHOT3).** With that fix in the owner's Edge (hidden tab, real Slack) the mid-channel crop
+stayed right, but the last and next-to-last messages were still shifted on the first crop, and of two identical crops
+back to back the first was shifted, the second right: Slack's list settles in the first frame rendered after the scroll
+(ours, or the caller's), which was the capture's own, after the measure; no resize needed. Modelled by capture.test tab
+6, a pane whose row under the last message a ResizeObserver lays out (then it re-pins to the bottom) and which snaps to
+the bottom a frame after a scroll that ends within 100 px of it: red on the no-flag fix (the last message's bottom edge,
+then empty space; the next-to-last's header cut, the last one's at the bottom: the report's symptoms). Fix (capture.js
+`settledCropArea`): on a tab that renders no frames of its own, an element crop is measured (scrolled into view), then a
+frame is rendered for the page (paint.js `pumpFrameAt`: a 1x1 capture at the view's top-left, no flag) and the box
+measured again without scrolling, once more if it moved (at most 2 frames; a failed re-measure keeps the box before it),
+and the capture uses the last box. A clip has nothing to follow and a painting tab makes its own frames: neither gets
+one. The extra cropBox call changes the "crop selector" golden's call list (CHANGES.md row; dispatch-goldens' NEW_FORM
+checks it is the only difference).
+
+**Review (R1, R3-R5).** R1: a plain hidden-tab capture once hung in Edge (bb2397a), and headless can't vouch for a
+capture without the flag there, so one that doesn't answer within `CDP_MS / 2` (a frame pump's within its 3 s) is taken
+again with the flag this time (paint.js `flaglessCapture`); a `console.debug` line in the worker names each capture's
+path and settle frames. R3: a hidden tab's viewport shot is in view by itself and takes the same no-flag path, so it
+agrees with the crops (it needs no settle: the capture's frame runs the page's work before it paints). R4: every frame
+pump (after input, typing, paint, wait_for polls) is the no-flag capture too, so a pump's resize can't undo an agent's
+scroll. R5: an offscreen crop takes the clip alone only at page scale 1 (`visualViewport.scale`, cropBox's `scale`).
+
+**Second review.** B1: one slow frame (a busy page) used to turn the no-flag captures off until the browser restarted,
+and all of R6-SHOT2 went wrong again; now they go off only when the capture that timed out still hasn't answered by
+`OFFSCREEN_SHOT_MS` (its own timeout, in the background): a late answer proves they work. If a hung capture blocks the
+debugger session in Edge, the flagged one waits behind it and that one call fails at `OFFSCREEN_SHOT_MS` (the session is
+dropped); calls after the switch take the flag at once. R1: a settle frame that moves the element out of the view it was
+in gets one re-measure with scrolling, then one more frame. R2: `pumpOnce`'s flagged try lets its timeout drop the
+session again (cdp.js), the no-flag try's is still the fallback. R3: the page-scale test is the offscreen path's only,
+so a painting tab's in-view crop stays on screen when the user is pinch-zoomed. The screenshot `worstCase` note counts
+the settle and fallback waits (about 29 s with the capture, inside SHOT_S).
+
+**Left.** The live Slack re-run with the settle fix was right on all three cases. A crop past the viewport (taller than
+it; a window-level element below the fold) still takes captureBeyondViewport, so a list that keeps its place from late
+scroll state can still move it there; the settle frames make its state fresh first, which helps unless the crop's own
+scroll leaves it stale again. The worker log's `screenshot tab N: offscreen, clip only, k settle frame(s)` lines say
+which path a live capture took.
+
 # Design history (moved from docs/architecture.md in round 6)
 
 architecture.md became a reference in round 6 (4.0.1): what follows is its history as it stood at 4.0.0, unchanged,

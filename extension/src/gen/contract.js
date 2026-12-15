@@ -162,7 +162,7 @@ export const ACTIONS = deepFreeze({
       "s": ["CDP_S", "CDP_S", "OFFSCREEN_SHOT_S"],
       "plusS": 4,
       "slackS": 0,
-      "note": "BU1 exception: BASE's SHOT_S is exactly this worst case (attach and emulation commands, an offscreen capture, ipc.py), so it keeps no 2 s slack",
+      "note": "BU1 exception: BASE's SHOT_S is exactly this worst case (attach and emulation commands, an offscreen capture, ipc.py), so it keeps no 2 s slack. A hidden tab's crop also waits for at most 2 settle frames (3 s each, 6 s when one falls back to the flag) and 4 s before a capture falls back: about 29 s with the capture, inside SHOT_S unless the CDP reads near their own timeouts",
     },
     "payload": {
       "tabId": "int",

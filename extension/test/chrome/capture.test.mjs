@@ -9,7 +9,11 @@
 // codes, run_script's results and timeouts, paint, and a JS dialog (C7: the call that hits it, the next one failing
 // fast, action=dialog, reload). A third tab (hidden) holds a chat-like page whose message pane keeps itself pinned to
 // the bottom on resize: a crop there, after the pane was scrolled (by the crop's own scroll into view, or by the agent),
-// shows its target's pixels, also inside an open shadow root [R6-SHOT]. Never the user's browser.
+// shows its target's pixels, also inside an open shadow root [R6-SHOT]. Tabs 4 and 5 (hidden) hold a chat pane and a
+// virtual list that keep their place on a resize from scroll state they update a frame late (the Slack report): a
+// crop of the last or next-to-last item, by selector or clip, shows that item [R6-SHOT2]. Tab 6 (hidden) holds a chat
+// pane that settles only when a frame renders: a crop of its last or next-to-last message shows it [R6-SHOT3]. Never
+// the user's browser.
 import assert from 'node:assert';
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
@@ -70,6 +74,58 @@ const CHAT = `<!doctype html><html><head><title>Chat</title></head><body style="
   pane.scrollTop = pane.scrollHeight;
 </script></body></html>`;
 
+// Two lists that keep their place on a resize (pinned to the bottom, or back at the offset they last saw) and learn
+// where they are a frame after a scroll (requestAnimationFrame), the Slack report's model: in a hidden tab, which
+// renders no frames, that lags until the capture renders one. settle() is that frame's work, for the test's setup.
+// The pane is 500px tall, so the next-to-last item (460px) never fits with the last one (200px)
+const KEEPS_PLACE = `const pane = document.getElementById('pane'), seen = { bottom: true, top: 0 };
+  window.settle = () => { seen.top = pane.scrollTop; seen.bottom = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2; render(); };
+  let queued = false;
+  pane.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; settle(); }); } });
+  const keep = () => { pane.scrollTop = seen.bottom ? pane.scrollHeight : seen.top; render(); };
+  addEventListener('resize', keep); new ResizeObserver(keep).observe(pane);`;
+const PANE = '<div style="height:50px;background:#000"></div><div id="pane" style="position:fixed;top:50px;height:500px;'
+  + 'left:0;right:0;overflow:auto">';
+const keeper = (title, items, script) => `<!doctype html><html><head><title>${title}</title></head>
+<body style="margin:0;height:100vh;overflow:hidden">${PANE}${items}</div><script>${KEEPS_PLACE}${script}</script></body></html>`;
+// A chat pane: its messages are the chat page's colours
+const PINNED_H = [400, 380, 350, 300, 460, 200];
+const PINNED = keeper('Pinned', PINNED_H.map((h, i) => `<div id="p${i}" style="height:${h}px;background:rgb(${MESSAGE_RGB[i]})">`
+  + '</div>').join(''), 'function render() {} pane.scrollTop = pane.scrollHeight;');
+// A virtual list: only the items within 600px of the pane's view are in the DOM, made anew on every render
+const VIRTUAL_H = Array.from({ length: 30 }, (_, i) => (i === 28 ? 460 : i === 29 ? 200 : 120 + (i * 89) % 300));
+const itemRgb = i => [40 + (i * 67) % 200, 40 + (i * 131) % 200, 40 + (i * 197) % 200];
+const VIRTUAL = keeper('Virtual', '<div id="list" style="position:relative"></div>', `
+  const H = ${JSON.stringify(VIRTUAL_H)}, list = document.getElementById('list');
+  const tops = H.map((_, i) => H.slice(0, i).reduce((a, b) => a + b, 0));
+  list.style.height = tops.at(-1) + H.at(-1) + 'px';
+  function render() {
+    list.replaceChildren(...H.flatMap((h, i) => {
+      if (tops[i] + h < pane.scrollTop - 600 || tops[i] > pane.scrollTop + pane.clientHeight + 600) return [];
+      const d = document.createElement('div'); d.dataset.itemKey = 'k' + i;
+      d.style.cssText = 'position:absolute;left:0;right:0;top:' + tops[i] + 'px;height:' + h + 'px;background:rgb('
+        + ${JSON.stringify(VIRTUAL_H.map((_, i) => itemRgb(i)))}[i] + ')';
+      return [d];
+    }));
+  }
+  pane.scrollTop = pane.scrollHeight; settle();`);
+// A chat pane that settles only when a frame renders (the Slack report: of two identical crops the first was shifted,
+// the second right): the row under its last message (who is typing) is laid out by a ResizeObserver, which pins the
+// pane to the bottom again, and a scroll that ends within 100px of the bottom snaps to it a frame later
+// (requestAnimationFrame). The last two messages and that row fit in the pane together
+const SETTLES_H = [400, 380, 350, 300, 160, 200];
+const SETTLES = `<!doctype html><html><head><title>Settles</title></head><body style="margin:0;height:100vh;overflow:hidden">
+${PANE}${SETTLES_H.map((h, i) => `<div id="s${i}" style="height:${h}px;background:rgb(${MESSAGE_RGB[i]})"></div>`).join('')}
+<div id="typing"></div></div><script>
+  const pane = document.getElementById('pane');
+  new ResizeObserver(() => { document.getElementById('typing').style.height = '130px'; pane.scrollTop = pane.scrollHeight; })
+    .observe(pane);
+  let queued = false;
+  pane.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false;
+    if (pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 100) pane.scrollTop = pane.scrollHeight; }); } });
+  pane.scrollTop = pane.scrollHeight;
+</script></body></html>`;
+
 // The RGB of a PNG's pixel (8-bit RGB or RGBA, as Chrome writes them): enough of a decoder to read a capture back
 function pngPixel(b64, x, y) {
   const b = Buffer.from(b64, 'base64');
@@ -105,7 +161,7 @@ async function check(title, fn) {
 }
 
 requireChrome('capture.test');
-const PAGES = { '/': FIXTURE, '/chat': CHAT };
+const PAGES = { '/': FIXTURE, '/chat': CHAT, '/pinned': PINNED, '/virtual': VIRTUAL, '/settles': SETTLES };
 const server = http.createServer((req, res) => {
   const page = PAGES[new URL(req.url, 'http://x').pathname];
   if (!page) { res.writeHead(404); res.end('not found'); return; }
@@ -127,11 +183,13 @@ const chrome = await launchChrome({ dir });
 let cdp;
 try {
   cdp = await Cdp.connect(chrome.wsUrl);
-  // Tab 1 in front (visible), tab 2 a background target (hidden), tab 3 the chat page (hidden)
+  // Tab 1 in front (visible), tab 2 a background target (hidden), tab 3 the chat page, tabs 4 and 5 the lists that keep
+  // their place, tab 6 the pane that settles in a frame (hidden)
   const pages = [await openPage(cdp, url, { background: false }), await openPage(cdp, url, { background: true }),
-    await openPage(cdp, `${url}chat`, { background: true })];
+    await openPage(cdp, `${url}chat`, { background: true }), await openPage(cdp, `${url}pinned`, { background: true }),
+    await openPage(cdp, `${url}virtual`, { background: true }), await openPage(cdp, `${url}settles`, { background: true })];
   const evaluate = (tab, expr) => pages[tab - 1].eval(expr);
-  const bridge = bridgeChrome(cdp, pages, { active: [true, false, false] });
+  const bridge = bridgeChrome(cdp, pages, { active: [true, false, false, false, false, false] });
   const { dispatch } = await import('../../src/worker.js');
   const shoot = (tab, p = {}) => dispatch('screenshot', { tabId: tab, format: 'png', ...p }, native);
   const shot = async (tab, p) => { const r = await shoot(tab, p); assert.ifError(r.error); return { ...r, ...png(r.data) }; };
@@ -159,6 +217,7 @@ try {
     await evaluate(2, 'scrollTo(0, 50)');
     r = await shot(2, { ref: 'ref_7' });
     assert.deepStrictEqual([r.w, r.h], [150, 40]);
+    assert.deepStrictEqual(pngPixel(r.data, 5, 20), [0, 128, 0], 'the item, its clip in page coordinates (window scrolled)');
     assert.deepStrictEqual(await scrolls(2), { y: 50, shell: 0 }, 'container and window scroll restored');
   });
   await check('screenshot clip on the hidden tab; a selector that matches nothing and an empty clip are errors', async () => {
@@ -212,6 +271,66 @@ try {
       await evaluate(3, `document.getElementById('host').remove(); document.getElementById('idle').remove();
         pane.style.display = ''; 1`);
     }
+  });
+  // A list on tab 4 or 5 that keeps its place: each way an item comes into view, then its crop by selector and by a
+  // clip inside it. Every case is run; the ones whose pixels aren't the item's are listed
+  const keptPlaceCrops = async (tab, sel, rgb, heights) => {
+    const page = pages[tab - 1], wrong = [];
+    const edge = r => [3, Math.floor(r.h / 2), r.h - 3].map(y => pngPixel(r.data, 5, y));
+    const crop = async (label, p) => {
+      const got = edge(await shot(tab, p));
+      if (!got.every(c => c.join() === rgb(label.i).join())) wrong.push(`${label.what}: ${JSON.stringify(got)}`);
+    };
+    const n = heights.length;
+    // At the bottom (and the list knows it): the crop scrolls the next-to-last item into view itself
+    await page.reload();
+    await crop({ i: n - 2, what: 'next-to-last, scrolled in by the crop' }, { selector: sel(n - 2) });
+    // The list last saw itself 700px above the bottom; the agent then scrolled the item to the top, twice (no frame since)
+    for (const i of [n - 1, n - 2]) {
+      for (const by of ['selector', 'clip']) {
+        await page.reload();
+        const at = await evaluate(tab, `(() => { pane.scrollTop = pane.scrollHeight - pane.clientHeight - 700; settle();
+          const e = document.querySelector(${JSON.stringify(sel(i))}); e.scrollIntoView({ block: 'start' });
+          e.scrollIntoView({ block: 'start' }); return Math.round(e.getBoundingClientRect().y); })()`);
+        const p = by === 'selector' ? { selector: sel(i) } : { clip: { x: 0, y: at + 20, width: 50, height: heights[i] - 40 } };
+        await crop({ i, what: `${i === n - 1 ? 'last' : 'next-to-last'} by ${by}, the agent scrolled` }, p);
+      }
+    }
+    assert.deepStrictEqual(wrong, [], 'crops that show something else than their item');
+  };
+  await check('[CP2] [R6-SHOT2] a hidden tab\'s crop of the last and next-to-last message shows it, in a chat pane that '
+    + 'keeps its place on a resize from where it saw itself a frame ago (an in-view crop gets no resize)', async () => {
+    assert.strictEqual(await evaluate(4, 'document.visibilityState'), 'hidden');
+    await keptPlaceCrops(4, i => `#p${i}`, i => MESSAGE_RGB[i], PINNED_H);
+  });
+  await check('[CP2] [R6-SHOT2] ... and in a virtual list that renders its items anew a frame after each scroll', async () => {
+    assert.strictEqual(await evaluate(5, 'document.visibilityState'), 'hidden');
+    await keptPlaceCrops(5, i => `[data-item-key="k${i}"]`, itemRgb, VIRTUAL_H);
+  });
+  await check('[CP2] [R6-SHOT3] a hidden tab\'s crop of the last and next-to-last message shows it, in a chat pane that '
+    + 'settles only when a frame renders (a frame is rendered before the box is measured for the capture)', async () => {
+    assert.strictEqual(await evaluate(6, 'document.visibilityState'), 'hidden');
+    const wrong = [];
+    const crop = async (i, what) => {
+      const r = await shot(6, { selector: `#s${i}` });
+      const got = [3, Math.floor(r.h / 2), r.h - 3].map(y => pngPixel(r.data, 5, y));
+      if (!got.every(c => c.join() === MESSAGE_RGB[i].join())) wrong.push(`${what}: ${JSON.stringify(got)}`);
+    };
+    // No frame since the load: the row under the last message isn't laid out yet. The agent scrolled the message to
+    // the top first (twice; at the bottom already)
+    for (const [i, what] of [[5, 'last'], [4, 'next-to-last']]) {
+      await pages[5].reload();
+      await evaluate(6, `document.getElementById('s${i}').scrollIntoView({ block: 'start' });
+        document.getElementById('s${i}').scrollIntoView({ block: 'start' }); 1`);
+      await crop(i, `${what}, no frame since the load`);
+    }
+    // Laid out (one frame, the test's own capture), then the agent scrolled 60px up: it snaps back in the next frame
+    await pages[5].reload();
+    await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 } },
+      pages[5].sessionId);
+    await evaluate(6, 'pane.scrollTop -= 60; 1');
+    await crop(4, 'next-to-last, the agent scrolled 60px up');
+    assert.deepStrictEqual(wrong, [], 'crops that show something else than their message');
   });
   await check('screenshot full page: 20000px in 8000px tiles, the last one shorter, a tile past the end an error', async () => {
     let r = await shot(2, { fullPage: true });

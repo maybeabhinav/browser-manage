@@ -10,7 +10,10 @@ the tag matches the manifest and the version has a section here).
   the 20 s load wait is refused as retryable, with nothing loaded or done (it used to act after the server had already
   answered it as timed out, so a retry acted twice). `browser_screenshot` crops on a hidden tab show their target:
   before measuring, the page is told of the scroll (a chat pane pinned to the bottom used to snap back, showing the
-  neighbour). An extension-mode `browser_download` stops reading past the size cap even without a Content-Length.
+  neighbour); a hidden tab's crop or view inside the viewport is captured without the beyond-viewport render, whose
+  resize event let a list that keeps its place move, and an element crop there is measured again after a frame is
+  rendered for the page, so a list that settles in that frame is cropped where it settled. An extension-mode
+  `browser_download` stops reading past the size cap even without a Content-Length.
   A navigation an input started is followed only until the action's deadline (it overshot by about a second).
   `browser_wait_for` refuses a ref without digits also beside `text` or `url_contains`; a DOM fallback the page didn't
   answer says the page isn't scriptable. A failed load of the tracking history no longer lets the next write replace

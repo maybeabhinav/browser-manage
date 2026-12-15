@@ -47,5 +47,12 @@ export const elementBox = (sel, scroll) => {
   return { x: b.x, y: b.y, width: b.width, height: b.height };
 };
 
+// Whether a box (viewport CSS px) lies inside the viewport
+export const inViewport = r => r.x >= 0 && r.y >= 0 && r.x + r.width <= innerWidth && r.y + r.height <= innerHeight;
+
+// The page's scale (pinch zoom; an emulated mobile view without a viewport meta is zoomed out): an offscreen crop takes
+// its clip alone only at 1, where a box in CSS px is the view's surface (capture.js)
+export const pageScale = () => window.visualViewport?.scale ?? 1;
+
 // A caller's clip as a box, x and y defaulting to 0
 export const clipBox = clip => ({ x: +clip.x || 0, y: +clip.y || 0, width: +clip.width, height: +clip.height });
