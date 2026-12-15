@@ -7,7 +7,8 @@ from browser_manage.analysis.cleanup import find_duplicates
 from browser_manage.core.numbers import clamp
 from browser_manage.core.results import Args, Content, Failed, as_json, fail, text, text_of
 from browser_manage.shared.contract import (HANDLE_TIMEOUT_MS, HANDLE_TIMEOUT_MS_MAX, HANDLE_TIMEOUT_MS_MIN,
-                                            OPEN_TIMEOUT_MS, OPEN_TIMEOUT_MS_MAX, OPEN_TIMEOUT_MS_MIN)
+                                            OPEN_TIMEOUT_MS, OPEN_TIMEOUT_MS_MAX, OPEN_TIMEOUT_MS_MIN,
+                                            CreateGroupPayload, OpenTabsPayload, TabHandlePayload)
 
 from .context import ToolContext, ask
 from .handles import HANDLE_RE
@@ -54,7 +55,7 @@ def create_group(args: Args, ctx: ToolContext) -> Content:
             if isinstance(added, Failed):
                 return added
             return [text(f"Added {len(tab_ids)} tabs to existing group '{group_name}'")]
-    payload = {"name": group_name, "color": args.get("color", GROUP_COLOR), "tabIds": tab_ids}
+    payload: CreateGroupPayload = {"name": group_name, "color": args.get("color", GROUP_COLOR), "tabIds": tab_ids}
     created = ask(ctx, "createGroup", payload, args, expect=object)
     if isinstance(created, Failed):
         return created
@@ -210,10 +211,10 @@ def open_tabs(args: Args, ctx: ToolContext) -> Content:
     if not urls or not all(isinstance(u, str) and u for u in urls):
         return fail("Error: urls must be a non-empty list of URL strings")
     # timeout_ms 0 counts as not given (the default), as before, not as the minimum
-    payload = {"urls": urls, "active": args.get("active", False), "allowFocus": args.get("allow_focus", False),
-               "waitUntil": args.get("wait_until") or "load",
-               "timeoutMs": clamp(args.get("timeout_ms") or None, OPEN_TIMEOUT_MS_MIN, OPEN_TIMEOUT_MS_MAX,
-                                  OPEN_TIMEOUT_MS)}
+    payload: OpenTabsPayload = {
+        "urls": urls, "active": args.get("active", False), "allowFocus": args.get("allow_focus", False),
+        "waitUntil": args.get("wait_until") or "load",
+        "timeoutMs": clamp(args.get("timeout_ms") or None, OPEN_TIMEOUT_MS_MIN, OPEN_TIMEOUT_MS_MAX, OPEN_TIMEOUT_MS)}
     result = ask(ctx, "openTabs", payload, args)
     if isinstance(result, Failed):
         return result
@@ -236,7 +237,7 @@ def open_tabs(args: Args, ctx: ToolContext) -> Content:
     return [text(msg), *rest]
 
 
-def _handle_payload(args: Args, op: str, name: str) -> dict[str, Any]:
+def _handle_payload(args: Args, op: str, name: str) -> TabHandlePayload:
     """The tabHandle payload of a browser_tab call."""
     return {
         "op": op, "name": name or None, "url": args.get("url"), "match": args.get("match"), "group": args.get("group"),

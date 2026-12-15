@@ -13,12 +13,12 @@ import { targetSelector } from '../services/targets.js';
 import { describeUploadTarget, setInputFiles, uploadTarget } from '../gen/page.js';
 
 /** @typedef {import('../platform/cdp.js').Cmd} Cmd */
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../gen/contract.js').UploadFilesPayload} UploadFilesPayload */
 
 /**
  * uploadFiles (browser_upload): the upload with its change report; the page gets a moment to react before the second
  * snapshot (a preview, a status line).
- * @param {Payload} p
+ * @param {UploadFilesPayload} p
  */
 export async function uploadFiles(p) {
   const { tabId } = p;
@@ -30,7 +30,7 @@ export async function uploadFiles(p) {
 /**
  * The step that sets the files: through the debugger, else the in-page fallback.
  * @param {number} tabId
- * @param {Payload} p
+ * @param {UploadFilesPayload} p
  */
 async function setFiles(tabId, p) {
   const selector = targetSelector(p);

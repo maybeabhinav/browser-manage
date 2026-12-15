@@ -5,6 +5,7 @@
 import os
 import stat
 import uuid
+from collections.abc import Mapping
 from enum import Enum
 from typing import Any, Literal
 
@@ -40,9 +41,10 @@ TIMED_OUT = Sentinel.TIMED_OUT
 Sent = Any | Literal[Sentinel.TIMED_OUT]
 
 
-def safe_to_resend(action: str, payload: dict[str, Any]) -> bool:
+def safe_to_resend(action: str, payload: Mapping[str, Any]) -> bool:
     """Whether sending action again can't act twice: its contract `resend` is safe, or safeUnless a key left unset."""
-    rule = ACTIONS.get(action, {}).get("resend")
+    spec = ACTIONS.get(action)
+    rule = spec["resend"] if spec else None
     if isinstance(rule, dict) and "safeUnless" in rule:
         # readConsole clear=true: a lost one may have emptied the buffer
         return not payload.get(rule["safeUnless"])
@@ -55,7 +57,7 @@ def host_down(entry: ProfileEntry) -> dict[str, Any]:
                      "reloading); retry in a few seconds", "retryable": True}
 
 
-def host_gone(what: str, action: str, payload: dict[str, Any]) -> dict[str, Any]:
+def host_gone(what: str, action: str, payload: Mapping[str, Any]) -> dict[str, Any]:
     """A host gone mid-call (it restarts on an extension reload): a read may be retried; an action may have run."""
     safe = safe_to_resend(action, payload)
     advice = "retry in a few seconds" if safe else "check the page before retrying: the action may have run"
@@ -96,7 +98,7 @@ class ExtensionClient:
         self.connect = connect
         self.server_version = server_version
 
-    def call(self, action: str, payload: dict[str, Any], *, profile: str | None, extra_s: float = 0) -> Reply:
+    def call(self, action: str, payload: Mapping[str, Any], *, profile: str | None, extra_s: float = 0) -> Reply:
         """Send one action to the profile's extension: Ok(value), or ExtFailure for its errors and the transport's."""
         return from_wire(self.send(action, payload, profile=profile, extra_s=extra_s))
 
@@ -104,7 +106,7 @@ class ExtensionClient:
         """The profiles whose extension is connected now (a stale entry whose host still runs gets a quick ping)."""
         return profiles.active_profiles(profiles.read_registry(self.registry_path), self.clock, self.alive)
 
-    def send(self, action: str, payload: dict[str, Any], *, profile: str | None, extra_s: float = 0) -> Any:
+    def send(self, action: str, payload: Mapping[str, Any], *, profile: str | None, extra_s: float = 0) -> Any:
         """call()'s raw answer: the extension's value, or an {error, ...} dict as BASE's send_extension_command gave."""
         # The registry is read once per call; only the entries `profile` could name are pinged (profiles.resolve)
         entry = profiles.resolve(profile, profiles.read_registry(self.registry_path), self.clock, self.alive)
@@ -116,7 +118,7 @@ class ExtensionClient:
             return self.after_timeout(entry, action, payload, wait)
         return self.skew_hint(entry, result)
 
-    def send_to(self, entry: ProfileEntry, action: str, payload: dict[str, Any], wait: float,
+    def send_to(self, entry: ProfileEntry, action: str, payload: Mapping[str, Any], wait: float,
                 transfer: float | None = None) -> Sent:
         """One request to an entry's host (transfer: as sock.request): its result, TIMED_OUT or an {error}; no raise."""
         sock = entry.get("sock")
@@ -142,7 +144,7 @@ class ExtensionClient:
                              "message to the extension (send less code or smaller files)", "retryable": False}
         return self._exchange(entry, line, action, payload, wait, transfer)
 
-    def _exchange(self, entry: ProfileEntry, line: bytes, action: str, payload: dict[str, Any], wait: float,
+    def _exchange(self, entry: ProfileEntry, line: bytes, action: str, payload: Mapping[str, Any], wait: float,
                   transfer: float | None) -> Sent:
         """send_to's socket round trip to the entry's socket, its OS errors as BASE's failures."""
         try:
@@ -166,7 +168,7 @@ class ExtensionClient:
         # transfer=0: a pong trickling in can't stretch a ping past PING_TIMEOUT_S, nor the after-timeout bound
         return bool(self.send_to(entry, "ping", {}, PING_TIMEOUT_S, transfer=0) == "pong")
 
-    def after_timeout(self, entry: ProfileEntry, action: str, payload: dict[str, Any], wait: float) -> Any:
+    def after_timeout(self, entry: ProfileEntry, action: str, payload: Mapping[str, Any], wait: float) -> Any:
         """A call got no answer: say whether the extension itself is alive, and resend a quick read once it is back."""
         # Ping, recovery and resend all fit in AFTER_TIMEOUT_S, so a call on a hung extension takes at most its own wait
         # plus that

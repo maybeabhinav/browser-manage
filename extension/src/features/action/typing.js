@@ -77,6 +77,7 @@ async function selectAll(input) {
  * @param {Io} io
  */
 export async function typeText({ tabId, q, cmd, hidden, input }) {
+  const text = /** @type {string} */ (q.text);
   if (!(await evalValue(cmd, pageCall(activeEditable)))) {
     return fail(`type: no editable field has focus; ${SHORTCUT_RISK}. Nothing was typed`);
   }
@@ -86,10 +87,10 @@ export async function typeText({ tabId, q, cmd, hidden, input }) {
     await evalValue(cmd, pageCall(resetInputCounter));
     // Let a hidden app run what it queued for the next frame before the first keystroke
     if (hidden) await pumpFrames(cmd, 1);
-    const stopped = await typeChars(cmd, hidden, input, [...q.text]);
+    const stopped = await typeChars(cmd, hidden, input, [...text]);
     if (stopped) return stopped;
     const mode = hidden ? { mode: 'cdp (tab hidden)' } : {};
-    if (/[^\n]/.test(q.text) && (await evalValue(cmd, pageCall(inputCount))) === 0) {
+    if (/[^\n]/.test(text) && (await evalValue(cmd, pageCall(inputCount))) === 0) {
       return settled(tabId, q, { ...mode, warning: NO_INPUT_WARNING });
     }
     return settled(tabId, q, mode);

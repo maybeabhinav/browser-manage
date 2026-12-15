@@ -47,7 +47,7 @@ export const profileName = name => String(name || '').trim().toLowerCase().repla
 
 /**
  * setProfileName (popup): name this profile; the host puts the name in the registry so --profile=<name> finds it.
- * @param {{ name?: unknown }} p
+ * @param {import('../gen/contract.js').SetProfileNamePayload} p
  */
 export async function setProfileName(p) {
   const name = profileName(p.name);

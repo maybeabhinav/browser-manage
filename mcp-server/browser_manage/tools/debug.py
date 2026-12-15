@@ -8,7 +8,8 @@ from typing import Any
 from browser_manage.core.clock import local_time
 from browser_manage.core.numbers import KIB, MIB, MS_PER_S, clamp, is_finite
 from browser_manage.core.results import Args, Content, Failed, fail, text
-from browser_manage.shared.contract import BODY_CAP, DEBUG_BUFFER_CAP, DURATION_MAX_MS, READ_LIMIT
+from browser_manage.shared.contract import (BODY_CAP, DEBUG_BUFFER_CAP, DURATION_MAX_MS, READ_LIMIT,
+                                            DebugCapturePayload, ReadConsolePayload, ReadNetworkPayload)
 
 from .context import ToolContext, ask
 from .registry import tool
@@ -64,8 +65,9 @@ def _header(r: dict[str, Any], noun: str) -> str:
       }, ["tab_id"]))
 def browser_debug(args: Args, ctx: ToolContext) -> Content:
     # The IPC wait grows with duration_ms (the contract's budget)
-    payload = {"tabId": args.get("tab_id"), "mode": args.get("action", "status"), "reload": args.get("reload", False),
-               "durationMs": clamp(args.get("duration_ms"), 0, DURATION_MAX_MS, 0)}
+    payload: DebugCapturePayload = {
+        "tabId": args["tab_id"], "mode": args.get("action", "status"), "reload": args.get("reload", False),
+        "durationMs": clamp(args.get("duration_ms"), 0, DURATION_MAX_MS, 0)}
     result = ask(ctx, "debugCapture", payload, args)
     if isinstance(result, Failed):
         return result
@@ -91,9 +93,9 @@ def _console_line(m: dict[str, Any]) -> str:
           "clear": {"type": "boolean", "default": False},
       }, ["tab_id"]))
 def browser_read_console(args: Args, ctx: ToolContext) -> Content:
-    payload = {"tabId": args.get("tab_id"), "pattern": args.get("pattern"),
-               "onlyErrors": args.get("only_errors", False), "limit": args.get("limit", READ_LIMIT),
-               "clear": args.get("clear", False), "pageOnly": args.get("page_only", True)}
+    payload: ReadConsolePayload = {"tabId": args["tab_id"], "pattern": args.get("pattern"),
+                                   "onlyErrors": args.get("only_errors", False), "limit": args.get("limit", READ_LIMIT),
+                                   "clear": args.get("clear", False), "pageOnly": args.get("page_only", True)}
     r = ask(ctx, "readConsole", payload, args)
     if isinstance(r, Failed):
         return r
@@ -155,9 +157,10 @@ def browser_read_network(args: Args, ctx: ToolContext) -> Content:
     if out_path and (err := ctx.files.out_path_error(out_path, overwrite)):
         return fail(err)
     # A body for a file may take TRANSFER_S more to arrive (the contract's transferIf: full)
-    payload = {"tabId": args.get("tab_id"), "urlPattern": args.get("url_pattern"),
-               "onlyFailed": args.get("only_failed", False), "limit": args.get("limit", READ_LIMIT),
-               "clear": args.get("clear", False), "requestId": args.get("request_id"), "full": bool(out_path)}
+    payload: ReadNetworkPayload = {
+        "tabId": args["tab_id"], "urlPattern": args.get("url_pattern"), "onlyFailed": args.get("only_failed", False),
+        "limit": args.get("limit", READ_LIMIT), "clear": args.get("clear", False), "requestId": args.get("request_id"),
+        "full": bool(out_path)}
     r = ask(ctx, "readNetwork", payload, args)
     if isinstance(r, Failed):
         return r

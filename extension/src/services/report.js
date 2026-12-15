@@ -16,6 +16,12 @@ import { waitFor } from './wait.js';
 /** @typedef {{ selector?: string, text?: string, urlContains?: string, gone: boolean }} Expectation */
 /** @typedef {{ type: string, message?: string }} Dialog */
 /**
+ * What the report reads of a call: its change-report keys (browser_action's and browser_upload's payloads have them
+ * alike), its action named
+ * @typedef {Pick<import('../gen/contract.js').UploadFilesPayload, 'report' | 'waitUntil' | 'paint' | 'timeoutMs'
+ *   | 'expectText' | 'expectSelector' | 'expectUrl' | 'expectGone'> & { action: string }} Call
+ */
+/**
  * @typedef {{ nav: boolean, timeoutMs: number, target?: string | null, actionKeys?: boolean,
  *   pause?: number }} ReportOpts
  */
@@ -32,7 +38,7 @@ export const NOTHING_CHANGED_WARNING = 'no visible change detected: if the click
  * Failure from act is returned as it is; an expectation not met is a Failure that keeps changed. pause: a moment for
  * the page to react before the second look.
  * @param {number} tabId
- * @param {Record<string, any>} q
+ * @param {Call} q
  * @param {() => Promise<Record<string, any> | Failure>} act
  * @param {ReportOpts} opts
  */
@@ -50,7 +56,7 @@ export async function reportAround(tabId, q, act, { nav, timeoutMs, target, acti
 /**
  * The steps inside the watch: act (and follow its load), expect_*, the second look, the result.
  * @param {number} tabId
- * @param {Record<string, any>} q
+ * @param {Call} q
  * @param {() => Promise<Record<string, any> | Failure>} act
  * @param {Watch} watch
  * @param {Steps} o
@@ -74,7 +80,7 @@ async function reported(tabId, q, act, watch, o) {
  * act(); a load it started (it isn't a navigation itself) waited for until the deadline; the pause. The action's
  * answer with the deadline (nav: counted from before act, so a navigation's load counts in it), or act's Failure.
  * @param {number} tabId
- * @param {Record<string, any>} q
+ * @param {Call} q
  * @param {() => Promise<Record<string, any> | Failure>} act
  * @param {Watch} watch
  * @param {Steps} o
@@ -93,7 +99,7 @@ async function actAndFollow(tabId, q, act, watch, o) {
  * Whether an action that isn't a navigation itself started one (the watch saw it, or the tab is loading) that the
  * result should wait for: not behind an open dialog, with wait_until=none, or once the tab closed.
  * @param {number} tabId
- * @param {Record<string, any>} q
+ * @param {Call} q
  * @param {Record<string, any>} out
  * @param {Watch} watch
  */
@@ -104,7 +110,7 @@ async function startedLoad(tabId, q, out, watch) {
 
 /**
  * expect_*: the condition waited for after the action (wait.js waitFor's), or null.
- * @param {Record<string, any>} q
+ * @param {Call} q
  * @returns {Expectation | null}
  */
 export function expectation(q) {
@@ -118,7 +124,7 @@ export function expectation(q) {
 /**
  * Wait for the expectation until deadline (not at all behind an open dialog): { w (waitFor's answer), dialog, expect }.
  * @param {number} tabId
- * @param {Record<string, any>} q
+ * @param {Call} q
  * @param {Expectation} exp
  * @param {number} deadline
  */

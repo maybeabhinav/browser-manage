@@ -22,12 +22,21 @@ import { ping, reloadExtension } from './features/runtime.js';
 import { setProfileName } from './features/profile.js';
 
 /** @typedef {import('./core/errors.js').Failure} Failure */
+/** @typedef {import('./gen/contract.js').Payloads} Payloads */
 /** @typedef {{ source?: string, sender?: unknown }} Ctx */
-/** @typedef {(payload: any, ctx: Ctx) => unknown} Handler */
+/**
+ * Each action's handler, its payload typed as the contract declares it (CT7), so tsc checks every read of it
+ * @typedef {{ [A in keyof Payloads]: (payload: Payloads[A], ctx: Ctx) => unknown }} Handlers
+ */
+/**
+ * A handler as dispatch calls it, with the payload as it came off the wire: handed on as its action's contract type
+ * (Handlers), which the server builds it as (its TypedDict, CT7)
+ * @typedef {(payload: any, ctx: Ctx) => unknown} Handler
+ */
 /** @typedef {typeof CONTRACT[keyof typeof CONTRACT] & { name: string, run: Handler }} Action */
 
-/** @type {Readonly<Record<string, Handler>>} */
-export const HANDLERS = Object.freeze(/** @type {Record<string, Handler>} */ ({
+/** @type {Handlers} */
+const handlers = {
   ping,
   // rows carry the name of the tab's handle (browser_tab), or null
   getTabs: async () => addHandles(await listTabs()),
@@ -62,7 +71,9 @@ export const HANDLERS = Object.freeze(/** @type {Record<string, Handler>} */ ({
   resolveTab,
   download,
   setProfileName,
-}));
+};
+/** @type {Readonly<Handlers>} */
+export const HANDLERS = Object.freeze(handlers);
 
 /**
  * Contract ⨝ handlers: { name: { ...traits, name, run } }. Throws when the two sides don't name the same actions.

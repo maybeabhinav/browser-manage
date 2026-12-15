@@ -16,7 +16,7 @@ import { aimKey, aimTyping, pressKey, typeText } from './typing.js';
 /** @typedef {import('../../platform/cdp.js').Cmd} Cmd */
 /** @typedef {import('../../services/dialog.js').Stop} Stop */
 /** @typedef {import('./pointer.js').Io} Io */
-/** @typedef {Record<string, any>} Query */
+/** @typedef {import('./validate.js').Query} Query */
 /**
  * @typedef {{ aim: (io: Io) => Promise<any>, domWhenHidden: (q: Query) => boolean,
  *   send: (io: Io, aimed: any) => Promise<any> }} Driver

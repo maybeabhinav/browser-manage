@@ -4,6 +4,7 @@
 # ExtensionPort; tools see only this module, never the transport (spec §1.5, §2.3)
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol, TypedDict, Union
 
@@ -56,7 +57,7 @@ def from_wire(value: Any) -> Reply:
 class ExtensionPort(Protocol):
     """What tools call the extension through (ToolContext.ext)."""
 
-    def call(self, action: ActionName, payload: dict[str, Any], *, profile: str | None, extra_s: float = 0) -> Reply:
+    def call(self, action: ActionName, payload: Mapping[str, Any], *, profile: str | None, extra_s: float = 0) -> Reply:
         """Send one action to the profile's extension; transport failures come back as ExtFailure, never raised."""
         ...
 

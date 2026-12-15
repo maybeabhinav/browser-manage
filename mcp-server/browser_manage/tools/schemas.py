@@ -1,6 +1,7 @@
 """Tool input schemas: schema() and the properties tools share (profile, tab ids, refs, the observe options)."""
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Literal, TypedDict
 
 from browser_manage.core.numbers import clamp
 from browser_manage.shared.contract import ACTION_TIMEOUT_MS, ACTION_TIMEOUT_MS_MAX, ACTION_TIMEOUT_MS_MIN
@@ -28,7 +29,21 @@ OBSERVE_PROPS = {
     "paint": {"type": "boolean", "default": True, "description": "Paint hidden tab"},
     "report": {"type": "boolean", "default": True},
 }
-EXPECT_KEYS = (("expect_text", "expectText"), ("expect_selector", "expectSelector"), ("expect_url", "expectUrl"))
+EXPECT_KEYS: tuple[tuple[str, Literal["expectText", "expectSelector", "expectUrl"]], ...] = (
+    ("expect_text", "expectText"), ("expect_selector", "expectSelector"), ("expect_url", "expectUrl"))
+
+
+class Observe(TypedDict, total=False):
+    """The observe keys add_observe writes: mypy holds UploadFilesPayload to these types (browser_action's: a dict)."""
+
+    timeoutMs: int | None
+    paint: bool | None
+    report: bool | None
+    expectGone: bool | None
+    waitUntil: str | None
+    expectText: str | None
+    expectSelector: str | None
+    expectUrl: str | None
 
 
 def schema(properties: dict[str, Any] | None = None, required: list[str] | None = None,
@@ -43,15 +58,14 @@ def schema(properties: dict[str, Any] | None = None, required: list[str] | None 
     return s
 
 
-def observe_payload(args: dict[str, Any], wait_until: bool = True) -> dict[str, Any]:
-    """The extension's camelCase payload for OBSERVE_PROPS (and wait_until), defaults filled in so both sides agree."""
-    timeout_ms = clamp(args.get("timeout_ms"), ACTION_TIMEOUT_MS_MIN, ACTION_TIMEOUT_MS_MAX, ACTION_TIMEOUT_MS)
-    p: dict[str, Any] = {"timeoutMs": timeout_ms,
-                         "paint": args.get("paint") is not False, "report": args.get("report") is not False,
-                         "expectGone": bool(args.get("expect_gone"))}
+def add_observe(p: Observe, args: Mapping[str, Any], wait_until: bool = True) -> None:
+    """Add to p the extension's camelCase keys for OBSERVE_PROPS (and wait_until), defaults filled in so both agree."""
+    p["timeoutMs"] = clamp(args.get("timeout_ms"), ACTION_TIMEOUT_MS_MIN, ACTION_TIMEOUT_MS_MAX, ACTION_TIMEOUT_MS)
+    p["paint"] = args.get("paint") is not False
+    p["report"] = args.get("report") is not False
+    p["expectGone"] = bool(args.get("expect_gone"))
     if wait_until:
         p["waitUntil"] = args.get("wait_until") or "load"
     for key, camel in EXPECT_KEYS:
         if args.get(key) is not None:
             p[camel] = args[key]
-    return p

@@ -9,7 +9,7 @@ import { answerDialog } from '../../services/dialog.js';
 import { afterNavigation } from '../../services/navigation.js';
 import { historyGo } from '../../gen/page.js';
 
-/** @typedef {Record<string, any>} Query */
+/** @typedef {import('./validate.js').Query} Query */
 
 /**
  * activate: the tab to the front of its window, and the window to the front (the action pipeline gated it: focus is
@@ -27,7 +27,7 @@ export async function activateTab(tabId) {
  * @param {Query} q
  */
 export async function navigateTab(tabId, q) {
-  await loadUrl(tabId, q.url);
+  await loadUrl(tabId, /** @type {string} */ (q.url));
   return afterNavigation(tabId, q);
 }
 

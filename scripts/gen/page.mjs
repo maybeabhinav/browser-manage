@@ -1,3 +1,4 @@
+// @ts-check
 // Writes the in-page functions from extension/page-src (dev-only, plain node, no dependencies):
 //   extension/src/gen/page.js (the extension's: page-src/*.js) and mcp-server/browser_manage/gen/page_fns.py (the
 //   server's: page-src/server/*.js, their sources as strings and js_call to call one, spec D7); and
@@ -26,6 +27,18 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFi
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+
+/** @typedef {'lib' | 'entry' | 'server'} Kind a page-src file's kind: lib/, an entry, server/ */
+/** @typedef {{ file: string, text: string }} Source a page-src file (its path relative to page-src) */
+/** @typedef {{ lib: Source[], entries: Source[], server?: Source[] }} Sources */
+/** @typedef {{ name: string, isConst: boolean }} Decl */
+/** @typedef {Decl & { file: string, line: number, comments: string[], lines: string[] }} Item */
+/** @typedef {{ file: string, imports: { line: number, names: string[] }[], items: Item[] }} Parsed */
+/** @typedef {Map<string, Item>} Items items by name */
+/**
+ * @typedef {{ js: string, py: string, keys: string | null, functions: number, serverFunctions: number,
+ *   copies: number, serverCopies: number }} Built
+ */
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const SRC_DIR = 'extension/page-src';
@@ -56,27 +69,43 @@ export const HELPERS_END = '  // end of shared helpers';
 const DECL = /^export (?:(async )?function ([\w$]+)\(|const ([\w$]+) = )/;
 // Each kind of file's import line: lib files import from their own directory, entries from lib/, server files from
 // ../lib/
+/** @type {Record<Kind, RegExp>} */
 const IMPORTS = {
   lib: /^import \{([^}]*)\} from '\.\/[\w.-]+\.js';$/,
   entry: /^import \{([^}]*)\} from '\.\/lib\/[\w.-]+\.js';$/,
   server: /^import \{([^}]*)\} from '\.\.\/lib\/[\w.-]+\.js';$/,
 };
+/** @type {(line: string) => boolean} */
 const isComment = line => line.trimStart().startsWith('//');
+/** @type {(line: string) => boolean} */
 const isBlank = line => line.trim() === '';
+/** @type {(name: string) => string} */
 const escape = name => name.replace(/\$/g, '\\$');
 // `name` as an identifier: not part of a longer name, not a property after `.` or `?.` (a spread `...name` is a use)
+/** @type {(name: string) => RegExp} */
 const useOf = name => new RegExp(`(?<![\\w$])(?<![^.]\\.|^\\.)${escape(name)}(?![\\w$])`);
+/** @type {(name: string) => RegExp} */
 const declOf = name => new RegExp(`(?<![\\w$.])(?:const|let|var|function)\\s+${escape(name)}(?![\\w$])`);
 
+/** @type {(file: string, line: number) => string} */
 const place = (file, line) => `page-src/${file}:${line}`;
+/** @type {(file: string, line: number, reason: string) => never} */
 const fail = (file, line, reason) => { throw new Error(`${place(file, line)}: ${reason}`); };
 
 // ---------- parsing ----------
 
 // Whether line can start a top-level item of a file of this kind
+/** @type {(line: string, kind: Kind) => boolean} */
 const startsTopLevel = (line, kind) => line.startsWith('//') || DECL.test(line) || IMPORTS[kind].test(line);
 
-// The declaration at lines[i] of a file of this kind, checked: { name, isConst }
+/**
+ * The declaration at lines[i] of a file of this kind, checked: { name, isConst }
+ * @param {string} file
+ * @param {string[]} lines
+ * @param {number} i
+ * @param {Kind} kind
+ * @returns {Decl}
+ */
 function declaration(file, lines, i, kind) {
   const line = lines[i];
   const m = line.match(DECL);
@@ -91,36 +120,57 @@ function declaration(file, lines, i, kind) {
   return { name, isConst };
 }
 
-// The lines from lines[i] on that belong to its item: blank or indented ones, then a column-0 } or }; when one comes
-// next (closed). Trailing blank lines are left out; next: the index after the item
+/**
+ * The lines from lines[i] on that belong to its item: blank or indented ones, then a column-0 } or }; when one comes
+ * next (closed). Trailing blank lines are left out; next: the index after the item
+ * @param {string[]} lines
+ * @param {number} i
+ */
 function scanBody(lines, i) {
   const body = [lines[i]];
   let j = i + 1;
   while (j < lines.length && (isBlank(lines[j]) || /^\s/.test(lines[j]))) body.push(lines[j++]);
   const closed = j < lines.length && (lines[j].trimEnd() === '}' || lines[j].trimEnd() === '};');
   if (closed) body.push(lines[j++]);
-  while (isBlank(body.at(-1))) body.pop();
+  while (isBlank(body[body.length - 1])) body.pop();
   return { body, next: j, closed };
 }
 
-// The lines of the item declared at lines[i] (its first line included) and the index after it
+/**
+ * The lines of the item declared at lines[i] (its first line included) and the index after it
+ * @param {string} file
+ * @param {string[]} lines
+ * @param {number} i
+ * @param {Decl} decl
+ * @param {Kind} kind
+ * @returns {{ body: string[], next: number }}
+ */
 function itemBody(file, lines, i, { name, isConst }, kind) {
   if (lines[i].trimEnd().endsWith(';')) return { body: [lines[i]], next: i + 1 };
   const { body, next, closed } = scanBody(lines, i);
   // Not closed by a column-0 brace: only a constant spread over lines, ending with `;`, ends here
-  if (closed || (isConst && body.length > 1 && body.at(-1).trimEnd().endsWith(';'))) return { body, next };
+  if (closed || (isConst && body.length > 1 && body[body.length - 1].trimEnd().endsWith(';'))) return { body, next };
   if (next < lines.length && !startsTopLevel(lines[next], kind)) {
     fail(file, next + 1, `top-level line is not an import, comment or export: ${lines[next]}`);
   }
   fail(file, i + 1, `${name} has no closing } at column 0`);
 }
 
-// One file's imports ({ line, names }) and items ({ file, line, name, isConst, comments, lines }); kind: lib, entry or
-// server
+/**
+ * One file's imports ({ line, names }) and items ({ file, line, name, isConst, comments, lines }); kind: lib, entry or
+ * server
+ * @param {Source} source
+ * @param {Kind} kind
+ * @returns {Parsed}
+ */
 export function parseFile({ file, text }, kind) {
   const lines = text.split('\n');
   if (lines.at(-1) === '') lines.pop();
-  const imports = [], items = [];
+  /** @type {Parsed['imports']} */
+  const imports = [];
+  /** @type {Item[]} */
+  const items = [];
+  /** @type {string[]} */
   let comments = [];
   for (let i = 0; i < lines.length;) {
     const line = lines[i];
@@ -142,7 +192,12 @@ export function parseFile({ file, text }, kind) {
 
 // ---------- names ----------
 
-// Adds files' items to map (name -> item); a name already in map, or among the helpers, fails naming both places
+/**
+ * Adds files' items to map (name -> item); a name already in map, or among the helpers, fails naming both places
+ * @param {Items} map
+ * @param {Parsed[]} files
+ * @param {Items} [helpers]
+ */
 function addItems(map, files, helpers = new Map()) {
   for (const { items } of files) {
     for (const it of items) {
@@ -155,9 +210,15 @@ function addItems(map, files, helpers = new Map()) {
   }
 }
 
-// Items by name, in file order: lib's helpers, and the functions (entries, then server ones); every name defined once
+/**
+ * Items by name, in file order: lib's helpers, and the functions (entries, then server ones); every name defined once
+ * @param {{ lib: Parsed[], entries: Parsed[], server: Parsed[] }} parsed
+ */
 function index(parsed) {
-  const helpers = new Map(), fns = new Map();
+  /** @type {Items} */
+  const helpers = new Map();
+  /** @type {Items} */
+  const fns = new Map();
   addItems(helpers, parsed.lib);
   addItems(fns, [...parsed.entries, ...parsed.server], helpers);
   for (const { file, imports } of [...parsed.lib, ...parsed.entries, ...parsed.server]) {
@@ -168,8 +229,13 @@ function index(parsed) {
   return { helpers, fns };
 }
 
-// The names of `names` that item uses, each with the line it is first used on
+/**
+ * The names of `names` that item uses, each with the line it is first used on
+ * @param {Item} item
+ * @param {string[]} names
+ */
 function usesIn(item, names) {
+  /** @type {{ name: string, line: number }[]} */
   const found = [];
   for (const name of names) {
     const re = useOf(name);
@@ -179,14 +245,18 @@ function usesIn(item, names) {
   return found;
 }
 
-// Each helper's own helpers, all defined before it (so copies in lib order never use a later one)
+/**
+ * Each helper's own helpers, all defined before it (so copies in lib order never use a later one)
+ * @param {Items} helpers
+ */
 function helperDeps(helpers) {
   const order = [...helpers.keys()];
+  /** @type {Map<string, string[]>} */
   const deps = new Map();
-  order.forEach((name, at) => {
-    const uses = usesIn(helpers.get(name), order.filter(n => n !== name));
+  [...helpers].forEach(([name, helper], at) => {
+    const uses = usesIn(helper, order.filter(n => n !== name));
     const later = uses.find(u => order.indexOf(u.name) > at);
-    if (later) fail(helpers.get(name).file, later.line, `${name} uses ${later.name}, which is defined later`);
+    if (later) fail(helper.file, later.line, `${name} uses ${later.name}, which is defined later`);
     deps.set(name, uses.map(u => u.name));
   });
   return deps;
@@ -194,13 +264,20 @@ function helperDeps(helpers) {
 
 // ---------- one function's text ----------
 
-// The helpers fn uses and theirs, in lib order; fn must not declare any of them itself
+/**
+ * The helpers fn uses and theirs, in lib order; fn must not declare any of them itself
+ * @param {Item} fn
+ * @param {Items} helpers
+ * @param {Map<string, string[]>} deps every helper's own helpers
+ */
 function copiedHelpers(fn, helpers, deps) {
+  /** @type {Set<string>} */
   const used = new Set();
-  const visit = name => { if (!used.has(name)) { used.add(name); deps.get(name).forEach(visit); } };
+  /** @type {(name: string) => void} */
+  const visit = name => { if (!used.has(name)) { used.add(name); deps.get(name)?.forEach(visit); } };
   usesIn(fn, [...helpers.keys()]).forEach(u => visit(u.name));
-  const copied = [...helpers.keys()].filter(n => used.has(n));
-  for (const name of copied) {
+  const copied = [...helpers.values()].filter(h => used.has(h.name));
+  for (const { name } of copied) {
     const re = declOf(name);
     const k = fn.lines.findIndex(l => !isComment(l) && re.test(l));
     if (k >= 0) fail(fn.file, fn.line + k, `${fn.name} declares ${name}, a shared helper it also uses`);
@@ -208,12 +285,16 @@ function copiedHelpers(fn, helpers, deps) {
   return copied;
 }
 
-// fn's lines with its helpers copied in after its first line (no `export`, no comments above it), and how many
+/**
+ * fn's lines with its helpers copied in after its first line (no `export`, no comments above it), and how many
+ * @param {Item} fn
+ * @param {Items} helpers
+ * @param {Map<string, string[]>} deps
+ */
 function functionLines(fn, helpers, deps) {
   const copied = copiedHelpers(fn, helpers, deps);
   if (!copied.length) return { lines: fn.lines, copies: 0 };
-  const helperLines = copied.flatMap(name => {
-    const h = helpers.get(name);
+  const helperLines = copied.flatMap(h => {
     const lines = [...h.comments, h.lines[0].replace(/^export /, ''), ...h.lines.slice(1)];
     return lines.map(l => (isBlank(l) ? l : '  ' + l));
   });
@@ -224,15 +305,22 @@ function functionLines(fn, helpers, deps) {
 // ---------- outputs ----------
 
 // A Python string literal for text (JSON's escapes, every non-ASCII character escaped too)
+/** @type {(text: string) => string} */
 const pyString = text => JSON.stringify(text).replace(/[^\x20-\x7e]/gu, ch => {
-  const cp = ch.codePointAt(0);
+  const cp = ch.codePointAt(0) ?? 0;
   return cp > 0xffff ? `\\U${cp.toString(16).padStart(8, '0')}` : `\\u${cp.toString(16).padStart(4, '0')}`;
 });
 
-// A JS source as indented Python string literals that concatenate to it, about 100 characters a line at most (split
-// after a space where one is near)
+/**
+ * A JS source as indented Python string literals that concatenate to it, about 100 characters a line at most (split
+ * after a space where one is near)
+ * @param {string} text
+ * @param {string} indent
+ */
 function pyStringLines(text, indent) {
+  /** @type {string[]} */
   const out = [];
+  /** @type {(s: string) => boolean} */
   const fits = s => pyString(s).length <= 100;
   for (const line of text.split(/(?<=\n)/)) {
     let chunk = '';
@@ -267,7 +355,10 @@ const PY_FUNCTIONS = [
   '    return "(" + SOURCES[name] + ")(" + encoded + ")"',
 ];
 
-// page_fns.py's text: each server function's source (its comments as Python comments) and js_call
+/**
+ * page_fns.py's text: each server function's source (its comments as Python comments) and js_call
+ * @param {(Item & { source: string })[]} fns
+ */
 function renderPy(fns) {
   const names = fns.map(f => JSON.stringify(f.name)).join(', ');
   const entries = fns.flatMap(f => [
@@ -293,14 +384,21 @@ function renderPy(fns) {
   ].join('\n') + '\n';
 }
 
-// extension/src/gen/keys.js's text: the KEYS lib constant as it is written, or null when the sources have none
+/**
+ * extension/src/gen/keys.js's text: the KEYS lib constant as it is written, or null when the sources have none
+ * @param {Items} helpers
+ */
 function renderKeys(helpers) {
   const k = helpers.get(KEYS_NAME);
   return k ? [...KEYS_HEADER, '', ...k.comments, ...k.lines].join('\n') + '\n' : null;
 }
 
-// The outputs from the page-src files ({ lib, entries, server }: [{ file, text }], file relative to page-src, sorted):
-// { js, py, keys, functions, serverFunctions, copies, serverCopies } (copies: helper copies in js, serverCopies: in py)
+/**
+ * The outputs from the page-src files ({ lib, entries, server }: [{ file, text }], file relative to page-src, sorted):
+ * { js, py, keys, functions, serverFunctions, copies, serverCopies } (copies: helper copies in js, serverCopies: in py)
+ * @param {Sources} sources
+ * @returns {Built}
+ */
 export function build({ lib, entries, server = [] }) {
   const parsed = {
     lib: lib.map(f => parseFile(f, 'lib')), entries: entries.map(f => parseFile(f, 'entry')),
@@ -313,8 +411,10 @@ export function build({ lib, entries, server = [] }) {
   const page = blocks.filter(b => !serverFiles.has(b.fn.file));
   const srv = blocks.filter(b => serverFiles.has(b.fn.file));
   const js = [JS_HEADER.join('\n'), ...page.map(b => [...b.fn.comments, ...b.lines].join('\n'))].join('\n\n') + '\n';
+  /** @type {(lines: string[]) => string} */
   const sourceOf = lines => [lines[0].replace(/^export /, ''), ...lines.slice(1)].join('\n');
   const pyFns = srv.map(b => ({ ...b.fn, source: sourceOf(b.lines) }));
+  /** @type {(list: { copies: number }[]) => number} */
   const copies = list => list.reduce((n, b) => n + b.copies, 0);
   return {
     js, py: renderPy(pyFns), keys: renderKeys(helpers), functions: page.length, serverFunctions: srv.length,
@@ -322,35 +422,58 @@ export function build({ lib, entries, server = [] }) {
   };
 }
 
-// extension/src/gen/page.js's text
+/**
+ * extension/src/gen/page.js's text
+ * @param {Sources} sources
+ */
 export function generate(sources) {
   return build(sources).js;
 }
 
-// mcp-server/browser_manage/gen/page_fns.py's text
+/**
+ * mcp-server/browser_manage/gen/page_fns.py's text
+ * @param {Sources} sources
+ */
 export function generatePy(sources) {
   return build(sources).py;
 }
 
-// The page-src files as build() takes them: { lib, entries, server }, each sorted by name
+/**
+ * The page-src files as build() takes them: { lib, entries, server }, each sorted by name
+ * @param {string} [dir]
+ * @returns {Sources}
+ */
 export function readSources(dir = join(ROOT, SRC_DIR)) {
+  /** @type {(sub: string) => string[]} */
   const names = sub => (existsSync(join(dir, sub)) ? readdirSync(join(dir, sub)) : []).filter(f => f.endsWith('.js'));
+  /** @type {(sub: string) => Source[]} */
   const read = sub => names(sub).sort()
     .map(f => ({ file: sub ? `${sub}/${f}` : f, text: readFileSync(join(dir, sub, f), 'utf8') }));
   return { lib: read('lib'), entries: read(''), server: read('server') };
 }
 
-// Every output file's expected text: { relative path: text }
+/**
+ * Every output file's expected text: { relative path: text }
+ * @param {string} [root]
+ */
 export function outputs(root = ROOT) {
   return files(build(readSources(join(root, SRC_DIR))));
 }
 
-// The output files of a build: { relative path: text } (keys.js only when the sources have KEYS)
+/**
+ * The output files of a build: { relative path: text } (keys.js only when the sources have KEYS)
+ * @param {Built} built
+ * @returns {Record<string, string>}
+ */
 function files(built) {
   return { [JS_OUT]: built.js, [PY_OUT]: built.py, ...(built.keys ? { [KEYS_OUT]: built.keys } : {}) };
 }
 
-// The files of files (relative path -> text) whose copy under root differs or is missing
+/**
+ * The files of files (relative path -> text) whose copy under root differs or is missing
+ * @param {string} root
+ * @param {Record<string, string>} files
+ */
 function staleFiles(root, files) {
   return Object.entries(files).filter(([rel, text]) => {
     try {
@@ -361,16 +484,27 @@ function staleFiles(root, files) {
   }).map(([rel]) => rel);
 }
 
+/**
+ * The generator run: 0, 1 (--check: stale outputs) or 2 (a usage or source error)
+ * @param {string[]} args
+ * @param {string} [root]
+ */
 export function main(args, root = ROOT) {
   if (args.some(a => a !== '--check')) { console.error(`usage: node ${SELF} [--check]`); return 2; }
   let built;
-  try { built = build(readSources(join(root, SRC_DIR))); } catch (e) { console.error(e.message); return 2; }
+  try {
+    built = build(readSources(join(root, SRC_DIR)));
+  } catch (e) {
+    console.error(/** @type {Error} */ (e).message);
+    return 2;
+  }
   const out = files(built);
   const stale = staleFiles(root, out);
   if (args.includes('--check')) {
     for (const rel of stale) console.error(`${rel} is stale: run node ${SELF}`);
     return stale.length ? 1 : 0;
   }
+  /** @type {Record<string, string>} */
   const counts = {
     [JS_OUT]: `${built.functions} functions, ${built.copies} helper copies`,
     [PY_OUT]: `${built.serverFunctions} functions, ${built.serverCopies} helper copies`,

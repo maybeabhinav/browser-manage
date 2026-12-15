@@ -20,11 +20,13 @@ import { cropBox, restoreScroll, saveScroll } from '../gen/page.js';
 
 /** @typedef {import('../platform/cdp.js').Cmd} Cmd */
 /** @typedef {import('../core/errors.js').Failure} Failure */
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../gen/contract.js').ScreenshotPayload} ScreenshotPayload */
+/** @typedef {import('../gen/contract.js').SetViewportPayload} SetViewportPayload */
 /** @typedef {{ x: number, y: number, width: number, height: number, sx: number, sy: number, inView?: boolean }} Box */
 /** @typedef {{ selector: string | null | undefined, clip: Record<string, any> | null, notFound: string }} Target */
 /**
- * @typedef {Target & { fullPage: boolean, format: string, q: { quality?: number }, crop: boolean, dpr?: number }} Shot
+ * @typedef {Target & { fullPage: boolean | null, format: string, q: { quality?: number }, crop: boolean,
+ *   dpr?: number }} Shot
  */
 
 const FORMATS = ['jpeg', 'png'];
@@ -65,7 +67,7 @@ const pageClip = b => ({ x: b.x + b.sx, y: b.y + b.sy, width: b.width, height: b
 /**
  * screenshot (browser_screenshot): the viewport, a crop (selector, ref or clip) or a full-page tile (tileY), as jpeg or
  * png. Every argument is checked before the debugger is asked.
- * @param {Payload} p
+ * @param {ScreenshotPayload} p
  */
 export async function screenshot(p) {
   const { tabId } = p;
@@ -83,12 +85,13 @@ export async function screenshot(p) {
 
 /**
  * The capture a call asks for (format, quality, what to crop to), or a Failure.
- * @param {Payload} p
+ * @param {ScreenshotPayload} p
  * @returns {Shot | Failure}
  */
 function shotOf(p) {
+  // A default replaces only a missing key: a null format is refused, a null fullPage kept (the server sends neither)
   const { fullPage = false, format = 'jpeg' } = p;
-  if (!FORMATS.includes(format)) return fail(`format must be one of ${FORMATS.join(', ')}`);
+  if (format === null || !FORMATS.includes(format)) return fail(`format must be one of ${FORMATS.join(', ')}`);
   const quality = Math.round(clampNumber(p.quality, QUALITY.min, QUALITY.max, QUALITY.value));
   const target = captureTarget(p);
   if (isFailure(target)) return target;
@@ -98,7 +101,7 @@ function shotOf(p) {
 
 /**
  * What to crop to: the element (selector or ref) or the clip rectangle; both null for the whole view.
- * @param {Payload} p
+ * @param {ScreenshotPayload} p
  * @returns {Target | Failure}
  */
 function captureTarget(p) {
@@ -313,6 +316,6 @@ async function captureVisibleWindow(tabId, shot, refusal) {
 /**
  * setViewport (browser_set_viewport): width/height (dpr, mobile) set an emulated viewport, reset clears it, neither
  * reports it.
- * @param {Payload} p
+ * @param {SetViewportPayload} p
  */
 export const setViewport = p => emulate(p.tabId, p);

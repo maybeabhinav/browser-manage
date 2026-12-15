@@ -351,6 +351,61 @@ await check('[CT7] contract.js types every action\'s payload: a JSDoc typedef pe
   }
 });
 
+// The handler table's entries in registry.js: { action: the feature function that gets its payload, or null (none, or
+// one the inline arrow reads itself, contextually typed by Handlers) }
+function handlerFunctions(registry) {
+  const body = /\/\*\* @type \{Handlers\} \*\/\nconst handlers = \{\n([\s\S]*?)\n\};/.exec(registry);
+  assert(body, 'registry.js has no `/** @type {Handlers} */ const handlers = {...}`');
+  const out = {};
+  for (const line of body[1].split('\n').filter(l => /^ {2}\w/.test(l))) {
+    const short = /^ {2}(\w+),$/.exec(line);
+    const inline = /^ {2}(\w+): (?:async )?(?:\((\w*)[^)]*\)|(\w+)) => (.*),$/.exec(line);
+    assert(short || inline, `registry.js: an entry the check can't read: ${line}`);
+    if (short) { out[short[1]] = short[1]; continue; }
+    const param = inline[2] || inline[3];
+    const call = param && new RegExp(`(\\w+)\\(${param}[,)]`).exec(inline[4]);
+    out[inline[1]] = call ? call[1] : null;
+  }
+  return out;
+}
+// Where registry.js imports each feature function from
+const featureFiles = registry => Object.fromEntries([...registry.matchAll(/import \{([^}]*)\} from '(\.\/features\/[^']+)'/g)]
+  .flatMap(([, names, rel]) => names.split(',').map(n => n.trim()).filter(Boolean).map(n => [n, join(ROOT, 'extension/src', rel)])));
+// A function's first parameter in its module ('' when it takes none) and the type its JSDoc's first @param gives it
+function firstParam(text, fn) {
+  const m = new RegExp(`(/\\*\\*(?:(?!\\*/)[\\s\\S])*\\*/)\\n(?:export (?:async )?function ${fn}\\((\\w*)|export const ${fn} = `
+    + `(?:async )?(?:\\((\\w*)|(\\w+) =>))`).exec(text);
+  const bare = !m && new RegExp(`export (?:async )?function ${fn}\\(\\)|export const ${fn} = (?:async )?\\(\\) =>`).test(text);
+  if (bare) return { param: '', type: null };
+  assert(m, `no documented export ${fn}`);
+  return { param: m[2] ?? m[3] ?? m[4], type: /@param \{(.+?)\} \[?\w+/.exec(m[1])?.[1] ?? null };
+}
+// Whether type names the action's generated payload type, directly or through a typedef of the file that aliases it
+function namesPayload(type, action, text) {
+  const own = `${action[0].toUpperCase()}${action.slice(1)}Payload`;
+  const gen = `import\\('(?:\\.\\.?/)+gen/contract\\.js'\\)`;
+  const direct = [new RegExp(`^${gen}\\.${own}$`), new RegExp(`^${gen}\\.Payloads\\['${action}'\\]$`)];
+  if (direct.some(re => re.test(type))) return true;
+  const alias = new RegExp(`@typedef \\{${gen}\\.(${own}|Payloads\\['${action}'\\])\\} ${type.replace(/[[\]']/g, '\\$&')} \\*/`);
+  return (type === own || type === `Payloads['${action}']` || type === 'Payloads') && alias.test(text)
+    || (type === `Payloads['${action}']` && new RegExp(`@typedef \\{${gen}\\.Payloads\\} Payloads \\*/`).test(text));
+}
+await check('[CT7] each handler annotates its payload with its own action\'s generated type; registry.js types the table as Handlers', () => {
+  const registry = readFileSync(join(ROOT, 'extension/src/registry.js'), 'utf8');
+  assert.match(registry, /@typedef \{\{ \[A in keyof Payloads\]: \(payload: Payloads\[A\], ctx: Ctx\) => unknown \}\} Handlers/);
+  const fns = handlerFunctions(registry), files = featureFiles(registry);
+  assert.deepStrictEqual(Object.keys(fns), Object.keys(actions), 'the handler table names other actions than the contract');
+  const wrong = [];
+  for (const [action, fn] of Object.entries(fns)) {
+    if (!fn) continue;
+    assert(files[fn], `${action}: ${fn} is not imported from features/`);
+    const text = readFileSync(files[fn], 'utf8');
+    const { param, type } = firstParam(text, fn);
+    if (param && !(type && namesPayload(type, action, text))) wrong.push(`${action}: ${fn}(${param}) is typed ${type}`);
+  }
+  assert.deepStrictEqual(wrong, [], 'handlers whose payload is not their action\'s generated type');
+});
+
 // --- the generators on a copy of the checkout -----------------------------------------------------------------------------
 
 const WORK = copyCheckout();

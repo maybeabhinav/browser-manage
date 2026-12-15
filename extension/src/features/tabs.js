@@ -13,6 +13,10 @@ import {
 } from '../platform/tabs.js';
 
 /** @typedef {Record<string, any>} Row */
+/** @typedef {import('../gen/contract.js').CloseTabsPayload} CloseTabsPayload */
+/** @typedef {import('../gen/contract.js').OpenTabsPayload} OpenTabsPayload */
+/** @typedef {import('../gen/contract.js').CreateGroupPayload} CreateGroupPayload */
+/** @typedef {import('../gen/contract.js').AddToGroupPayload} AddToGroupPayload */
 /** @typedef {{ mark: (ids: number[]) => void, unmark: (ids: number[]) => void }} Closing */
 
 // A measured JS heap above this flags the tab as a hog, like a known memory-heavy URL (core/classifier.js) does
@@ -130,7 +134,7 @@ export async function getTabsWithMemory() {
  * closeTabs: ids already gone (closed meanwhile, or from before a browser restart) aren't an error: they're listed as
  * alreadyClosed and only the open ones are removed (TB2). closing: tracking's marks, so these closes are logged as the
  * extension's, not the user's.
- * @param {{ tabIds: number[] }} p
+ * @param {CloseTabsPayload} p
  * @param {unknown} [_ctx]
  * @param {Closing} [closing]
  */
@@ -183,7 +187,7 @@ async function openAll(urls) {
  * gated that). The tabs that did open are reported even when some failed (the caller has to know them to use or close
  * them); a failure only when none opened. waitUntil 'load' (default): the tabs load in parallel, within timeoutMs in
  * all (no painting: there can be many); 'none' returns at once. Each row says ready and its title.
- * @param {{ urls?: string[], active?: unknown, waitUntil?: unknown, timeoutMs?: unknown }} p
+ * @param {OpenTabsPayload} p
  */
 export async function openTabs(p) {
   if (!p.urls || p.urls.length === 0) return fail('No URLs provided');
@@ -214,7 +218,7 @@ async function readiness(rows) {
 
 /**
  * createGroup: a new group of tabIds, titled and coloured.
- * @param {{ name?: string, color?: string, tabIds?: number[] }} p
+ * @param {CreateGroupPayload} p
  */
 export async function createGroup(p) {
   const { name, color, tabIds } = p;
@@ -226,7 +230,7 @@ export async function createGroup(p) {
 
 /**
  * addToGroup: tabIds join the group.
- * @param {{ groupId: number, tabIds: number[] }} p
+ * @param {AddToGroupPayload} p
  */
 export async function addToGroup(p) {
   await groupTabs({ groupId: p.groupId, tabIds: p.tabIds });

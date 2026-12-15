@@ -11,10 +11,10 @@ import { settled } from './result.js';
 /** @typedef {import('../../platform/cdp.js').Cmd} Cmd */
 /** @typedef {import('../../core/errors.js').Failure} Failure */
 /**
- * @typedef {{ tabId: number, q: Record<string, any>, cmd: Cmd, hidden: boolean,
+ * @typedef {{ tabId: number, q: import('./validate.js').Query, cmd: Cmd, hidden: boolean,
  *   input: (method: string, params: object, what: string) => Promise<void> }} Io
  */
-/** @typedef {{ x?: number, y?: number }} Point */
+/** @typedef {{ x?: number | null, y?: number | null }} Point */
 
 // Where a scroll without x/y or selector turns the wheel (viewport CSS px)
 const WHEEL_X = 400, WHEEL_Y = 300;

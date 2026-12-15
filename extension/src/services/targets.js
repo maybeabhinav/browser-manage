@@ -6,7 +6,12 @@ import { runInPageMaybe } from '../platform/scripting.js';
 import { markByText, unmarkText } from '../gen/page.js';
 
 /** @typedef {import('../core/errors.js').Failure} Failure */
-/** @typedef {Record<string, any>} Query */
+/**
+ * What these read of a call's target (browser_action's, get_page_text's, download's payload): a click text=... target
+ * adds byText and textMatches
+ * @typedef {{ action?: string, ref?: string | number | null, selector?: string | null, text?: string | null,
+ *   x?: number | null, byText?: boolean, textMatches?: number }} Query
+ */
 
 // The random part of a text mark's attribute name
 const MARK_ID_CHARS = 8;
@@ -47,9 +52,10 @@ const noop = () => {};
  * clicks it through the selector path; release() removes the mark (not awaited: the click may have started a
  * navigation, and the answer doesn't depend on it). Any other action goes on as it is. { q, release }, or a Failure
  * (nothing was marked then).
+ * @template {Query} Q
  * @param {number} tabId
- * @param {Query} q
- * @returns {Promise<{ q: Query, release: () => void } | Failure>}
+ * @param {Q} q
+ * @returns {Promise<{ q: Q, release: () => void } | Failure>}
  */
 export async function resolveTextTarget(tabId, q) {
   if (q.action !== 'click' || q.selector != null || q.x != null) return { q, release: noop };
@@ -71,10 +77,11 @@ export async function resolveTextTarget(tabId, q) {
 
 /**
  * fn(q) with the call's text target resolved, its mark released on every path (the answer, a failure, a throw).
+ * @template {Query} Q
  * @template T
  * @param {number} tabId
- * @param {Query} q
- * @param {(q: Query) => Promise<T>} fn
+ * @param {Q} q
+ * @param {(q: Q) => Promise<T>} fn
  * @returns {Promise<T | Failure>}
  */
 export async function withTextTarget(tabId, q, fn) {

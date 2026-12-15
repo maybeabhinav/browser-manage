@@ -6,7 +6,7 @@ import { NOT_SCRIPTABLE, fail } from '../../core/errors.js';
 import { tabUrl } from '../../platform/tabs.js';
 import { notFound } from '../../services/targets.js';
 
-/** @typedef {Record<string, any>} Query */
+/** @typedef {import('./validate.js').Query} Query */
 
 // DOM-fallback results say so: untrusted events fill plain forms but editors ignore them, so ok alone isn't proof
 export const SYNTHETIC_WARNING = 'synthetic DOM events, not real input: plain forms take them, but editors like Google '
@@ -23,7 +23,7 @@ export const SYNTHETIC_WARNING = 'synthetic DOM events, not real input: plain fo
  */
 export async function settled(tabId, q, extra = {}) {
   await sleep(q.wait);
-  const many = q.textMatches > 1 ? { textMatches: q.textMatches } : {};
+  const many = (q.textMatches ?? 0) > 1 ? { textMatches: q.textMatches } : {};
   const url = await tabUrl(tabId);
   return { ok: true, ...extra, ...many, url, ...(url === null ? { tabClosed: true } : {}) };
 }

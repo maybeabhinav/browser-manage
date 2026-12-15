@@ -27,13 +27,16 @@ export class ReplyError extends Error {
 
 /**
  * One request to the worker: its reply, or a ReplyError when the handler failed (so a failure never reads as an empty
- * result).
- * @param {string} action
- * @param {Record<string, unknown>} [payload]
+ * result). The payload is the action's contract type (CT7).
+ * @template {keyof import('../src/gen/contract.js').Payloads} A
+ * @param {A} action
+ * @param {import('../src/gen/contract.js').Payloads[A]} [payload]
  * @returns {Promise<any>}
  */
-export async function call(action, payload = {}) {
-  const r = await chrome.runtime.sendMessage({ action, ...payload });
+export async function call(action, payload) {
+  /** @type {Record<string, unknown>} */
+  const message = { action, ...payload };
+  const r = await chrome.runtime.sendMessage(message);
   if (r?.error) throw new ReplyError(r);
   return r;
 }

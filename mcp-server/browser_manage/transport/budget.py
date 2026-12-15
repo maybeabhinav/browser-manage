@@ -2,10 +2,11 @@
 
 # The same formula as scripts/gen/contract.mjs budgetS (the validator checks BU1 against it), pinned to it by the
 # generated BUDGET_SAMPLES (test_budget); TR3: it reproduces BASE's per-site timeouts for every golden call
+from collections.abc import Mapping
 from typing import Any
 
 from browser_manage.core.numbers import clamp_float, is_finite
-from browser_manage.shared.contract import ACTIONS, LIMITS
+from browser_manage.shared.contract import ACTIONS, LIMITS, Budget, BudgetTerm
 
 
 def _seconds(x: str | float) -> float:
@@ -13,7 +14,7 @@ def _seconds(x: str | float) -> float:
     return LIMITS[x]["value"] if isinstance(x, str) else x
 
 
-def term_ms(term: str | dict[str, Any], payload: dict[str, Any]) -> float:
+def term_ms(term: str | BudgetTerm, payload: Mapping[str, Any]) -> float:
     """One plusMs term in ms: a key's value; {key, limit} clamped as the extension does; {key, upTo} within 0..limit."""
     if isinstance(term, str):
         v: Any = payload.get(term)
@@ -36,7 +37,7 @@ def term_ms(term: str | dict[str, Any], payload: dict[str, Any]) -> float:
     return float(v) if is_finite(v) else 0.0
 
 
-def own_s(budget: dict[str, Any], payload: dict[str, Any]) -> float:
+def own_s(budget: Budget, payload: Mapping[str, Any]) -> float:
     """A budget's own seconds for a payload: base, ms terms, plusS, transfer, per item, capped at maxS."""
     s: float = _seconds(budget["base"]) if "base" in budget else 0
     for term in budget.get("plusMs", []):
@@ -53,7 +54,7 @@ def own_s(budget: dict[str, Any], payload: dict[str, Any]) -> float:
     return s
 
 
-def budget_s(action: str, payload: dict[str, Any], extra_s: float = 0) -> float:
+def budget_s(action: str, payload: Mapping[str, Any], extra_s: float = 0) -> float:
     """A call's effective IPC wait: its budget, extra_s, LOAD_WAIT_S unless inPage is false, at most MAX_TIMEOUT_S."""
     spec = ACTIONS.get(action)
     if spec is None:

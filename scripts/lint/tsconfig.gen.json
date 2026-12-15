@@ -9,6 +9,7 @@
   },
   "include": [
     "../../scripts/gen/contract.mjs",
+    "../../scripts/gen/page.mjs",
     "../../scripts/gen/lib/*.mjs"
   ]
 }

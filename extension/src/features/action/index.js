@@ -16,7 +16,8 @@ import { DRIVERS, runInput } from './input.js';
 import { activateTab, goHistory, navigateTab, reloadTab } from './navigation.js';
 import { normalizeAction, validateAction } from './validate.js';
 
-/** @typedef {Record<string, any>} Query */
+/** @typedef {import('../../gen/contract.js').ActionPayload} ActionPayload */
+/** @typedef {import('./validate.js').Query} Query */
 /** @typedef {(tabId: number, q: Query) => Promise<any>} Run */
 
 // Every sub-action that isn't input: its run (input ones go through runInput)
@@ -56,7 +57,7 @@ checkRuns(SUB_ACTIONS, RUNS, DRIVERS);
 /**
  * action (browser_action): one sub-action on a tab. Every argument is checked before any chrome call (AC1); a
  * sub-action that takes focus needs allow_focus=true from an agent, checked right after (AC4).
- * @param {Query} p
+ * @param {ActionPayload} p
  * @param {{ source?: string }} [ctx]
  */
 export async function action(p, ctx) {

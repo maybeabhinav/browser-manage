@@ -4,7 +4,7 @@
 # keys its tab rows tab_id; the old hidden tools (browser_smart_cleanup, browser_get_stale_tabs...) return the data as
 # is
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from typing import Any
+from typing import Any, Literal
 
 from browser_manage.analysis.classifier import (COLD_START_DECISIONS, DISPOSE_THRESHOLD, HIGH_CONFIDENCE_DECISIONS,
                                                 predict_dispose_probability, tab_features)
@@ -13,7 +13,7 @@ from browser_manage.analysis.prs import UNKNOWN, pr_slug
 from browser_manage.core.numbers import MS_PER_S
 from browser_manage.core.reply import ExtFailure
 from browser_manage.core.results import Args, Content, Failed, as_json, fail, text_of
-from browser_manage.shared.contract import DECISION_LOG_CAP, RULES, ActionName
+from browser_manage.shared.contract import DECISION_LOG_CAP, RULES, GetDecisionLogPayload, GetStaleTabsPayload
 
 from .context import ToolContext, ask, ask_raw, checked
 from .registry import tool
@@ -29,6 +29,8 @@ Report = Any
 Learned = tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]
 # (tab, its features, its prediction)
 Prediction = tuple[Mapping[str, Any], dict[str, Any], dict[str, Any]]
+# The reads _read makes: actions that take no payload
+Read = Literal["getDecisionLog", "getDomainStats", "getTabTracking", "getTabActivity"]
 
 
 def unwrap(value: Any, kind: type) -> Any:
@@ -40,9 +42,11 @@ def unwrap(value: Any, kind: type) -> Any:
     return value
 
 
-def _read(ctx: ToolContext, action: ActionName, args: Args, payload: dict[str, Any] | None = None) -> Report:
-    """One read-only extension call: its answer as the report's data, or Failed."""
-    return checked(ask_raw(ctx, action, payload or {}, args), object)
+def _read(ctx: ToolContext, action: Read, args: Args) -> Report:
+    """One read-only extension call without a payload: its answer as the report's data, or Failed."""
+    # (the empty payload is each of these actions' TypedDict: they have no keys)
+    empty: GetDecisionLogPayload = {}
+    return checked(ask_raw(ctx, action, empty, args), object)
 
 
 def learning_data(ctx: ToolContext, args: Args) -> Learned | Failed:
@@ -163,7 +167,8 @@ def activity_report(ctx: ToolContext, args: Args) -> Report:
 
 def stale_report(ctx: ToolContext, args: Args) -> Report:
     """Report kind=stale: tabs not visited for threshold_hours."""
-    return _read(ctx, "getStaleTabs", args, {"thresholdHours": args.get("threshold_hours", STALE_HOURS)})
+    payload: GetStaleTabsPayload = {"thresholdHours": args.get("threshold_hours", STALE_HOURS)}
+    return checked(ask_raw(ctx, "getStaleTabs", payload, args), object)
 
 
 def decisions_report(ctx: ToolContext, args: Args) -> Report:

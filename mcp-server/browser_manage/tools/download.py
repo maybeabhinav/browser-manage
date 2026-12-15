@@ -7,14 +7,14 @@ import json
 import mimetypes
 import os
 import re
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import unquote, urlsplit
 
 from browser_manage.core.numbers import MIB, clamp
 from browser_manage.core.reply import ExtFailure
 from browser_manage.core.results import Args, Content, Failed, data_url_bytes, fail, text
 from browser_manage.shared.contract import (DOWNLOAD_MAX_BYTES, DOWNLOAD_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS_MAX,
-                                            DOWNLOAD_TIMEOUT_MS_MIN, DownloadReply)
+                                            DOWNLOAD_TIMEOUT_MS_MIN, DownloadPayload, DownloadReply)
 
 from .context import ToolContext, ask_raw, checked, reply_fields
 from .registry import tool
@@ -42,7 +42,7 @@ HTTP_ERROR = 400
 BODY_B64_CHARS = 600
 BODY_SHOWN = 300
 SHOWN = 200
-TARGETS = ("url", "selector", "ref", "text")
+TARGETS: tuple[Literal["url", "selector", "ref", "text"], ...] = ("url", "selector", "ref", "text")
 
 
 def disposition_name(header: str | None) -> str | None:
@@ -199,7 +199,10 @@ def browser_download(args: Args, ctx: ToolContext) -> Content:
     timeout_ms = clamp(args.get("timeout_ms") or None, DOWNLOAD_TIMEOUT_MS_MIN, DOWNLOAD_TIMEOUT_MS_MAX,
                        DOWNLOAD_TIMEOUT_MS)
     target = targets[0]
-    reply = ask_raw(ctx, "download", {"tabId": args["tab_id"], target: args[target], "timeoutMs": timeout_ms}, args)
+    payload: DownloadPayload = {"tabId": args["tab_id"]}
+    payload[target] = args[target]
+    payload["timeoutMs"] = timeout_ms
+    reply = ask_raw(ctx, "download", payload, args)
     if isinstance(reply, ExtFailure) and _is_http_error(reply.fields):
         return _http_error(reply_fields("download", reply.wire()), args.get("url"))
     answer = checked(reply, dict)

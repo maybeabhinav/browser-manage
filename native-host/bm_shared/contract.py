@@ -13,7 +13,138 @@ from typing import Any, Final, Literal, Optional, Protocol, TypeVar, TypedDict, 
 ActionName = Literal["ping", "getTabs", "getTabsWithMemory", "closeTabs", "action", "screenshot", "runScript", "getScriptInfo", "openTabs", "createGroup", "addToGroup", "getTabActivity", "getStaleTabs", "getDecisionLog", "getDomainStats", "getTabTracking", "recordCleanupResult", "reloadExtension", "readPage", "findInPage", "getPageText", "waitFor", "uploadFiles", "debugCapture", "readConsole", "readNetwork", "setViewport", "tabHandle", "resolveTab", "download", "setProfileName"]
 SubActionName = Literal["click", "type", "key", "scroll", "activate", "navigate", "back", "forward", "reload", "paint", "visible", "dialog"]
 
-ACTIONS: Final[dict[str, dict[str, Any]]] = {
+# The shapes of ACTIONS and RULES (scripts/gen/lib/validate.mjs checks the JSON against them)
+class _BudgetTermRequired(TypedDict):
+    """BudgetTerm's required fields."""
+
+    key: str
+
+
+class BudgetTerm(_BudgetTermRequired, total=False):
+    """A budget's plusMs term: a payload key's ms, clamped into a limit or within 0..a limit, when keys match."""
+
+    limit: str
+    upTo: str
+    when: dict[str, Any]
+    nonPositive: str
+    default: str
+
+
+class PerItem(TypedDict):
+    """A budget's seconds per item of a payload list."""
+
+    key: str
+    s: Union[float, str]
+
+
+class _BudgetRequired(TypedDict):
+    """Budget's required fields."""
+
+    base: str
+
+
+class Budget(_BudgetRequired, total=False):
+    """An action's IPC wait formula (spec §3.2)."""
+
+    plusMs: list[Union[str, BudgetTerm]]
+    plusS: float
+    transferIf: Union[bool, str]
+    perItem: PerItem
+    maxS: str
+
+
+class WorstCase(TypedDict, total=False):
+    """An action's longest run in the extension, which its budget must outlast (BU1)."""
+
+    s: list[str]
+    plusMs: list[Union[str, BudgetTerm]]
+    plusS: float
+    slackS: float
+    note: str
+
+
+_ReplySpecRequired = TypedDict("_ReplySpecRequired", {"is": str})
+
+
+class ReplySpec(_ReplySpecRequired, total=False):
+    """An action's reply: its type, and an object's (or a list item's) fields."""
+
+    fields: dict[str, str]
+
+
+class ActionSpec(TypedDict):
+    """One action of contract/actions.json: its traits, budget, worst case, payload and reply."""
+
+    source: str
+    inPage: Union[bool, dict[str, Any]]
+    resend: Union[str, dict[str, str]]
+    focus: Optional[dict[str, str]]
+    budget: Budget
+    worstCase: WorstCase
+    payload: dict[str, str]
+    reply: ReplySpec
+
+
+_BrowserPageRuleRequired = TypedDict("_BrowserPageRuleRequired", {"pattern": str, "except": list[str]})
+
+
+class BrowserPageRule(_BrowserPageRuleRequired, total=False):
+    """rules.browserPage: the pages in-page actions refuse."""
+
+    doc: str
+
+
+class ColdStartRule(TypedDict):
+    """rules.coldStart: the decisions the classifier needs before it predicts."""
+
+    decisions: int
+    minPerOutcome: int
+
+
+class _HandleNameRuleRequired(TypedDict):
+    """HandleNameRule's required fields."""
+
+    pattern: str
+
+
+class HandleNameRule(_HandleNameRuleRequired, total=False):
+    """rules.handleName: what a tab handle's name may be."""
+
+    doc: str
+
+
+class _ProfileNameRuleRequired(TypedDict):
+    """ProfileNameRule's required fields."""
+
+    drop: str
+    maxLength: int
+
+
+class ProfileNameRule(_ProfileNameRuleRequired, total=False):
+    """rules.profileName: how the popup's profile name is cleaned."""
+
+    doc: str
+
+
+class Rules(TypedDict):
+    """contract/rules.json."""
+
+    browserPage: BrowserPageRule
+    newTabUrls: list[str]
+    hogPatterns: dict[str, str]
+    featureKeys: list[str]
+    coldStart: ColdStartRule
+    disposeThreshold: float
+    highConfidenceDecisions: int
+    staleHours: float
+    handleName: HandleNameRule
+    profileName: ProfileNameRule
+    scriptAllowlistDefault: list[str]
+    wireProtocol: int
+    failureFields: list[str]
+
+
+ACTIONS: Final[dict[str, ActionSpec]] = {
     "ping": {
         "source": "native",
         "inPage": False,
@@ -909,7 +1040,7 @@ LIMITS: Final[dict[str, dict[str, float]]] = {
     "CLOSE_PER_TAB_S": {"value": 0.5},
     "CLOSE_TIMEOUT_MAX_S": {"value": 120},
 }
-RULES: Final[dict[str, Any]] = {
+RULES: Final[Rules] = {
     "browserPage": {
         "pattern": "^(chrome|edge|devtools|view-source|chrome-untrusted|about):|^https://(chromewebstore\\.google\\.com|chrome\\.google\\.com/webstore|microsoftedge\\.microsoft\\.com/addons)",
         "except": ["about:blank"],

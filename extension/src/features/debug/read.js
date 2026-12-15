@@ -8,7 +8,8 @@ import { withDebugger } from '../../platform/cdp.js';
 import { isPageMessage } from './events.js';
 import { STARTED_NOTE, STARTED_NOTE_NETWORK, STOPPED_NOTE, ensure } from './session.js';
 
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../../gen/contract.js').ReadConsolePayload} ReadConsolePayload */
+/** @typedef {import('../../gen/contract.js').ReadNetworkPayload} ReadNetworkPayload */
 /** @typedef {Record<string, any>} Entry */
 /** @typedef {import('./events.js').Capture} Capture */
 
@@ -46,7 +47,7 @@ function patternMatcher(pattern) {
 /**
  * readConsole (browser_read_console): the capture's console messages (the page's own only, unless pageOnly=false),
  * filtered, newest limit; clear empties the buffer and its dropped count (DB2).
- * @param {Payload} p
+ * @param {ReadConsolePayload} p
  */
 export async function readConsole(p) {
   const { tabId } = p;
@@ -58,7 +59,7 @@ export async function readConsole(p) {
 /**
  * The capture's console messages as readConsole lists them.
  * @param {{ cap: Capture, started: boolean }} got
- * @param {Payload} p
+ * @param {ReadConsolePayload} p
  */
 function messages({ cap, started }, p) {
   const { pattern, onlyErrors = false, limit = LIMITS.READ_LIMIT.value, clear = false, pageOnly = true } = p;
@@ -127,7 +128,7 @@ async function responseBody(tabId, cap, requestId, full) {
 /**
  * readNetwork (browser_read_network): the capture's requests, filtered, newest limit (clear empties them), or with
  * requestId one response body.
- * @param {Payload} p
+ * @param {ReadNetworkPayload} p
  */
 export async function readNetwork(p) {
   const { tabId, requestId, full = false } = p;
@@ -141,7 +142,7 @@ export async function readNetwork(p) {
 /**
  * The capture's requests as readNetwork lists them (urlPattern, onlyFailed, the newest limit; clear empties them).
  * @param {{ cap: Capture, started: boolean }} got
- * @param {Payload} p
+ * @param {ReadNetworkPayload} p
  */
 function requests({ cap, started }, p) {
   const { urlPattern, onlyFailed = false, limit = LIMITS.READ_LIMIT.value, clear = false } = p;

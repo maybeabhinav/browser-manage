@@ -1127,3 +1127,40 @@ Choices WS-C made where the round-6 findings left one open; v4.0.0's behaviour i
     every client of a page), whose url the bridge passes to a test's child processes in BM_PAGE_COVERAGE_TAKE. A take
     stops waiting for a page after 2 s, but folds the page's answer when it comes: Chrome resets the counts as it
     answers, so a dropped late answer was that page's coverage lost (why parity's DOM key cases read "never run").
+
+# Round 6 WS-D: the typed boundary bound (4.0.1)
+
+Types only: every tool and extension golden replays as before. Choices where the items left one open:
+
+- **JS**: `registry.js` types its handler table as `{ [A in keyof Payloads]: (payload: Payloads[A], ctx) => unknown }`:
+  a handler's payload type must accept its action's payload, and tsc fails a read of a key that type lacks. That alone
+  can't tell apart two payload types that are assignable both ways (readConsole's and readNetwork's: only `tabId` is
+  required), nor catch a handler typed `Record<string, any>`, so a CT7 check (extension/test/unit/contract.test.mjs)
+  reads each handler's first `@param` and requires its own action's generated type (`<Action>Payload` or
+  `Payloads['<action>']`, directly or through a typedef of gen/contract.js), and `@type {Handlers}` on the table. The
+  wire boundary stays where it was: dispatch hands the payload as it came off the port (`Handler`'s `any`, documented)
+  to that handler. Helpers several callers share take structural types derived from the contract (`services/report.js`
+  `Call` is a `Pick` of the upload payload's change-report keys; `services/targets.js` `Query` a generic bound).
+  `features/action/validate.js` `Query` is the payload after `normalizeAction`. Three reads keep a narrowing cast for a
+  value already checked: `navigate`'s url and `type`'s text (validation), and dispatch's `payload.tabId` (`inPageCall`
+  checked it is a number).
+- **Python**: `ask`/`ask_raw`/`reply_fields` are the implementations bound to `Ask`/`AskRaw`/`ReplyFields`, so a payload
+  built inline or as an annotated `<Action>Payload` is checked key by key. Replies are typed only half way: `ask`
+  returns the extension's whole reply as it came (`dict[str, Any]`, or the `expect` type), and a typed `<Action>Reply`
+  comes only through `reply_fields` (screenshot, download, run_script use it). Having `ask` filter every reply through
+  `reply_fields` and return `<Action>Reply` would drop wrong-typed fields from what tools print: a behaviour change,
+  not done in 4.0.1. Dynamic keys became literal-typed loops
+  (`VIEWPORT_KEYS`, download's target, `EXPECT_KEYS`), the observe keys `schemas.add_observe` writing into an `Observe`
+  TypedDict both payloads hold, and sheets' `_act` takes its keys as keyword arguments (same keys, same order).
+  `browser_action` still passes its schema's arguments through (ST-E3 checks the keys at import): `is_action_payload`
+  (a TypeGuard on the contract's keys) types it. `shots.capture` answers `ScreenshotReply | ExtFailure` (no casts).
+  `ACTIONS`/`RULES` are typed by generated TypedDicts mirroring the validator's shapes (`ActionSpec`, `Budget`,
+  `BudgetTerm`, `Rules`...; functional form where a key is a keyword: `is`, `except`); `highConfidenceDecisions` is an
+  int (a count) though the validator only asks for a positive number.
+- **page.mjs** is `// @ts-check` and in `tsconfig.gen.json` (WS-C's note): JSDoc types only; where tsc wanted a value
+  it can't see is always there, the code reads it so (`body[body.length - 1]`, helpers' items from the map's entries,
+  `?.`/`?? 0` on a map hit and a code point), its outputs byte-identical.
+- **Mismatches found, kept as they are** (the server never sends them): an optional payload key may be `null` by the
+  contract, but screenshot's `format`/`fullPage` and readConsole's `pageOnly` use destructuring defaults, which replace
+  only a missing key (a null format is refused, a null fullPage answered as null, a null pageOnly reads as false).
+  The tools read `tab_id` with `args.get` in four handlers (`args["tab_id"]` now, as the pipeline guarantees it).

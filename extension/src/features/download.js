@@ -18,10 +18,10 @@ import { notFound, targetSelector } from '../services/targets.js';
 import { linkTarget, markByText, pageDownload, unmarkText } from '../gen/page.js';
 
 /** @typedef {import('../core/errors.js').Failure} Failure */
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../gen/contract.js').DownloadPayload} DownloadPayload */
 /** @typedef {{ fallback: string }} Fallback */
 
-const TARGETS = ['url', 'selector', 'ref', 'text'];
+const TARGETS = /** @type {const} */ (['url', 'selector', 'ref', 'text']);
 // An HTTP answer with this status or above is an error: nothing is written
 const HTTP_ERROR = 400;
 const TENTHS = 10;
@@ -41,7 +41,7 @@ const ISOLATED = Object.freeze({ ms: CDP_MS, world: /** @type {const} */ ('ISOLA
 /**
  * The URL of the element given by selector, ref or text (click's text rule: the clickable element a user means).
  * @param {number} tabId
- * @param {Payload} p
+ * @param {DownloadPayload} p
  * @returns {Promise<{ url: string } | Failure>}
  */
 async function elementUrl(tabId, p) {
@@ -57,14 +57,15 @@ async function elementUrl(tabId, p) {
   }
   const sel = targetSelector(p);
   if (!sel) return fail(`bad ref: ${p.ref}`);
-  return linkOf(tabId, sel, p, p.ref != null ? `ref ${p.ref}` : p.selector);
+  // (without a ref, sel is the selector)
+  return linkOf(tabId, sel, p, p.ref != null ? `ref ${p.ref}` : sel);
 }
 
 /**
  * The URL an element links to or loads (href, src, data), or why there is none.
  * @param {number} tabId
  * @param {string} sel
- * @param {Payload} p
+ * @param {DownloadPayload} p
  * @param {string} what the element, as the error names it
  */
 async function linkOf(tabId, sel, p, what) {
@@ -255,7 +256,7 @@ function base64Of(chunks) {
 
 /**
  * What the caller gave to download: a failure unless exactly one of url, selector, ref, text.
- * @param {Payload} p
+ * @param {DownloadPayload} p
  */
 function badTargets(p) {
   const given = TARGETS.filter(k => p[k] != null && p[k] !== '');
@@ -268,7 +269,7 @@ function badTargets(p) {
  * download (browser_download): exactly one of url (absolute, relative to the page, blob: or data:), selector, ref,
  * text. One budget for finding the element and both modes (DL1): the server's wait is timeout_ms plus a little, not
  * twice it. Each step gets what is left of it (at least 1s: a step is never started with no time at all).
- * @param {Payload} p
+ * @param {DownloadPayload} p
  */
 export async function download(p) {
   const { tabId } = p;

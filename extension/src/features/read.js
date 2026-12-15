@@ -10,7 +10,10 @@ import { notFound, targetSelector } from '../services/targets.js';
 import { waitFor as waitUntil } from '../services/wait.js';
 import { pageText, snapshotPage } from '../gen/page.js';
 
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../gen/contract.js').ReadPagePayload} ReadPagePayload */
+/** @typedef {import('../gen/contract.js').FindInPagePayload} FindInPagePayload */
+/** @typedef {import('../gen/contract.js').GetPageTextPayload} GetPageTextPayload */
+/** @typedef {import('../gen/contract.js').WaitForPayload} WaitForPayload */
 
 const ISOLATED = Object.freeze({ ms: CDP_MS, world: /** @type {const} */ ('ISOLATED') });
 
@@ -24,7 +27,7 @@ const answered = r => (r == null ? fail(NOT_SCRIPTABLE) : typeof r.error === 'st
 /**
  * readPage (read_page): the accessibility-style tree of the page (filter 'interactive' or 'all'), or of a ref's
  * subtree.
- * @param {Payload} p
+ * @param {ReadPagePayload} p
  */
 export async function readPage(p) {
   if (typeof p.tabId !== 'number') return fail('tabId (number) required');
@@ -35,7 +38,7 @@ export async function readPage(p) {
 
 /**
  * findInPage (find): the elements matching a query.
- * @param {Payload} p
+ * @param {FindInPagePayload} p
  */
 export async function findInPage(p) {
   if (typeof p.tabId !== 'number' || !p.query) return fail('tabId (number) and query required');
@@ -45,7 +48,7 @@ export async function findInPage(p) {
 /**
  * getPageText (get_page_text): the page's readable text; selector or ref scopes it, offset/maxChars page through it
  * (RD2: the page-text limits' range), timeoutMs bounds it (a big page can take long).
- * @param {Payload} p
+ * @param {GetPageTextPayload} p
  */
 export async function getPageText(p) {
   if (typeof p.tabId !== 'number') return fail('tabId (number) required');
@@ -74,6 +77,6 @@ export async function getPageText(p) {
 /**
  * waitFor (wait_for): until the page shows (or, gone, no longer shows) a selector/ref and text and the URL contains
  * urlContains (services/wait.js).
- * @param {Payload} p
+ * @param {WaitForPayload} p
  */
 export const waitFor = p => waitUntil(p.tabId, p);

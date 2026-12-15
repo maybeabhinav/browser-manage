@@ -6,7 +6,12 @@ import { messageOf } from '../../core/errors.js';
 import { keyEvent } from '../../core/keys.js';
 import { badRef, refSelector } from '../../services/targets.js';
 
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../../gen/contract.js').ActionPayload} Payload */
+/**
+ * The payload as the steps after validation read it (normalizeAction): a ref as its selector, the defaults filled in;
+ * a click text=... target adds its match count (services/targets.js)
+ * @typedef {Payload & { wait: number, deltaX: number, deltaY: number, textMatches?: number, byText?: boolean }} Query
+ */
 
 /**
  * A number in lo..hi (false for NaN and for anything that isn't a number).
@@ -33,10 +38,10 @@ export function validateAction(tabId, p) {
  * @param {Payload} p
  */
 function badNumbers(p) {
-  for (const k of ['x', 'y']) {
+  for (const k of /** @type {const} */ (['x', 'y'])) {
     if (p[k] != null && !within(p[k], 0, MAX_COORD)) return `${k} must be a number of CSS px in 0..${MAX_COORD}`;
   }
-  for (const k of ['deltaX', 'deltaY']) {
+  for (const k of /** @type {const} */ (['deltaX', 'deltaY'])) {
     if (p[k] != null && !within(p[k], -MAX_COORD, MAX_COORD)) return `${k} must be a number of px within ±${MAX_COORD}`;
   }
   if (p.wait != null && !within(p.wait, 0, MAX_WAIT_MS)) return `wait must be 0..${MAX_WAIT_MS} ms`;
@@ -88,7 +93,7 @@ const badText = p => (p.action === 'type' && typeof p.text !== 'string' ? 'type 
 /**
  * The action as the steps after validation read it: a ref as its selector, the defaults filled in (p unchanged).
  * @param {Payload} p
- * @returns {Payload}
+ * @returns {Query}
  */
 export const normalizeAction = p => ({
   ...p, selector: p.ref != null ? refSelector(p.ref) : p.selector, wait: p.wait ?? SETTLE_MS,

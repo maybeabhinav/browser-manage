@@ -1,16 +1,18 @@
 """Tab screenshots (background tabs too) returned as images plus a saved file; viewport emulation."""
 
 import json
-from typing import Any
+from typing import Literal
 
 from browser_manage.core.results import Args, Content, Failed, fail, text
+from browser_manage.shared.contract import SetViewportPayload
 
 from .context import ToolContext, ask
 from .registry import tool
 from .schemas import REF_PROP, TAB_ID, schema
 from .shots import ShotRequest, screenshot
 
-VIEWPORT_KEYS = ("width", "height", "dpr", "mobile", "reset")
+VIEWPORT_KEYS: tuple[Literal["width", "height", "dpr", "mobile", "reset"], ...] = (
+    "width", "height", "dpr", "mobile", "reset")
 
 
 @tool("browser_screenshot", "Screenshot a tab (background too): image + saved path. Crop with selector, ref or clip; "
@@ -54,7 +56,10 @@ def browser_screenshot(args: Args, ctx: ToolContext) -> Content:
 def browser_set_viewport(args: Args, ctx: ToolContext) -> Content:
     if not args.get("reset") and (args.get("width") is None) != (args.get("height") is None):
         return fail("Error: give both width and height")
-    payload: dict[str, Any] = {"tabId": args.get("tab_id"), **{k: args[k] for k in VIEWPORT_KEYS if k in args}}
+    payload: SetViewportPayload = {"tabId": args["tab_id"]}
+    for k in VIEWPORT_KEYS:
+        if k in args:
+            payload[k] = args[k]
     r = ask(ctx, "setViewport", payload, args, expect=object)
     if isinstance(r, Failed):
         return r

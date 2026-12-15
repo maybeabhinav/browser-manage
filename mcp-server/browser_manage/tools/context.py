@@ -7,19 +7,16 @@ import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import UnionType
-from typing import Any, Literal, TypeVar, Union, cast, get_args, get_origin, get_type_hints, is_typeddict, overload
+from typing import Any, Union, get_args, get_origin, get_type_hints, is_typeddict
 
 from browser_manage.analysis.prs import PrStatus
 from browser_manage.core.clock import Clock
 from browser_manage.core.reply import ExtensionPort, ExtFailure, ProfileInfo, Reply
 from browser_manage.core.results import Args, Failed, fail
 from browser_manage.files.store import RunDirFiles
-from browser_manage.shared.contract import (REPLY_TYPES, ActionName, DownloadReply, RunScriptReply,
-                                            ScreenshotReply)
+from browser_manage.shared.contract import REPLY_TYPES, ActionName, Ask, AskRaw, ReplyFields
 
 from .recordings import Recordings
-
-T = TypeVar("T")
 
 
 @dataclass
@@ -47,10 +44,14 @@ def connected(ctx: ToolContext) -> list[ProfileInfo]:
     return ctx.ext.profiles()
 
 
-def ask_raw(ctx: ToolContext, action: ActionName, payload: dict[str, Any], args: Mapping[str, Any], *,
-            extra_s: float = 0) -> Reply:
+def _ask_raw(ctx: ToolContext, action: ActionName, payload: Mapping[str, Any], args: Mapping[str, Any], *,
+             extra_s: float = 0) -> Reply:
     """One extension call with the call's profile: Ok(value) or ExtFailure, as the port answered."""
     return ctx.ext.call(action, payload, profile=profile_of(args), extra_s=extra_s)
+
+
+# Typed per action by the generated overloads (CT7): each action's payload must be its <Action>Payload TypedDict
+ask_raw: AskRaw[ToolContext, Reply] = _ask_raw
 
 
 def checked(reply: Reply, expect: type[Any] | tuple[type[Any], ...] = dict) -> Any:
@@ -63,22 +64,14 @@ def checked(reply: Reply, expect: type[Any] | tuple[type[Any], ...] = dict) -> A
     return reply.value
 
 
-@overload
-def ask(ctx: ToolContext, action: ActionName, payload: dict[str, Any], args: Mapping[str, Any], *,
-        extra_s: float = 0) -> dict[str, Any] | Failed:
-    ...
-
-
-@overload
-def ask(ctx: ToolContext, action: ActionName, payload: dict[str, Any], args: Mapping[str, Any], *,
-        expect: type[T], extra_s: float = 0) -> T | Failed:
-    ...
-
-
-def ask(ctx: ToolContext, action: ActionName, payload: dict[str, Any], args: Mapping[str, Any], *,
-        expect: type[Any] = dict, extra_s: float = 0) -> Any:
+def _ask(ctx: ToolContext, action: ActionName, payload: Mapping[str, Any], args: Mapping[str, Any], *,
+         expect: type[Any] = dict, extra_s: float = 0) -> Any:
     """One extension call: its value, or Failed when it is an error or not an `expect` instance (dict by default)."""
-    return checked(ask_raw(ctx, action, payload, args, extra_s=extra_s), expect)
+    return checked(_ask_raw(ctx, action, payload, args, extra_s=extra_s), expect)
+
+
+# Typed per action as ask_raw is: the value (dict, or an `expect` instance) or Failed
+ask: Ask[ToolContext, Failed] = _ask
 
 
 def _is(value: Any, hint: Any) -> bool:
@@ -97,32 +90,16 @@ def _is(value: Any, hint: Any) -> bool:
 _HINTS: dict[str, dict[str, Any]] = {a: get_type_hints(t) for a, t in REPLY_TYPES.items()}
 
 
-@overload
-def reply_fields(action: Literal["screenshot"], value: Mapping[str, Any]) -> ScreenshotReply:
-    ...
-
-
-@overload
-def reply_fields(action: Literal["download"], value: Mapping[str, Any]) -> DownloadReply:
-    ...
-
-
-@overload
-def reply_fields(action: Literal["runScript"], value: Mapping[str, Any]) -> RunScriptReply:
-    ...
-
-
-@overload
-def reply_fields(action: ActionName, value: Mapping[str, Any]) -> Mapping[str, object]:
-    ...
-
-
-def reply_fields(action: ActionName, value: Mapping[str, Any]) -> Any:
-    """A reply object without the fields whose value isn't of the contract's type, so the TypedDict cast holds."""
+def _reply_fields(action: ActionName, value: Mapping[str, Any]) -> Any:
+    """A reply object without the fields whose value isn't of the contract's type, so its TypedDict holds."""
     # Fields the contract doesn't list pass through as sent; the caller still writes the raw value where output is the
     # value itself (out_path files)
     hints = _HINTS.get(action, {})
-    return cast(Any, {k: v for k, v in value.items() if k not in hints or _is(v, hints[k])})
+    return {k: v for k, v in value.items() if k not in hints or _is(v, hints[k])}
+
+
+# Typed per action by the generated overloads (CT7): each action's <Action>Reply TypedDict
+reply_fields: ReplyFields = _reply_fields
 
 
 def tab_id_error(args: Args) -> str | None:

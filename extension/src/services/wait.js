@@ -13,8 +13,8 @@ import { needsFrames, pumpOnce } from './paint.js';
 import { badRef, targetSelector } from './targets.js';
 
 /**
- * @typedef {{ tabId?: unknown, selector?: string | null, ref?: unknown, text?: string, urlContains?: string,
- *   gone?: unknown, timeoutMs?: unknown, paint?: unknown }} WaitParams
+ * @typedef {{ tabId?: unknown, selector?: string | null, ref?: unknown, text?: string | null,
+ *   urlContains?: string | null, gone?: unknown, timeoutMs?: unknown, paint?: unknown }} WaitParams
  * @typedef {{ selector?: boolean, text?: boolean, url?: boolean }} Probe
  */
 
@@ -55,16 +55,16 @@ export async function waitFor(tabId, p = {}) {
 /**
  * What is waited for, in words ("selector #a and text \"Saved\"").
  * @param {string | null | undefined} selector
- * @param {string | undefined} text
- * @param {string | undefined} urlContains
+ * @param {string | null | undefined} text
+ * @param {string | null | undefined} urlContains
  */
 const wanted = (selector, text, urlContains) => [
   selector && `selector ${selector}`, text && `text "${text}"`, urlContains && `url containing "${urlContains}"`,
 ].filter(Boolean).join(' and ');
 
 /**
- * @typedef {{ tabId: number, selector: string | null | undefined, text?: string, urlContains?: string, gone: boolean,
- *   want: string, timeout: number, pump: boolean }} Wait
+ * @typedef {{ tabId: number, selector: string | null | undefined, text?: string | null, urlContains?: string | null,
+ *   gone: boolean, want: string, timeout: number, pump: boolean }} Wait
  * @typedef {{ last: Probe, lastError: string | null | undefined, painted: boolean, pumpFailures: number }} Polls
  */
 

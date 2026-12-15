@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from browser_manage.core.numbers import MS_PER_S
 from browser_manage.core.results import Args, Content, Failed, fail, text, text_of
 from browser_manage.gen.page_fns import PageFnName, js_call
-from browser_manage.shared.contract import ACTION_S, ACTION_TIMEOUT_MS
+from browser_manage.shared.contract import ACTION_S, ACTION_TIMEOUT_MS, ActionPayload, RunScriptPayload
 
 from .context import ToolContext, ask, ask_raw, checked
 from .registry import tool
@@ -51,10 +51,20 @@ class Sheet:
     tab_id: int
 
 
-def _act(sh: Sheet, **p: Any) -> tuple[str | None, str | None]:
+def _act(sh: Sheet, action: str, *, selector: str | None = None, clear: bool = False, text: str | None = None,
+         key: str | None = None) -> tuple[str | None, str | None]:
     """One type/key step in the tab: (its 'Error: ...' text or None, its warning or None)."""
-    # report=false: the read-back checks every cell, so the per-step change report would only cost time
-    payload = {"tabId": sh.tab_id, "wait": STEP_SETTLE_MS, "report": False, **p}
+    # report=false: the read-back checks every cell, so the per-step change report would only cost time. Only the
+    # keys given go in
+    payload: ActionPayload = {"tabId": sh.tab_id, "wait": STEP_SETTLE_MS, "report": False, "action": action}
+    if selector is not None:
+        payload["selector"] = selector
+    if clear:
+        payload["clear"] = clear
+    if text is not None:
+        payload["text"] = text
+    if key is not None:
+        payload["key"] = key
     r = ask(sh.ctx, "action", payload, sh.args, extra_s=STEP_EXTRA_S)
     if isinstance(r, Failed):
         return text_of(r), None
@@ -178,7 +188,7 @@ def _first_cell(csv_text: str) -> str:
 def _read(sh: Sheet, sheet_id: str, gid: str | None, refs: list[str]) -> dict[str, str] | str:
     """Current values of refs via the gviz CSV endpoint, fetched inside the tab so it uses the user's session."""
     code = js_call("sheetsReadCells", sheet_id, gid, refs)
-    payload = {"tabId": sh.tab_id, "code": code, "timeoutMs": READ_SCRIPT_MS}
+    payload: RunScriptPayload = {"tabId": sh.tab_id, "code": code, "timeoutMs": READ_SCRIPT_MS}
     r = checked(ask_raw(sh.ctx, "runScript", payload, sh.args), dict)
     if isinstance(r, Failed):
         return text_of(r)

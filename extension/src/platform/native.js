@@ -20,7 +20,7 @@ const SURROGATE_FIRST = 0xd800;
 const SURROGATE_LAST = 0xdfff;
 
 /** @typedef {{ source: 'native' }} NativeCtx */
-/** @typedef {(action: string, payload: object, ctx: NativeCtx) => Promise<unknown>} OnCall */
+/** @typedef {(action: string, payload: Record<string, unknown>, ctx: NativeCtx) => Promise<unknown>} OnCall */
 /** @typedef {() => Promise<{ browser: string, profile: string, name: string | null }>} Identify */
 
 /** @type {chrome.runtime.Port | null} */

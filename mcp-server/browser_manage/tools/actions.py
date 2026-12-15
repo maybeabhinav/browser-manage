@@ -2,15 +2,16 @@
 reload, dialog, paint, visible, activate)."""
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any, TypeGuard
 
-from browser_manage.core.results import Args, Content, Failed, text
+from browser_manage.core.results import Args, Content, Failed, fail, text
 from browser_manage.shared.contract import (PAINT_MS_MAX, PAINT_MS_MIN, PAYLOAD_SCHEMAS, SCROLL_DELTA_Y, SUB_ACTIONS,
-                                            VISIBLE_MS_MAX)
+                                            VISIBLE_MS_MAX, ActionPayload)
 
 from .context import ToolContext, ask
 from .registry import tool
-from .schemas import OBSERVE_PROPS, REF_PROP, TAB_ID, observe_payload, schema
+from .schemas import OBSERVE_PROPS, REF_PROP, TAB_ID, Observe, add_observe, schema
 from .shots import ShotRequest, screenshot
 
 # Arguments that are the tool's, not the extension's action payload (observe options go in camelCase)
@@ -22,6 +23,13 @@ SUB_ACTION_ENUM = ["click", "type", "key", "scroll", "navigate", "back", "forwar
 if sorted(SUB_ACTION_ENUM) != sorted(SUB_ACTIONS):
     raise RuntimeError(f"browser_action's enum {SUB_ACTION_ENUM} differs from contract/sub_actions.json "
                        f"{list(SUB_ACTIONS)}")
+
+
+def is_action_payload(p: Mapping[str, Any]) -> TypeGuard[ActionPayload]:
+    """Whether p's keys make an action payload: the contract's required ones, none it lacks (values: the schema's)."""
+    required: list[str] = PAYLOAD_SCHEMAS["action"]["required"]
+    keys: dict[str, Any] = PAYLOAD_SCHEMAS["action"]["properties"]
+    return set(required) <= p.keys() <= keys.keys()
 
 
 def stray_props(props: Iterable[str]) -> list[str]:
@@ -75,10 +83,17 @@ if stray_props(ACTION_SCHEMA["properties"]):
 def browser_action(args: Args, ctx: ToolContext) -> Content:
     payload = {k: v for k, v in args.items() if k not in NOT_PAYLOAD}
     payload["allowFocus"] = args.get("allow_focus", False)
-    payload.update(observe_payload(args))
+    observe: Observe = {}
+    add_observe(observe, args)
+    payload.update(observe)
     # The extension may settle (wait), then wait up to timeoutMs for the load and the expected change: the contract's
     # budget. tabId last: a stray tabId in args must not override the validated tab_id
-    result = ask(ctx, "action", {**payload, "tabId": args["tab_id"]}, args)
+    payload = {**payload, "tabId": args["tab_id"]}
+    # Always one: the args passed on are the schema's properties, each a payload key (checked at import, ST-E3); the
+    # check types the payload, the one built from the call's own keys
+    if not is_action_payload(payload):
+        return fail(f"Error: not an action payload: {sorted(payload)}")
+    result = ask(ctx, "action", payload, args)
     # A failed expectation keeps its `changed`, `expect` (met: false, last), url and title in the second block
     if isinstance(result, Failed):
         return result

@@ -26,11 +26,11 @@ const URL_QUOTE = 80;
 /**
  * The refusal for an in-page call on a page the browser keeps extensions out of, or null.
  * @param {string} action
- * @param {Record<string, any>} payload
+ * @param {Record<string, unknown>} payload
  */
 async function browserPageError(action, payload) {
   if (!inPageCall(action, payload)) return null;
-  const url = currentUrl(await getTab(payload.tabId));
+  const url = currentUrl(await getTab(/** @type {number} */ (payload.tabId)));
   if (!isBrowserPage(url)) return null;
   return fail(`${url.slice(0, URL_QUOTE)} is a browser page: browsers let no extension read, screenshot or click their `
     + 'own pages (settings, new tab, web store). Ask the user to do it there, set it by browser policy, or navigate '
@@ -41,7 +41,7 @@ async function browserPageError(action, payload) {
  * The focus gate of the action's own trait (contract focus {whenKey}, read by core/traits.js): agents need
  * allow_focus=true; or null. browser_action's sub-actions have theirs in the action pipeline (AC4), after validation.
  * @param {Action} entry
- * @param {Record<string, any>} payload
+ * @param {Record<string, unknown>} payload
  * @param {Ctx} ctx
  */
 function focusRefusal(entry, payload, ctx) {
@@ -88,7 +88,7 @@ function violation(action, out) {
  * The guards an action's traits give it, in order: a popup-only action from another caller, a browser page, focus.
  * The refusal, or null.
  * @param {Action} entry
- * @param {Record<string, any>} payload
+ * @param {Record<string, unknown>} payload
  * @param {Ctx} ctx
  */
 async function guards(entry, payload, ctx) {
@@ -103,7 +103,7 @@ async function guards(entry, payload, ctx) {
  * the load note (null when nothing was loaded).
  * @param {Action | null} entry
  * @param {string} action
- * @param {Record<string, any>} payload
+ * @param {Record<string, unknown>} payload
  * @param {Ctx} caller
  * @returns {Promise<{ refused?: Failure, loaded: string | null }>}
  */
@@ -121,7 +121,7 @@ async function admit(entry, action, payload, caller) {
 export function createDispatch(actions) {
   /**
    * @param {string} action
-   * @param {Record<string, any>} [payload]
+   * @param {Record<string, unknown>} [payload]
    * @param {Ctx} [ctx]
    * @returns {Promise<unknown>}
    */

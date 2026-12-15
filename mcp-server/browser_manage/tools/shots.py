@@ -9,13 +9,13 @@ import os
 import sys
 import traceback
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 
 from browser_manage.core.numbers import KIB, is_number
 from browser_manage.core.reply import ExtFailure
 from browser_manage.core.results import Content, Failed, fail, image, text
 from browser_manage.files.store import SHOT_PREFIX
-from browser_manage.shared.contract import MAX_TILES, ScreenshotReply
+from browser_manage.shared.contract import MAX_TILES, ScreenshotPayload, ScreenshotReply
 
 from .context import ToolContext, ask_raw, reply_fields
 from .recordings import record_key
@@ -41,12 +41,16 @@ class ShotRequest:
     tile: bool = False
     overwrite: bool = False
 
-    def payload(self) -> dict[str, Any]:
-        """The screenshot payload (no tabId): a crop only when not full page."""
-        p: dict[str, Any] = {"fullPage": self.full_page, "format": self.fmt}
+    def payload(self) -> ScreenshotPayload:
+        """The screenshot payload: a crop only when not full page (the ones given, in this order)."""
+        p: ScreenshotPayload = {"tabId": self.tab_id, "fullPage": self.full_page, "format": self.fmt}
         if not self.full_page:
-            crop = (("selector", self.selector), ("ref", self.ref), ("clip", self.clip))
-            p.update({k: v for k, v in crop if v is not None})
+            if self.selector is not None:
+                p["selector"] = self.selector
+            if self.ref is not None:
+                p["ref"] = self.ref
+            if self.clip is not None:
+                p["clip"] = self.clip
         return p
 
     def mime(self) -> str:
@@ -58,20 +62,20 @@ class ShotRequest:
         return "jpg" if self.fmt == "jpeg" else "png"
 
 
-def capture(ctx: ToolContext, req: ShotRequest, payload: dict[str, Any]) -> dict[str, Any]:
-    """One screenshot call: its typed answer, or {error, ...} for a failure, no image or data that isn't base64."""
-    reply = ask_raw(ctx, "screenshot", {"tabId": req.tab_id, **payload}, {"profile": req.profile})
+def capture(ctx: ToolContext, req: ShotRequest, payload: ScreenshotPayload) -> ScreenshotReply | ExtFailure:
+    """One screenshot call: its typed answer, or the failure (an error, no image, data that isn't base64)."""
+    reply = ask_raw(ctx, "screenshot", payload, {"profile": req.profile})
     if isinstance(reply, ExtFailure):
-        return reply.wire()
+        return reply
     if not isinstance(reply.value, dict):
-        return {"error": str(reply.value)}
+        return ExtFailure(str(reply.value))
     if not (data := reply.value.get("data")):
-        return {"error": "no image data"}
+        return ExtFailure("no image data")
     try:
         base64.b64decode(data, validate=True)
     except (binascii.Error, ValueError, TypeError):
-        return {"error": "the extension sent image data that isn't valid base64"}
-    return cast(dict[str, Any], reply_fields("screenshot", reply.value))
+        return ExtFailure("the extension sent image data that isn't valid base64")
+    return reply_fields("screenshot", reply.value)
 
 
 def _record_frame(ctx: ToolContext, req: ShotRequest, shot: ScreenshotReply) -> None:
@@ -83,18 +87,18 @@ def _record_frame(ctx: ToolContext, req: ShotRequest, shot: ScreenshotReply) -> 
         traceback.print_exc(file=sys.stderr)
 
 
-def _save(ctx: ToolContext, shot: dict[str, Any], path: str, req: ShotRequest, own: bool) -> tuple[int, str | None]:
+def _save(ctx: ToolContext, shot: ScreenshotReply, path: str, req: ShotRequest, own: bool) -> tuple[int, str | None]:
     """Write the image; (its size in KB, 'Error: ...' text or None)."""
     data = base64.b64decode(shot["data"])
     return len(data) // KIB, ctx.files.write(path, data, overwrite=req.overwrite, own=own)
 
 
-def _tile_fields(shot: dict[str, Any]) -> bool:
+def _tile_fields(shot: ScreenshotReply) -> bool:
     """Whether a tile answer has the numbers the tiling loop steps by."""
     return all(is_number(shot.get(k)) for k in TILE_KEYS)
 
 
-def describe(shot: dict[str, Any]) -> str:
+def describe(shot: ScreenshotReply) -> str:
     """Short capture description for the saved-file line."""
     crop = "crop " + json.dumps(shot["crop"]) if shot.get("crop") else "viewport"
     parts = ["full page" if shot.get("fullPage") else crop]
@@ -119,7 +123,7 @@ def _default_path(ctx: ToolContext, req: ShotRequest) -> str | OSError:
         return e
 
 
-def _one(ctx: ToolContext, req: ShotRequest, shot: dict[str, Any], path: str, own: bool) -> Content:
+def _one(ctx: ToolContext, req: ShotRequest, shot: ScreenshotReply, path: str, own: bool) -> Content:
     """A single image: saved, then the image and a 'Saved <path>' line (a cut full page says how to get the rest)."""
     kb, err = _save(ctx, shot, path, req, own)
     img = image(shot["data"], req.mime())
@@ -132,8 +136,8 @@ def _one(ctx: ToolContext, req: ShotRequest, shot: dict[str, Any], path: str, ow
     return [img, text(f"Saved {path} ({kb} KB, {describe(shot)}{note})")]
 
 
-def _next_tile(ctx: ToolContext, req: ShotRequest, shot: dict[str, Any], n: int, page_height: Any,
-               lines: list[str]) -> tuple[dict[str, Any], bool]:
+def _next_tile(ctx: ToolContext, req: ShotRequest, shot: ScreenshotReply, n: int, page_height: Any,
+               lines: list[str]) -> tuple[ScreenshotReply | ExtFailure, bool]:
     """(the next tile's answer, whether tiling stops here): the page's end, MAX_TILES, or a tile that failed."""
     next_y = shot["tileY"] + shot["tileHeight"]
     if next_y >= page_height:
@@ -142,28 +146,30 @@ def _next_tile(ctx: ToolContext, req: ShotRequest, shot: dict[str, Any], n: int,
         lines.append(f"stopped at {MAX_TILES} tiles ({next_y} of {page_height}px); use clip/selector for the rest")
         return shot, True
     nxt = capture(ctx, req, {**req.payload(), "tileY": next_y})
-    if "error" not in nxt and not _tile_fields(nxt):
-        nxt = {"error": "the answer lacks pageHeight/tileY/tileHeight"}
-    if "error" in nxt:
-        lines.append(f"tile {n + 1} failed at y={next_y}: {nxt['error']}")
+    if not isinstance(nxt, ExtFailure) and not _tile_fields(nxt):
+        nxt = ExtFailure("the answer lacks pageHeight/tileY/tileHeight")
+    if isinstance(nxt, ExtFailure):
+        lines.append(f"tile {n + 1} failed at y={next_y}: {nxt.message}")
         return nxt, True
     return nxt, False
 
 
-def _tiles(ctx: ToolContext, req: ShotRequest, shot: dict[str, Any], path: str, own: bool) -> Content:
+def _tiles(ctx: ToolContext, req: ShotRequest, first: ScreenshotReply, path: str, own: bool) -> Content:
     """A tall page as tiles: one extension call per tile (each gets its own render and wait), each tile saved."""
-    if not _tile_fields(shot):
+    if not _tile_fields(first):
         return fail("Screenshot error: the extension's tile answer lacks pageHeight/tileY/tileHeight: "
-                    f"{str(shot)[:SHOWN]}")
+                    f"{str(first)[:SHOWN]}")
     stem, suffix = os.path.splitext(path)
     if own:
         # Tiles go to <stem>_<n>; the empty placeholder that reserved the name isn't one of them
         ctx.files.remove(path)
-    page_height = shot["pageHeight"]
+    page_height = first["pageHeight"]
     out: Content = []
     lines: list[str] = []
     n, stop, err = 0, False, None
-    while not stop:
+    shot: ScreenshotReply | ExtFailure = first
+    # (a tile that failed always stops the tiling)
+    while not stop and not isinstance(shot, ExtFailure):
         n += 1
         tile_path = f"{stem}_{n}{suffix or '.' + req.ext()}"
         kb, err = _save(ctx, shot, tile_path, req, own)
@@ -173,7 +179,7 @@ def _tiles(ctx: ToolContext, req: ShotRequest, shot: dict[str, Any], path: str, 
         if err:
             break
         shot, stop = _next_tile(ctx, req, shot, n, page_height, lines)
-    view = f", {describe(shot)}" if "error" not in shot and shot.get("viewport") else ""
+    view = f", {describe(shot)}" if not isinstance(shot, ExtFailure) and shot.get("viewport") else ""
     summary = text(f"Full page {page_height}px in {n} tile(s){view}:\n" + "\n".join(lines))
     # A tile that couldn't be saved fails the call (its error text first); a later tile that couldn't be captured
     # doesn't
@@ -183,9 +189,9 @@ def _tiles(ctx: ToolContext, req: ShotRequest, shot: dict[str, Any], path: str, 
 def screenshot(ctx: ToolContext, req: ShotRequest) -> Content:
     """Capture a tab: the image and its saved path (tiles for a tall page with tile=true), or the error."""
     shot = capture(ctx, req, req.payload())
-    if "error" in shot:
-        return fail(f"Screenshot error: {shot['error']}", shot)
-    _record_frame(ctx, req, cast(ScreenshotReply, shot))
+    if isinstance(shot, ExtFailure):
+        return fail(f"Screenshot error: {shot.message}", shot.wire())
+    _record_frame(ctx, req, shot)
     own = not req.path
     path = req.path or _default_path(ctx, req)
     if isinstance(path, OSError):

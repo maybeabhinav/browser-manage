@@ -296,6 +296,27 @@ def overloads(tree: ast.Module, cls: str) -> list[tuple[str, str | None]]:
     return out
 
 
+# How tools/context.py binds the tools' three extension calls to the generated Protocols (CT7): name -> (annotation, the
+# implementation bound). Without the annotation mypy would check no payload
+CONTEXT = "mcp-server/browser_manage/tools/context.py"
+BINDINGS = {"ask": ("Ask[ToolContext, Failed]", "_ask"), "ask_raw": ("AskRaw[ToolContext, Reply]", "_ask_raw"),
+            "reply_fields": ("ReplyFields", "_reply_fields")}
+
+
+def bindings(tree: ast.Module) -> dict[str, list[tuple[str | None, str]]]:
+    """Each top-level binding of a BINDINGS name in a module: (its annotation or None, what it binds)."""
+    out: dict[str, list[tuple[str | None, str]]] = {n: [] for n in BINDINGS}
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in out and node.value:
+            out[node.target.id].append((ast.unparse(node.annotation), ast.unparse(node.value)))
+        elif isinstance(node, ast.Assign):
+            out.update({t.id: [*out[t.id], (None, ast.unparse(node.value))] for t in node.targets
+                        if isinstance(t, ast.Name) and t.id in out})
+        elif isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in out:
+            out[node.name].append((None, f"def {node.name}"))
+    return out
+
+
 def check_typed_boundary() -> None:
     """[CT7] contract.py's Ask and AskRaw overload every action with its payload TypedDict, ReplyFields every action whose reply has fields."""
     with open(os.path.join(ROOT, PY_OUT), encoding="utf-8") as f:
@@ -309,8 +330,12 @@ def check_typed_boundary() -> None:
     for n in ACTIONS:
         assert C.PAYLOAD_TYPES[n] is getattr(C, f"{cap(n)}Payload"), n
         assert set(typing.get_type_hints(C.PAYLOAD_TYPES[n])) == set(ACTIONS[n]["payload"]), n
+    # tools/context.py binds ask, ask_raw and reply_fields through them, once each (an unannotated rebinding checks nothing)
+    with open(os.path.join(ROOT, CONTEXT), encoding="utf-8") as f:
+        bound = bindings(ast.parse(f.read()))
+    assert bound == {n: [b] for n, b in BINDINGS.items()}, bound
     print(f"PASS [CT7] contract.py's Ask/AskRaw overload all {len(ACTIONS)} actions with their payload TypedDicts, ReplyFields "
-          f"the {len(replies)} with reply fields")
+          f"the {len(replies)} with reply fields; tools/context.py binds ask, ask_raw and reply_fields through them")
 
 
 def check_tables() -> None:

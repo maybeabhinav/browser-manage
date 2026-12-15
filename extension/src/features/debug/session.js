@@ -11,7 +11,7 @@ import { stillLoading } from '../../services/navigation.js';
 import { newCapture, reduceEvent } from './events.js';
 
 /** @typedef {import('../../core/errors.js').Failure} Failure */
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../../gen/contract.js').DebugCapturePayload} DebugCapturePayload */
 /** @typedef {import('./events.js').Capture} Capture */
 
 // tabId -> capture. A stopped capture keeps its buffers (active=false) so it can still be read after the session is
@@ -152,7 +152,7 @@ async function end(tabId) {
 
 /**
  * debugCapture (browser_debug): mode 'start' (reload, durationMs), 'stop', or 'status' (default).
- * @param {Payload} p
+ * @param {DebugCapturePayload} p
  */
 export async function debugCapture(p) {
   const { tabId, mode = 'status', reload = false, durationMs = 0 } = p;

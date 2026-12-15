@@ -6,7 +6,7 @@ import { LIMITS, SCRIPT_FULL_CAP, SCRIPT_RESULT_CAP } from '../gen/contract.js';
 import { clampTo } from '../core/numbers.js';
 import { allowlist, runScriptCapped, scriptLog } from '../services/evaluate.js';
 
-/** @typedef {Record<string, any>} Payload */
+/** @typedef {import('../gen/contract.js').RunScriptPayload} RunScriptPayload */
 
 // How many of the latest runs getScriptInfo lists
 const RECENT_RUNS = 20;
@@ -22,7 +22,7 @@ function scriptTimeout(ms) {
 
 /**
  * runScript (browser_run_script): code in the tab's page; full: no result cap beyond the worker's (out_path).
- * @param {Payload} p
+ * @param {RunScriptPayload} p
  */
 export const runScript = p => runScriptCapped(p.tabId, p.code, scriptTimeout(p.timeoutMs),
   p.full ? SCRIPT_FULL_CAP : SCRIPT_RESULT_CAP);

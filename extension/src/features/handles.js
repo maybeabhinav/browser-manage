@@ -20,6 +20,8 @@ import { stillLoading } from '../services/navigation.js';
 import { waitLoaded } from '../services/paint.js';
 
 /** @typedef {Record<string, any>} Handle */
+/** @typedef {import('../gen/contract.js').TabHandlePayload} TabHandlePayload */
+/** @typedef {import('../gen/contract.js').ResolveTabPayload} ResolveTabPayload */
 /** @typedef {Record<string, Handle>} Handles */
 /** @typedef {{ url: string | null, match: string | null, group: string | null, color: string }} Fields */
 /** @typedef {{ id?: number, url?: string, pendingUrl?: string, title?: string, status?: string, groupId?: number,
@@ -193,7 +195,7 @@ async function profileLabel() {
 
 /**
  * tabHandle (browser_tab). op: 'get' (default: find or open, see getHandle), 'list', 'forget' (the tab stays open).
- * @param {Record<string, any>} p
+ * @param {TabHandlePayload} p
  */
 export async function tabHandle(p) {
   const op = p.op || 'get';
@@ -217,7 +219,7 @@ export async function tabHandle(p) {
  * Whether a get re-points the handle: a new url does (the old match would keep finding the old tab), unless the handle
  * has a match of its own (not its url's default) that already covers the new url: that one is kept (HD3).
  * @param {Handle | undefined} h
- * @param {Record<string, any>} p
+ * @param {TabHandlePayload} p
  */
 function isRepointed(h, p) {
   if (!h || p.url == null || p.url === h.url) return false;
@@ -228,7 +230,7 @@ function isRepointed(h, p) {
 /**
  * The fields a get keeps for next time: what it gave, else the handle's; a re-pointed handle's match from the new url.
  * @param {Handle} h the handle ({} for a new one)
- * @param {Record<string, any>} p
+ * @param {TabHandlePayload} p
  * @param {boolean} repointed
  * @returns {Fields}
  */
@@ -242,7 +244,7 @@ function fieldsFor(h, p, repointed) {
  * Find the handle's tab (locate) or open its url in the background (unless open=false), and bind the name to it; with
  * tabId, name that tab instead.
  * @param {string} name
- * @param {Record<string, any>} p
+ * @param {TabHandlePayload} p
  */
 async function getHandle(name, p) {
   if (p.url != null && !defaultMatch(p.url)) return fail(`bad url ${JSON.stringify(p.url)}: give an absolute URL`);
@@ -250,7 +252,7 @@ async function getHandle(name, p) {
   const h = all[name];
   const repointed = isRepointed(h, p);
   const fields = fieldsFor(h ?? {}, p, repointed);
-  if (p.tabId != null) return nameTab(name, p, h, boot, fields);
+  if (p.tabId != null) return nameTab(name, p.tabId, p, h, boot, fields);
   if (!h && !fields.match) {
     return fail(`no tab handle '${name}' yet: give url (opened when no tab matches it) or match`);
   }
@@ -275,14 +277,15 @@ function noTab(name, h, fields) {
 /**
  * browser_tab tabId=N: the name goes to that tab.
  * @param {string} name
- * @param {Record<string, any>} p
+ * @param {number} tabId p.tabId
+ * @param {TabHandlePayload} p
  * @param {Handle | undefined} h
  * @param {string} boot
  * @param {Fields} fields
  */
-async function nameTab(name, p, h, boot, fields) {
-  const tab = await getTab(p.tabId);
-  if (!tab) return fail(`tab ${p.tabId} not found (closed?); find it with browser_get_tabs_ext`);
+async function nameTab(name, tabId, p, h, boot, fields) {
+  const tab = await getTab(tabId);
+  if (!tab) return fail(`tab ${tabId} not found (closed?); find it with browser_get_tabs_ext`);
   await bind(name, tab, boot, { ...fields, match: p.match || h?.match || defaultMatch(urlOf(tab)) });
   return answer(name, tab, 'named');
 }
@@ -343,7 +346,7 @@ async function joinGroupByTitle(tabId, windowId, title, color) {
  * No tab for the handle: open its url (grouped when it has a group), bind it, wait for its load unless
  * wait_until=none, and keep the URL it ended up at (after redirects: what finds it again after a restart).
  * @param {string} name
- * @param {Record<string, any>} p
+ * @param {TabHandlePayload} p
  * @param {string} boot
  * @param {Fields} fields
  */
@@ -368,7 +371,7 @@ async function openHandle(name, p, boot, fields) {
 /**
  * A newly opened tab's load and settle (wait_until=load), like navigate's: its settle keys, or the still-loading ones.
  * @param {number} tabId
- * @param {Record<string, any>} p
+ * @param {TabHandlePayload} p
  */
 async function loadOpened(tabId, p) {
   const timeoutMs = clampTo(p.timeoutMs, LIMITS.HANDLE_TIMEOUT_MS);
@@ -394,7 +397,7 @@ async function listHandles() {
 /**
  * resolveTab: a handle name from another tool's tab_id, to the tab's id: { tabId, how } (bound or found; a find
  * re-binds), or a failure with `handle` (null when there is no such handle). Never opens a tab.
- * @param {{ name?: unknown }} p
+ * @param {ResolveTabPayload} p
  */
 export async function resolveTab(p) {
   const name = normName(p.name);

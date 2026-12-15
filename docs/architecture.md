@@ -74,11 +74,14 @@ closeTabs). A call site may add `extra_s` (wait_for slices, sheets' doubled acti
 and its Python, JSDoc and JSON Schema forms), `limits.mjs` (limit expressions), `budget.mjs` (the IPC wait formula and
 the sample payloads), `validate.mjs` (CT2, BU1–BU5), `render.mjs` (the two modules' text). Besides the contract's data,
 the generated modules carry the typed boundary (CT7): `<Action>Payload` JSDoc typedefs and `Payloads` in contract.js;
-payload/reply TypedDicts, the `Ask`/`AskRaw`/`ReplyFields` overload Protocols and `BUDGET_SAMPLES` (the generator's own
-`budgetS` on sample calls, which `transport/budget.py` must equal: TR3) in contract.py. `scripts/gen/page.mjs` (BASE's
-gen-page.mjs, moved; same grammar and errors) → `extension/src/gen/page.js` and, for files under `page-src/server/`,
-`mcp-server/browser_manage/gen/page_fns.py`. `scripts/gen/docs.py` (run with uv) → README tool table, hidden-tool list
-and test table, between `<!-- BEGIN GENERATED` markers, and `mcp-server/tests/component/tools_list.golden.json` (CT5).
+payload/reply TypedDicts, the `Ask`/`AskRaw`/`ReplyFields` overload Protocols, the shapes `ACTIONS` and `RULES` are
+typed by (`ActionSpec`, `Budget`, `BudgetTerm`, `Rules`, ...: the ones the validator holds the JSON to) and
+`BUDGET_SAMPLES` (the generator's own `budgetS` on sample calls, which `transport/budget.py` must equal: TR3) in
+contract.py. `scripts/gen/page.mjs` (BASE's gen-page.mjs, moved; same grammar and errors) → `extension/src/gen/page.js`,
+for files under `page-src/server/` `mcp-server/browser_manage/gen/page_fns.py`, and `extension/src/gen/keys.js`
+(page-src/lib/input-keys.js's `KEYS`, the key tables core/keys.js reads, so the DOM and CDP paths share one copy).
+`scripts/gen/docs.py` (run with uv) → README tool table, hidden-tool list and test table, between
+`<!-- BEGIN GENERATED` markers, and `mcp-server/tests/component/tools_list.golden.json` (CT5).
 `scripts/gen/all --check` exits 1 naming any stale file; the lint target runs it (lint is the one CI job with both node
 and uv), and the generators' own tests (CT1) check their outputs in the js and py targets. Generated files start with a
 GENERATED header and are excluded from style metrics; the generators themselves pass every gate (§3.8). Generated
@@ -115,7 +118,9 @@ browser_manage/shared/…  gen/…      3.9-safe runtime + wire + generated cont
 ```
 Import order (AST test `tests/unit/test_layers.py`): shared/gen ← core ← transport ← files ← analysis ← tools ← app/cli; no cycles;
 `tools/<area>.py` modules don't import each other (composition goes through `pipeline.run_tool`); `tools/` never imports
-`transport/` (it sees `core/reply.ExtensionPort`; `app.py` wires the real `ExtensionClient`); only `core/clock.py` touches
+`transport/` (it sees `core/reply.ExtensionPort`; `app.py` wires the real `ExtensionClient`); `transport/` takes `Clock`,
+the profile helpers (`core/profiles.py`) and the number checks (`core/numbers.py`) from `core/`, no copies of its own;
+only `core/clock.py` touches
 `time.sleep/monotonic/time`; only `transport/` opens sockets; only `files/` opens caller paths for writing.
 
 ### 1.6 Host (`native-host/`)
@@ -143,6 +148,7 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 | `core/classifier.js` (shared.js, preview.js:128-150, analysis.py:151-195) | hog list, `tabFeatures`, `centroid`, `distance`, `coldStart(decisions)`, `disposeProbability` | **CL1** popup and server use the same cold-start rule and threshold (both from `rules.json`); **CL2** `features.fixture.json` gives equal vectors in JS and Python |
 | `core/allowlist.js` (script.js:43) | `hostAllowed(host, list)` | **AL1** exact or `.`-suffix match only; **AL2** a non-list allows nothing; **AL3** `'*'` allows all |
 | `core/diff.js` (observe.js diffState, minus, targetChange) | `diffState(before, after, extras)` | **DF1** multiset diff; **DF2** `#fragment`-only change = same document; **DF3** a dialog-blocked *before* diffs the after page as a new document (r5); **DF4** removed target reported |
+| `core/storage-keys.js` (r6) | `STORAGE_KEYS`: the chrome.storage key names the worker and the popup share | one name per key for both sides (the worker's features and services, the popup's `api.js`) |
 | `core/traits.js` (main.js IN_PAGE_WHEN, util.js focus gate) | `inPageCall(action, payload)`, `isTabLevel`, `wantsFocus`, `focusBlocked(payload, ctx, what)` | the contract's `inPage`/`focus` forms read in one place (LD3, AC4, FO1 test them) |
 
 **L1 platform** (tested against `test/harness/fake-chrome.mjs`)
@@ -150,7 +156,7 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 |---|---|---|
 | `platform/cdp.js` (cdp.js) | `withDebugger(tabId, fn, {keep, allowDialog})`, `pin/unpin(tabId, owner)`, `getDialog/clearDialog`, `onDebuggerEvent/onDetach`, `sendDebuggerCommand`, `evalValue`, `pageCall`, `HAS_DEBUGGER`, `onLeftoverCleanup` | **C1** one attachment per tab, refcounted; concurrent acquires attach once. **C2** an attach that lands after its timeout is detached unless a newer session owns the tab. **C3** "already attached" adopted only if a command goes through. **C4** idle detach after `IDLE_DETACH_MS`, never with refs or pins. **C5** pins are per owner; a stale owner's unpin is a no-op. **C6** our own detach clears the tab's dialog. **C7** known dialog → BASE dialog text unless `allowDialog`; a timeout with a dialog open keeps the session. **C8** any other timeout drops the session at last release (last unpin when pinned). **C9** worker start: leftover cleanups then detach every attached target, before the first acquire. **C10** no API → `DebuggerUnavailableError('missing')` from every entry; subscriptions no-op |
 | `platform/scripting.js` (cdp.js inPage/inEveryFrame) | `runInPage(tabId, fn, args, {ms, world})`, `runInFrames` | **S1** an empty injection result → `PageScriptError('page returned nothing (not scriptable)')`; **S2** bounded → `TimeoutError` |
-| `platform/tabs.js` (util.js, tabs.js, handles.js, main.js chrome.tabs/windows/tabGroups) | `getTab` (null when gone), `queryTabs`, `editTabs` (drag retry), `isPainting`, `waitForComplete`, `focusTab` (the only call that sets active/focused), group ops | **T1** drag errors retried ≤ ~5 s, others thrown. **T2** painting = active ∧ window focused. **T3** `waitForComplete` false for a gone tab. **T4** `focusTab` is called only from dispatch-gated paths (component sweep, §3.6) |
+| `platform/tabs.js` (util.js, tabs.js, handles.js, main.js chrome.tabs/windows/tabGroups) | `getTab` (null when gone), `queryTabs`, `editTabs` (drag retry), `isPainting`, `waitForComplete`, `focusTab` (the only call that sets active/focused), group ops | **T1** drag errors retried ≤ ~5 s, others thrown. **T2** painting = active ∧ window focused. **T3** `waitForComplete` false for a gone tab. **T4** `focusTab` is called only from dispatch-gated paths and the popup (a human's click, `api.activateTab`) (component sweep, §3.6) |
 | `platform/store.js` (handles.js, tracking.js, script.js storage code) | `key(name, {area, fallback, validate})` → `{get, update(fn), set}`; `bootId()` (storage.session) | **ST1** concurrent `update`s on one key lose nothing. **ST2** a failed write rejects `update` and leaves the cached value as it was. **ST3** a value failing `validate` reads as `fallback` |
 | `platform/native.js` (main.js port code) | `startNative(onCall, identify)`, `postRename(name)`, `sizedReply(id, result, max)` | **N1** at most one port (keepalive + pending reconnect can't open two). **N2** backoff 2 s→30 s, reset by any message. **N3** a reply over 64 MiB → BASE size error; non-JSON (BigInt, cycle) → BASE encode error. **N4** a reply to a dead port is dropped with a warning. **N5** `identify` carries browser, profile, name, `version`, `protocol` |
 | `platform/runtime.js` (main.js reloadExtension) | `reloadExtensionSoon(ms)` | the one owner of `chrome.runtime.reload` |
@@ -158,7 +164,7 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 **L2 services**
 | Module (from) | API | Invariants |
 |---|---|---|
-| `services/loader.js` (tabs.js ensureLoaded) | `ensureLoaded(tabId)` → note or null; `ensureLoadedFor(action, payload)` | **LD1** one tab loads at a time, browser-wide. **LD2** only discarded/unloaded tabs reload; BASE texts. **LD3** never runs for an action whose `inPage` evaluates false |
+| `services/loader.js` (tabs.js ensureLoaded) | `ensureLoaded(tabId)` → note or null; `ensureLoadedFor(action, payload)` | **LD1** one tab loads at a time, browser-wide; a call whose turn comes after `LOAD_WAIT_MS` is refused (retryable, nothing loaded or run: the server already answered it as timed out), one whose turn comes sooner waits for its own load only what other tabs' loads left of it. **LD2** only discarded/unloaded tabs reload; BASE texts. **LD3** never runs for an action whose `inPage` evaluates false |
 | `services/observe.js` (observe.js snapshot/watchTab/observeAround) | `snapshot`, `watchTab`, `observeAround` | **O1** listeners removed on every path. **O2** a failed snapshot never fails the action (report says unknown) |
 | `services/paint.js` (observe.js pump/paint/settle/waitLoaded) | `pumpFrames`, `pumpOnce`, `needsFrames`, `paintWhile`, `paintFor`, `settle`, `waitLoaded` | **PT1** `paintWhile` stops only its own screencast; reuses visible mode's. **PT2** `settle` bounded by budget; 3 failed probes stop it |
 | `services/visible.js`, `services/viewport.js` (same) | `setVisible`, `isVisibleMode`, `visibleFrames`; `setViewport` | **V1** the mode is recorded only after its pin; a failure after the pin undoes spoof + screencast. **V2** stop reports the real result of the unspoof. **VP1** two first `set`s pin once (serialByKey) |
@@ -175,10 +181,10 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 | `features/action/` (actions.js, input.js, navigation.js runs) | `action` | **AC1** every BASE validation row fires before any chrome call (the table below). **AC2** channel choice table unchanged (cdp / cdp hidden / dom hidden / dom unavailable; modes verbatim). **AC3** every field in `honors[channel]` changes the page the same way on every channel (parity sweep). **AC4** the focus gate comes from the sub-action trait, at BASE's point (after validation). **AC5** `reload` without a debugger stays `unsupported` (D12) |
 | `features/action/{pointer,typing,result}.js` (actions.js drivers) | the input sub-actions' drivers: `aimPoint`/`clickAt`/`wheel` (mouse through the debugger), `aimTyping`/`aimKey`/`typeText`/`pressKey` (keys), `settled`/`domResult` (an input's answer, the DOM fallback's as one) | AC2, AC3, DG1, DG2 test them through `action` |
 | `features/read.js`, `features/upload.js` (read.js) | `readPage`, `findInPage`, `getPageText`, `waitFor`, `uploadFiles` | **RD1** shadow-root matches counted where the input was found (r5); **RD2** page text paging/offset texts as BASE |
-| `features/capture.js` | `screenshot` | **CP1** oversized captures refused before Chrome (one call captures one tile; tiles ≤ `MAX_TILES` is the server's loop); **CP2** crop/clip/scroll restored on every path |
+| `features/capture.js` | `screenshot` | **CP1** oversized captures refused before Chrome (one call captures one tile; tiles ≤ `MAX_TILES` is the server's loop); **CP2** crop/clip/scroll restored on every path; on the offscreen path the page is told of scrolls before the crop is measured: a `scroll` event on each overflowing scroll ancestor of the target (across open shadow roots; for a clip, every overflowing box, open shadow roots included) and on the document, so a pane pinned to the bottom doesn't snap back at the capture's resize |
 | `features/script.js` | `runScript`, `getScriptInfo` | **SC1** allowlist checked at run and again right after a frozen-tab wake; **SC2** DOM fallback retries parse errors only, never a rejected awaited value (r5); **SC3** a storage failure never turns a finished run into an error; **SC4** the log RMW is serialized |
 | `features/download.js` | `download` | **DL1** one budget for find + fetch; **DL2** size cap from contract both modes; blob: refused in extension mode only (as BASE: page mode still fetches blob: URLs the page made) |
-| `features/debug.js` | `debugCapture`, `readConsole`, `readNetwork` | **DB1** a one-shot timer stops only its own capture; **DB2** `clear` resets dropped counts; **DB3** `limit` clamps (≤0 → []) |
+| `features/debug/{events,session,read}.js` | `debugCapture` (session.js: start/stop/status, the pinned session), `readConsole`, `readNetwork` (read.js); events.js folds the debugger's events into a capture | **DB1** a one-shot timer stops only its own capture; **DB2** `clear` resets dropped counts; **DB3** `limit` clamps (≤0 → []) |
 | `features/handles.js` | `tabHandle`, `resolveTab`, row `handle` | **HD1** boot id: ids from another browser session are re-found by URL; **HD2** default match drops a trailing slash; **HD3** re-pointing keeps a custom match that covers the new URL; **HD4** ≤ 100 handles, LRU |
 | `features/tabs.js` | listing, open/close/group, memory | **TB1** memory scan ≤ 4 attaches at once, `keep: false`, skips unloaded/discarded/browser pages; **TB2** gone ids in close are `alreadyClosed`, not an error |
 | `features/tracking/{state,listeners,reports}.js` | activity, stale, decisions, domains, cleanup record, checkpoint | **TK1** listeners registered synchronously at import, each awaits `ready`; **TK2** nothing loaded from storage overwrites events recorded before load; **TK3** entries from another boot carry over only to a tab still on their domain (r5); **TK4** decision log capped (contract) |
@@ -220,27 +226,31 @@ results) / `classify(throw)`. **DI1** never rejects. **DI2** a success with a to
 failure and logged; tests fail on it. `worker.js` wires `startNative(dispatch, identify)`, `runtime.onMessage` (popup, same dispatch), alarms
 (keepalive reconnect; checkpoint with `.catch`).
 
-**page-src**: entries by caller (`capture.js`, `input.js`, `observe.js`, `read.js`, `script.js`, `upload.js`), shared
-helpers in `lib/` (`dom.js`, `snapshot.js`, `state.js`, `input.js`, `text.js`: `normText`, `textMatch(hay, needle,
-smartCase)`, the one matcher for click `text=`, `wait_for`/`expect_text` (smart case) and the find fallback;
-`geometry.js`: cropBox's element and clip boxes; `pagetext.js`: get_page_text's tidy text, main-content pick and
-paging), `server/sheets.js` (D7). **PS1** click `text=` prefers exact
+**page-src**: entries by caller (`capture.js`, `input.js`, `observe.js`, `read.js`, `script.js`, `upload.js`,
+`visible.js`: fake visible mode's `spoof`/`unspoof`), shared helpers in `lib/` (`dom.js`, `snapshot.js`, `state.js`,
+`input.js`, `input-keys.js`: `KEYS`, the keyboard tables, also written to `src/gen/keys.js` for core/keys.js; `text.js`:
+`normText`, `textMatch(hay, needle, smartCase)`, the one matcher for click `text=`, `wait_for`/`expect_text` (smart
+case) and the find fallback; `geometry.js`: cropBox's element and clip boxes, the scroll events of CP2; `pagetext.js`:
+get_page_text's tidy text, main-content pick and paging), `server/sheets.js` (D7). **PS1** click `text=` prefers exact
 over partial and visible over hidden; **PS2** DOM `type clear=true` selects first; **PS3** `pageEval` evaluates synchronously to detect
 parse errors and never re-runs after a rejection.
 
-**popup/** (preview.html/js, 463 lines on module state): `popup.html`, `api.js` (sendMessage; a failure reply throws), `state.js` (one state
-object), `views.js` (pure renderers through an escaping `html` tag), `main.js`. Imports only `core/`. **PU1** every interpolated
+**popup/** (preview.html/js, 463 lines on module state): `popup.html`, `api.js` (sendMessage; a failure reply throws;
+`call(action, payload)` takes the action's generated payload type), `state.js` (one state object), `views.js` (pure
+renderers through an escaping `html` tag), `main.js`. Imports `core/` and, for storage and focus, their owners:
+`platform/store.js` (key names from `core/storage-keys.js`) and `platform/tabs.js` `focusTab` (T4); no `chrome.storage`,
+`chrome.tabs` or `chrome.windows` of its own. **PU1** every interpolated
 string escaped; **PU2** no network requests (favicons come from the browser's own cache, `_favicon/?pageUrl=…`; a
 `favIconUrl` would be fetched from the site); **PU3** classifier from `core/classifier.js`; **PU4** the allowlist is
-written only here (`api.updateAllowlist`, chrome.storage in one read-modify-write queue, since the popup imports only
-core/), never by a native-reachable action.
+written only here (`api.updateAllowlist`, through the store's per-key read-modify-write queue), never by a
+native-reachable action.
 
 ### 2.2 Host (`native-host/host.py` + `bm_host/`, 3.9)
 | Class | Responsibility | Invariants |
 |---|---|---|
-| `ExtensionLink` | stdin frames in (buffer partials), stdout frames out | **H1** a partial frame waits for the rest; **H2** a length > 64 MiB exits 1 (corrupt stream); **H3** an undecodable frame is logged and skipped, frames behind it still drain; **H4** an outgoing message > 1 MiB is refused per request with BASE's text; **H5** EPIPE exits 0 |
+| `ExtensionLink` | stdin frames in (buffer partials), stdout frames out | **H1** a partial frame waits for the rest; **H2** a length > 64 MiB exits 1 (corrupt stream); **H3** an undecodable frame is logged and skipped, frames behind it still drain; a reply that can't be relayed (undecodable with its id still readable, or decoded and not encodable again) answers its client at once with `reply could not be relayed: …`, `retryable: false`; **H4** an outgoing message > 1 MiB is refused per request with BASE's text; **H5** EPIPE exits 0 |
 | `ClientHub` | accept, per-client buffer, non-blocking outbox | **H6** a line > 2 MiB without newline drops the client; **H7** a bad line gets `bad request: …` and the client stays; **H8** a slow reader never blocks the loop |
-| `Pending` | our ids → (client, client id, sent at) | **H9** TTL > `MAX_TIMEOUT_S` (contract invariant); late replies logged and dropped |
+| `Pending` | our ids → (client, client id, sent at) | **H9** TTL > `MAX_TIMEOUT_S` (contract invariant), on the monotonic clock (a Mac's sleep or an NTP step never expires a request a client still waits for); the heartbeat is due when either clock moved `HEARTBEAT_S`; late replies logged and dropped |
 | `RegistryFile` | flock RMW, temp + `os.replace`, decode entries | **H10** only this pid's entry is removed at exit; a non-dict entry is skipped (r5); writes `ext_version`/`protocol` |
 | `Listener` | 0600 socket in the private run dir; `/tmp/tab-manager-<uid>` when the path passes 104 bytes | **H11** unlink only a socket whose inode is ours; fallback dir owner-checked |
 | `Log` | one line per message: action, id, size; 5 MB rotation by inode | **H12** no payload or result bytes ever logged |
@@ -251,21 +261,22 @@ the server (§1.2). Host `main()`: umask 077, private run dir or exit 1 with std
 | Module (from) | API | Invariants |
 |---|---|---|
 | `core/results.py` (tools/results.py) | `Content`, `Failed`, `text`, `as_json`, `fail(message, fields)` | **R1** `fail` puts `Error: …` first, then non-`error` fields as one JSON line (BASE) |
-| `core/numbers.py` | `clamp(v, lo, hi, default)` — the only clamp (7 inline copies in BASE) | layout test: no `min(max(` in `tools/` |
+| `core/numbers.py` | `clamp(v, lo, hi, default)` — the only clamp (7 inline copies in BASE); `clamp_float`; `is_finite` (a finite int or float, no bool: a TypeGuard) | layout test: no `min(max(` in `tools/` |
 | `core/clock.py` | `Clock` protocol (`monotonic`, `time`, `sleep`), `SYSTEM` | only module importing `time` for those |
+| `core/profiles.py` | `key`, `label`, `match`, `no_profile(active)` (the one no-profile text) | `transport/profiles.py` and `browser_record` use them, no copies |
 | `core/reply.py` (new) | `ExtensionPort` Protocol (`call(action, payload, *, profile, extra_s) → Reply`, `profiles() → list[ProfileInfo]`), `Ok`, `ExtFailure(message, fields)`, `Reply` | the one boundary type: `ExtensionClient` and `FakeExtension` both implement it |
 | `transport/profiles.py` (ipc.py) | `ProfileEntry` TypedDict, `active_profiles(clock)`, `match`, `resolve`, `label` | **TR1** owner-checked registry; wrong-typed or stale entries skipped; no default profile; ambiguous refused (BASE texts) |
 | `transport/sock.py` (ipc._send_to_socket) | `request(path, line, budget, clock, connect=socket factory)` | **TR2** one deadline per call; while bytes flow each gap ≤ `REPLY_IDLE_S`, total ≤ cap; newline searched only in new chunks |
 | `transport/budget.py` | `budget_s(action, payload, extra_s=0)` from the contract formula | **TR3** equals BASE's per-site timeouts for every golden call (call log comparison) |
-| `transport/client.py` (ipc.send_extension_command, _after_timeout) | `ExtensionClient.call(action, payload, *, profile, extra_s) → Reply` (`Ok(value)` \| `ExtFailure(message, fields)`); `skew_hint` (D11) | **TR4** never raises for OS/socket errors; flags `retryable`/`extension_alive` as BASE. **TR5** after a timeout: ping, ≤ `RECOVER_WAIT_S`, resend only `resend: safe` (not `clear=true`) within `AFTER_TIMEOUT_S`. **TR6** request > 1 MiB refused before connecting. **TR7** socket owner checked |
-| `tools/context.py` | `ToolContext(ext: ExtensionPort, clock, files: RunDirFiles, prs, recordings)` (the last two defaulted); `ask(ctx, action, payload, args, *, expect=dict, extra_s=0) → T \| Failed`; `ask_raw(...) → Reply`; `reply_fields(action, value)` → generated TypedDict (wrong-typed fields dropped; output paths use the raw value) | **X1** every extension call in `tools/` goes through `ask`/`ask_raw` (layout test); **X2** handlers never index a raw reply |
+| `transport/client.py` (ipc.send_extension_command, _after_timeout) | `ExtensionClient.call(action, payload, *, profile, extra_s) → Reply` (`Ok(value)` \| `ExtFailure(message, fields)`); `skew_hint` (D11) | **TR4** never raises for OS/socket errors; flags `retryable`/`extension_alive` as BASE. **TR5** after a timeout: ping, ≤ `RECOVER_WAIT_S`, resend only `resend: safe` (not `clear=true`) within `AFTER_TIMEOUT_S`. **TR6** request > 1 MiB refused before connecting. **TR7** socket owner checked, and before it the socket's folder (`lstat`): a real directory of this user with no group or other write bit, else refused without connecting |
+| `tools/context.py` | `ToolContext(ext: ExtensionPort, clock, files: RunDirFiles, prs, recordings, cancelled)` (the last three defaulted; `cancelled`: the call's own Event, AP2); `ask(ctx, action, payload, args, *, expect=dict, extra_s=0) → T \| Failed`; `ask_raw(...) → Reply`; `reply_fields(action, value)` → generated TypedDict (wrong-typed fields dropped; output paths use the raw value); the three bound through the generated `Ask[ToolContext, Failed]`, `AskRaw[ToolContext, Reply]` and `ReplyFields` (CT7), so mypy holds each payload to its action's `<Action>Payload` | **X1** every extension call in `tools/` goes through `ask`/`ask_raw` (layout test); **X2** handlers never index a raw reply |
 | `tools/registry.py`, `tools/pipeline.py` (registry.py, dispatch.py, server.py:68-87, batch.py:17-29) | `@tool(name, description, schema, *, hidden)` (`needs_tab` from `required`); `run_tool(name, raw_args, ctx) → Content` | **PL1** one pipeline for server, batch and composition: unknown tool (did-you-mean) → unknown args → coerce → jsonschema → handles → `needs_tab` → handler → exception boundary (`Error: Type: msg`, traceback to stderr). **PL2** order and texts as BASE |
 | `tools/args.py`, `schemas.py`, `handles.py` (same) | `prepare/coerce`; shared props; `resolve_handles` (via `ask`) | **AR1** BASE coercion table (strings for numbers, `1,2,3` lists, >4300 digits stays a string) |
 | `tools/{tabs,profiles,reports,learning,page,script,capture,record,download,actions,debug,sheets,batch}.py` (+ `shots.py`, `recordings.py`: helpers that register no tool) | handlers `(args, ctx) → Content` (sync; D4) | per tool: goldens (§4.2). Report functions return data; only the `@tool` wrapper serializes. `search_all_tabs` names profiles that failed (r5) |
-| `files/policy.py` (tools/files.py) | `path_policy_error`, `out_path_error`, `guarded_dirs` | **F1** hidden parts; **F2** ~/Library case-folded, `$XDG_*` incl. RUNTIME, the run dir; **F3** given path and realpath; **F4** inode of every existing ancestor (firmlinks) |
-| `files/store.py` (files.py write_out, capture.py prune, record.py dirs) | `write_out(path, data, overwrite, own)`, `RunDirFiles(prefixes)` (`new_tmp_file`, prune by age and owner) | **F5** no symlink, `O_NOFOLLOW\|O_NONBLOCK`, `O_EXCL` unless overwrite; **F6** refuse non-regular, hard-linked, pre-existing executable (not new files: FAT); **F7** 0600; overwrite via temp + rename; a created file never stays behind on failure; **F8** quarantine xattr on darwin; **F9** prune never deletes another live server's recording |
+| `files/policy.py` (tools/files.py) | `path_policy_error`, `out_path_error`, `guarded_dirs` | **F1** hidden parts, and code folders: a part named `site-packages`, `dist-packages` or `node_modules` (any case; a `.pth` file elsewhere is allowed), for reads and writes alike; **F2** ~/Library case-folded, `$XDG_*` incl. RUNTIME, the run dir; **F3** given path and realpath; **F4** inode of every existing ancestor (firmlinks), checked again for a write on the folder it holds open (the `..` walk from that fd) |
+| `files/store.py` (files.py write_out, capture.py prune, record.py dirs) | `write_out(path, data, overwrite, own)`, `RunDirFiles(prefixes)` (`new_tmp_file`, prune by age and owner) | **F5** no symlink: the file's folder is opened from `/` one part at a time with `O_NOFOLLOW` (a part swapped for a link is refused), the name checks (F1, F2) and F4 run again on what is open, and the file is opened through that folder, `O_NOFOLLOW\|O_NONBLOCK`, `O_EXCL` unless overwrite; the bytes an upload's in-page fallback sends are read the same way (the whole policy again on the real path read); **F6** refuse non-regular, hard-linked, pre-existing executable (not new files: FAT); **F7** 0600; overwrite via a random temp name + rename, both through the folder held open; a created file never stays behind on failure; **F8** quarantine xattr on darwin; **F9** prune never deletes another live server's recording |
 | `analysis/{cleanup,prs,classifier}.py` (analysis.py) | categories, `pr_status` (gh argv, injectable runner), classifier from `core` rules | **AN1** grouped tabs kept; **AN2** sign-in matched by segment (not `/signing`) |
-| `app.py`, `cli.py` (server.py, bm.py) | MCP list/call, pool `TOOL_WORKERS`+`TOOL_QUEUE`; CLI with aliases from `BROWSER_MANAGE_ALIASES` | **AP1** over capacity → BASE retryable refusal; **AP2** a cancelled call returns its slot |
+| `app.py`, `cli.py` (server.py, bm.py) | MCP list/call, pool `TOOL_WORKERS`+`TOOL_QUEUE`; CLI with aliases from `BROWSER_MANAGE_ALIASES` | **AP1** over capacity → BASE retryable refusal; **AP2** a cancelled call returns its slot and sets its own cancel flag (`ToolContext.cancelled`: `browser_batch` runs no further step, `browser_wait_for` sends no further slice; the extension call in flight still ends); `close()` at the stdio session's end sets every running call's flag and drops the queued calls |
 Data helpers live once: `data:` URL parsing (`core/results.py:data_url_bytes`, partition not split), file names (`download.py`,
 bidi + 255-byte rule, r5). Descriptions keep BASE text; numbers in them are f-strings of contract constants.
 
@@ -358,7 +369,8 @@ unit factors 1000/1024) in `src/` and a Python AST check for literals ≥ 100 in
 features}/`, `src/{registry,dispatch,worker}.js`, `popup/`, `page-src/` and the generators `scripts/gen/**/*.mjs`;
 `no-magic-numbers` and the `chrome.*` owners on the `src/` part); tsc strict with pinned `typescript`, `@types/chrome`
 and `@types/node` (`scripts/lint/package.json`) through `scripts/lint/tsconfig.json` on `src/` and `popup/` and
-`tsconfig.gen.json` on the contract generator and `scripts/gen/lib/`, where every file opts in with `// @ts-check`
+`tsconfig.gen.json` on the generators (`contract.mjs`, `page.mjs`) and `scripts/gen/lib/`, where every file opts in with
+`// @ts-check`
 (`scripts/lint/tscheck.mjs` fails one that doesn't, so the generated `src/gen/*.js` they import stay unchecked); page-src
 is linted and run in Chrome, not type-checked; ruff (`ruff.toml`: E501 at 120, C901 10, PLR0913 6, PLR0915, BLE001,
 S110) and mypy `--strict` (`mypy.ini`) on `browser_manage/`, `native-host/` and `scripts/`; `scripts/lint/py_numbers.py`

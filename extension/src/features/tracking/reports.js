@@ -11,6 +11,7 @@ import { extractFeatures, flushDecisions, recordDecision, recordSurvived, state 
 import { ready } from './listeners.js';
 
 /** @typedef {Record<string, any>} Row */
+/** @typedef {import('../../gen/contract.js').RecordCleanupResultPayload} RecordCleanupResultPayload */
 
 const MS_PER_MINUTE = 60000;
 const MS_PER_HOUR = 3600000;
@@ -46,7 +47,7 @@ export async function getDomainStats() {
 
 /**
  * recordCleanupResult: the tabs a cleanup kept are logged as 'kept' decisions (closed ones were logged as they closed).
- * @param {{ kept?: any[], closed?: any[] }} p
+ * @param {RecordCleanupResultPayload} p
  */
 export async function recordCleanupResult(p) {
   await ready();

@@ -14,11 +14,12 @@ from browser_manage.files.store import PathRefused, RunDirFiles
 from browser_manage.shared.contract import (PAGE_TEXT_MAX_CHARS, PAGE_TEXT_MAX_CHARS_MAX, PAGE_TEXT_MAX_CHARS_MIN,
                                             PAGE_TEXT_TIMEOUT_MS, PAGE_TEXT_TIMEOUT_MS_MAX, PAGE_TEXT_TIMEOUT_MS_MIN,
                                             READ_PAGE_MAX_CHARS, UPLOAD_FALLBACK_MAX, WAIT_SLICE_MS, WAIT_TIMEOUT_MS,
-                                            WAIT_TOTAL_MAX_MS)
+                                            WAIT_TOTAL_MAX_MS, GetPageTextPayload, ReadPagePayload,
+                                            UploadFilesPayload, WaitForPayload)
 
 from .context import ToolContext, ask, ask_raw, checked
 from .registry import tool
-from .schemas import OBSERVE_PROPS, REF_PROP, TAB_ID, observe_payload, schema
+from .schemas import OBSERVE_PROPS, REF_PROP, TAB_ID, add_observe, schema
 from .shapes import as_list
 
 # Native messaging caps host-to-extension messages at 1 MiB and base64 adds a third, so the in-page upload fallback
@@ -38,8 +39,8 @@ OCTET_STREAM = "application/octet-stream"
           "ref": {**REF_PROP["ref"], "description": "Only this subtree"},
       }, ["tab_id"]))
 def browser_read_page(args: Args, ctx: ToolContext) -> Content:
-    payload = {"tabId": args["tab_id"], "filter": args.get("filter", "interactive"),
-               "maxChars": args.get("max_chars", READ_PAGE_MAX_CHARS), "ref": args.get("ref")}
+    payload: ReadPagePayload = {"tabId": args["tab_id"], "filter": args.get("filter", "interactive"),
+                                "maxChars": args.get("max_chars", READ_PAGE_MAX_CHARS), "ref": args.get("ref")}
     r = ask(ctx, "readPage", payload, args)
     if isinstance(r, Failed):
         return r
@@ -87,11 +88,11 @@ def browser_get_page_text(args: Args, ctx: ToolContext) -> Content:
     if args.get("selector") and args.get("ref") is not None:
         return fail("Error: give selector or ref, not both")
     offset = clamp(args.get("offset"), 0, OFFSET_MAX, 0)
-    payload = {"tabId": args["tab_id"], "selector": args.get("selector"), "ref": args.get("ref"), "offset": offset,
-               "maxChars": clamp(args.get("max_chars"), PAGE_TEXT_MAX_CHARS_MIN, PAGE_TEXT_MAX_CHARS_MAX,
-                                 PAGE_TEXT_MAX_CHARS),
-               "timeoutMs": clamp(args.get("timeout_ms"), PAGE_TEXT_TIMEOUT_MS_MIN, PAGE_TEXT_TIMEOUT_MS_MAX,
-                                  PAGE_TEXT_TIMEOUT_MS)}
+    payload: GetPageTextPayload = {
+        "tabId": args["tab_id"], "selector": args.get("selector"), "ref": args.get("ref"), "offset": offset,
+        "maxChars": clamp(args.get("max_chars"), PAGE_TEXT_MAX_CHARS_MIN, PAGE_TEXT_MAX_CHARS_MAX, PAGE_TEXT_MAX_CHARS),
+        "timeoutMs": clamp(args.get("timeout_ms"), PAGE_TEXT_TIMEOUT_MS_MIN, PAGE_TEXT_TIMEOUT_MS_MAX,
+                           PAGE_TEXT_TIMEOUT_MS)}
     r = ask(ctx, "getPageText", payload, args)
     if isinstance(r, Failed):
         return r
@@ -137,7 +138,7 @@ def _timed_out(reply: Reply) -> bool:
     return isinstance(reply, ExtFailure) and ("last" in reply.fields or reply.message.startswith("timed out"))
 
 
-def _wait_slices(ctx: ToolContext, args: Args, payload: dict[str, Any], timeout_ms: int) -> tuple[Reply, int, bool]:
+def _wait_slices(ctx: ToolContext, args: Args, payload: WaitForPayload, timeout_ms: int) -> tuple[Reply, int, bool]:
     """waitFor calls of at most WAIT_SLICE_MS until one answers or timeout_ms is up: (answer, ms before, timed out)."""
     waited = 0
     while True:
@@ -187,9 +188,9 @@ def browser_wait_for(args: Args, ctx: ToolContext) -> Content:
     # Sent as fresh waitFor calls of at most WAIT_SLICE_MS (each within WAIT_MAX_MS), so no single IPC wait outgrows the
     # host's request bookkeeping
     timeout_ms = clamp(args.get("timeout_ms"), 0, WAIT_TOTAL_MAX_MS, WAIT_TIMEOUT_MS)
-    payload = {"tabId": args["tab_id"], "selector": args.get("selector"), "ref": args.get("ref"),
-               "text": args.get("text"), "urlContains": args.get("url_contains"), "gone": bool(args.get("gone")),
-               "paint": args.get("paint", True) is not False}
+    payload: WaitForPayload = {"tabId": args["tab_id"], "selector": args.get("selector"), "ref": args.get("ref"),
+                               "text": args.get("text"), "urlContains": args.get("url_contains"),
+                               "gone": bool(args.get("gone")), "paint": args.get("paint", True) is not False}
     reply, waited, timed_out = _wait_slices(ctx, args, payload, timeout_ms)
     r = checked(_whole_wait(reply, waited, timed_out, timeout_ms), dict)
     if isinstance(r, Failed):
@@ -255,8 +256,9 @@ def browser_upload(args: Args, ctx: ToolContext) -> Content:
         resolved, files = _upload_files(ctx.files, paths)
     except ValueError as e:
         return fail(f"Error: {e}")
-    payload = {"tabId": args["tab_id"], "paths": resolved, "ref": args.get("ref"), "selector": args.get("selector"),
-               **observe_payload(args, wait_until=False)}
+    payload: UploadFilesPayload = {"tabId": args["tab_id"], "paths": resolved, "ref": args.get("ref"),
+                                   "selector": args.get("selector")}
+    add_observe(payload, args, wait_until=False)
     if files:
         payload["files"] = files
     r = ask(ctx, "uploadFiles", payload, args)

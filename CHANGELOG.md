@@ -6,6 +6,31 @@ the tag matches the manifest and the version has a section here).
 
 ## Unreleased
 
+- Extension: an in-page call on a discarded or never-loaded tab whose turn in the one-at-a-time load queue comes after
+  the 20 s load wait is refused as retryable, with nothing loaded or done (it used to act after the server had already
+  answered it as timed out, so a retry acted twice). `browser_screenshot` crops on a hidden tab show their target:
+  before measuring, the page is told of the scroll (a chat pane pinned to the bottom used to snap back, showing the
+  neighbour). An extension-mode `browser_download` stops reading past the size cap even without a Content-Length.
+  A navigation an input started is followed only until the action's deadline (it overshot by about a second).
+  `browser_wait_for` refuses a ref without digits also beside `text` or `url_contains`; a DOM fallback the page didn't
+  answer says the page isn't scriptable. A failed load of the tracking history no longer lets the next write replace
+  it, and the reports wait for that load; `browser_run_script` refuses a tab that navigates to a host off the
+  allowlist while the script is sent. The popup reaches storage and focus through the same modules as the worker.
+- Server and host: a cancelled call, or one still running when the MCP session ends, stops between steps
+  (`browser_batch`, `browser_wait_for`'s slices) and queued calls never start. The path policy refuses any caller path
+  through a `site-packages`, `dist-packages` or `node_modules` folder, and writes (and the upload bytes the server
+  reads) go through the file's folder opened from `/` without following links, so a folder swapped for a link after
+  the check is refused. The client checks the socket's folder before connecting. A reply the host can't relay is answered at once
+  with `reply could not be relayed: ...` (it waited out the whole budget); the host's request bookkeeping runs on the
+  monotonic clock, so a Mac's sleep no longer drops a late answer. A cleanup report warns how many PR states are unknown
+  (and asks gh once per PR); one malformed console or network row no longer fails the listing; `browser_record
+  action=start` needs a profile; `gh` and `xattr` no longer inherit the server's stdin; a registry nested past the
+  recursion limit reads as corrupt, and a uid with no passwd entry works with the path policy.
+- Types: the extension's handlers and the popup take their action's generated payload typedef (tsc checks every payload
+  read), and the server's tools build every payload as its action's generated TypedDict through `ask`, `ask_raw` and
+  `reply_fields` bound to the generated Protocols (mypy checks every key, and the type of each value the tool
+  computes; `browser_action`'s pass-through arguments by their keys); `ACTIONS` and `RULES` are typed. No behaviour
+  change.
 - Process: the contract generator is split into `scripts/gen/lib/` (types, limits, budget, validate, render) and every
   generator passes the style gates (ESLint's size gates, `// @ts-check` with `tsc --strict`). The generated contract
   carries the typed boundary: an `<Action>Payload` JSDoc typedef per action in `src/gen/contract.js`, and the `Ask`,
