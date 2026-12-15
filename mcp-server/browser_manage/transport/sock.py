@@ -5,6 +5,7 @@ import socket
 from collections.abc import Callable
 from typing import Protocol
 
+from browser_manage.core.clock import Clock
 from browser_manage.shared.contract import REPLY_IDLE_S, REPLY_TRANSFER_S
 
 TIMEOUT_ERROR = "timeout waiting for extension"
@@ -12,22 +13,6 @@ TIMEOUT_ERROR = "timeout waiting for extension"
 RECV_BYTES = 1 << 20
 # A socket timeout is never set to 0 (that would make it non-blocking)
 MIN_TIMEOUT_S = 0.001
-
-
-class Clock(Protocol):
-    """Monotonic and wall-clock seconds and a sleep (core/clock.py's Clock, which the server injects; tests a fake)."""
-
-    def monotonic(self) -> float:
-        """Monotonic seconds."""
-        ...
-
-    def time(self) -> float:
-        """Wall-clock seconds."""
-        ...
-
-    def sleep(self, seconds: float) -> None:
-        """Wait (a FakeClock only moves)."""
-        ...
 
 
 class Conn(Protocol):

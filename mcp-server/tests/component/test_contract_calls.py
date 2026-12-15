@@ -17,7 +17,7 @@ import kit
 import fakes  # noqa: E402
 
 from browser_manage.shared.contract import ACTIONS, ActionName  # noqa: E402
-from browser_manage.tools import context  # noqa: E402
+from browser_manage.tools import actions, context  # noqa: E402
 
 MARK = "SECRET-7f3a"
 ODD: list[Any] = [None, "oops", 5, [1, "x", None], [{"id": "a", "url": None, "title": None, "groupInfo": "g", "groupId": None}],
@@ -169,9 +169,19 @@ def check_odd_answers_sweep() -> None:
           "no page text on stderr")
 
 
+def check_action_schema_props() -> None:
+    """[R6-ST-E3] every browser_action schema property that goes into the payload is a key of the contract's action payload; a stray one is named."""
+    props = list(kit.input_schema("browser_action")["properties"])
+    assert actions.stray_props(props) == [], actions.stray_props(props)
+    # A property added to the schema but not to contract/actions.json would be sent as is and refused by the extension
+    assert actions.stray_props([*props, "deltaZ"]) == ["deltaZ"]
+    print(f"PASS [R6-ST-E3] browser_action's {len(props)} schema properties: each is the tool's own or an action payload key")
+
+
 def main() -> None:
     """Run every check."""
-    kit.checks(check_ask_takes_action_names, check_named_actions_in_contract, check_fake_refuses_undeclared, check_odd_answers_sweep)
+    kit.checks(check_ask_takes_action_names, check_named_actions_in_contract, check_fake_refuses_undeclared, check_odd_answers_sweep,
+               check_action_schema_props)
 
 
 if __name__ == "__main__":

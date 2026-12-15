@@ -818,3 +818,62 @@ the format release.yml's notes step reads.
 
 **For the merger.** The live e2e (`scripts/e2e/`, with and without `WITH_BACK`), `scripts/mutate.py` on the merged
 tip, loading the unpacked extension in the owner's browser (reload it, restart the MCP server), and the tag push.
+
+## Round 6 WS-B: the Python findings of the v4.0.0 rescore (`browser_manage/**`, `native-host/**`)
+
+Each fix has a test titled with its item (`[R6-PY-…]`, `[R6-ST-…]`, `[R6-P4]`, `[R6-REC]`) that failed on the code
+before it; behaviour an agent can see has a `mcp-server/tests/golden/CHANGES.md` row (owner sign-off pending). Decisions:
+
+1. PY-C1/E2: an `unknown` PR state is kept `UNKNOWN_TTL_S` (60 s, on the same wall clock as the other entries), so a
+   cleanup report's tab loop reuses its prefetch's answer; the prefetch re-dates its unknown answers when it ends, so
+   one that outlasts the TTL (more than ~48 PRs on a hung gh) isn't asked again tab by tab. The report warns
+   `PR status unknown for N tab(s): ...` after any `no predictions` warning, counting only tabs with a PR number (gh is
+   never asked about `/pull/new/<branch>`).
+2. PY-C2: each call gets its own `ToolContext` copy (`dataclasses.replace`) with a `cancelled` Event, set when its
+   task is cancelled or when `App.close()` runs at the end of the stdio session (`serve()`'s `finally`). Checked
+   between `browser_batch` steps and between `browser_wait_for` slices (a 10-minute wait was the other loop of
+   extension calls). The extension call in flight still ends, and interpreter exit still joins the running threads
+   (concurrent.futures does): on purpose, so no handler is cut in the middle of a file write; queued calls are dropped
+   (`cancel_futures=True`).
+3. PY-C3 supersedes WS4 note 9: Pending's TTL runs on `time.monotonic` (the clients' deadlines do), so neither an NTP
+   step nor a Mac's sleep expires a request a client still waits for. The heartbeat is due when either clock moved
+   `HEARTBEAT_S` (`Host.until_heartbeat`): monotonic so a wall clock stepped back can't hold it off, wall so the first
+   ping after wake still goes at once. `last_seen` stays wall time (clients compare it with theirs).
+4. PY-C4: `core/profiles.no_profile(active)` is the one no-profile text (transport/profiles.resolve uses it);
+   `browser_record start` without a profile, or with a blank one, answers it before anything starts.
+5. PY-E1: console/network rows format odd fields as text (`_cell`: a JSON null is the column's default, `?` for a
+   method) or a dash (`_size`/`_clock` need a finite number; a timestamp past the platform's range is dashes too).
+6. PY-E3: a reply the host can't decode is still skipped (H3), but when its body starts `{"id": "<id>"` (the extension
+   sends `{id, result}` in that order) the link yields `{id, result: {error: "reply could not be relayed: ...",
+   retryable: false}}` for it, so its client is answered at once; one that decodes but can't be encoded again
+   (RecursionError one level short of the limit) gets the same error from `Host.relay`.
+7. PY-S1 (ambiguity, kept per the spec's wording): the code-folder rule is in `_named_error`, so it applies to reads
+   (`browser_upload`) as well as writes: one policy, as before. v4.0.0 allowed both. The `*.pth` suffix rule was
+   dropped after the cross-review (coordinator's call): Python runs a `.pth` only from a site folder, which the folder
+   rule refuses; elsewhere it is usually a PyTorch checkpoint.
+8. PY-S2: before the socket's owner check the client `lstat`s its folder: a real directory of this user with no group
+   or other write bit (the host's 0700 run dir or `/tmp/tab-manager-<uid>`), else refused without connecting.
+9. PY-T3: `client.TIMED_OUT` is `Sentinel.TIMED_OUT`; `send_to` returns `Any | Literal[Sentinel.TIMED_OUT]` (the
+   `Any` goes with WS-D's typed replies).
+10. ST-S6: `tools/catalog.py` re-exports each area (`from . import tabs as tabs`) and reads `MODULES` off its own
+    globals; app.py takes `catalog.REGISTRY`; cli.py relies on importing app. `scripts/gen/docs.py` (WS-C) still has
+    its own `TOOL_MODULES = catalog.MODULES`.
+11. ST-E3: `tools/actions.py` builds `ACTION_SCHEMA` as a constant and raises at import when a property that would go
+    into the payload isn't a key of the contract's `action` payload (`stray_props`).
+12. F5/F7 race (coordinator finding, completed after the cross-review): `write_out` opens the file's folder once, from
+    `/` one part of its real path at a time with `O_NOFOLLOW` (`files/policy.FOLDER_FLAGS`: search-only where the OS
+    has it, so a write-only drop box still works; a part swapped for a link since the realpath is refused), runs the
+    name checks (`named_error`: hidden, code folders, guarded dirs by name) on that real path and the inode walk up
+    through `..` (`held_folder_error`, F4 on what is open), then opens, replaces (random temp name + rename, both
+    relative to that fd) and unlinks only through it. A path ending in `/` is answered before any open, from the path as
+    given, with v4.0.0's macOS texts on every OS (the open's errno differs: EEXIST on macOS, EISDIR on Linux; v4.0.0's
+    tools, which check `out_path_error` first, already answered so everywhere). Upload bytes the server reads for the in-page fallback go through `RunDirFiles.read`: the whole
+    policy again on the real path read (a link re-pointed after the check), the same folder open, `O_NOFOLLOW`. Left as
+    is: the paths `browser_upload` sends for CDP's `DOM.setFileInputFiles` are opened by the browser by name. Risk 3
+    (no change): the quarantine tag (`xattr`) is set by path after the write through the fd, so a folder swapped in that
+    moment leaves the file untagged (F8) and may tag a file of the same name in the new target. Risk 4 (no change): the
+    `..` walk needs search permission on every real ancestor, so a folder mounted under a parent this user can't search
+    (a bind mount, a container) now fails with EACCES where v4.0.0 wrote.
+13. Recordings: `Recordings.start` swaps under its lock and returns the recording it replaced; `_start` deletes that
+    one's frame folder (two starts of one tab at once left the loser's folder behind, unpruned and missed by
+    `discard_all`).

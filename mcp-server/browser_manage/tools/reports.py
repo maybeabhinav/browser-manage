@@ -9,6 +9,7 @@ from typing import Any
 from browser_manage.analysis.classifier import (COLD_START_DECISIONS, DISPOSE_THRESHOLD, HIGH_CONFIDENCE_DECISIONS,
                                                 predict_dispose_probability, tab_features)
 from browser_manage.analysis.cleanup import COUNTED, SAFE_TO_CLOSE, categorize_tabs
+from browser_manage.analysis.prs import UNKNOWN, pr_slug
 from browser_manage.core.numbers import MS_PER_S
 from browser_manage.core.reply import ExtFailure
 from browser_manage.core.results import Args, Content, Failed, as_json, fail, text_of
@@ -101,10 +102,17 @@ def cleanup_report(ctx: ToolContext, args: Args) -> Report:
     learned = learning_data(ctx, args)
     cats = categorize_tabs(tabs, ctx.prs if args.get("check_prs", True) else None)
     report: dict[str, Any] = {"total": len(tabs)}
+    warnings = []
     # The categories don't need the learning data; without it the report only lacks predictions, and says so
     if isinstance(learned, Failed):
-        report["warnings"] = [f"no predictions: {text_of(learned)}"]
+        warnings.append(f"no predictions: {text_of(learned)}")
         learned = ([], {}, {})
+    # A PR gh couldn't tell counts as open (never offered for closing): a partial result names what failed (§3.1).
+    # Only tabs with a PR number: gh is never asked about /pull/new/<branch> (GitHub's "open a pull request" page)
+    if (unknown := sum(1 for t in cats["open_prs"] if t.get("pr_status") == UNKNOWN and pr_slug(t.get("url", "")))):
+        warnings.append(f"PR status unknown for {unknown} tab(s): gh missing, logged out or timed out")
+    if warnings:
+        report["warnings"] = warnings
     safe_to_close = []
     for cat in SAFE_TO_CLOSE:
         if (items := cats[cat]):

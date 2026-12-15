@@ -2,9 +2,11 @@
 reload, dialog, paint, visible, activate)."""
 
 import json
+from collections.abc import Iterable
 
 from browser_manage.core.results import Args, Content, Failed, text
-from browser_manage.shared.contract import PAINT_MS_MAX, PAINT_MS_MIN, SCROLL_DELTA_Y, SUB_ACTIONS, VISIBLE_MS_MAX
+from browser_manage.shared.contract import (PAINT_MS_MAX, PAINT_MS_MIN, PAYLOAD_SCHEMAS, SCROLL_DELTA_Y, SUB_ACTIONS,
+                                            VISIBLE_MS_MAX)
 
 from .context import ToolContext, ask
 from .registry import tool
@@ -22,6 +24,44 @@ if sorted(SUB_ACTION_ENUM) != sorted(SUB_ACTIONS):
                        f"{list(SUB_ACTIONS)}")
 
 
+def stray_props(props: Iterable[str]) -> list[str]:
+    """The schema properties that would go into the action payload (not NOT_PAYLOAD) but aren't its contract keys."""
+    return sorted(set(props) - set(NOT_PAYLOAD) - set(PAYLOAD_SCHEMAS["action"]["properties"]))
+
+
+ACTION_SCHEMA = schema({
+    **TAB_ID,
+    "action": {"type": "string", "enum": SUB_ACTION_ENUM},
+    "x": {"type": "number"}, "y": {"type": "number"},
+    "selector": {"type": "string"},
+    **REF_PROP,
+    "text": {"type": "string",
+             "description": "type: text (keep 1.10 as typed: --text='\"1.10\"'); click: visible text"},
+    "clear": {"type": "boolean", "default": False},
+    "key": {"type": "string"},
+    "url": {"type": "string"},
+    "deltaY": {"type": "number", "description": f"scroll px, default {SCROLL_DELTA_Y}"},
+    "deltaX": {"type": "number"},
+    "double": {"type": "boolean"}, "button": {"type": "string", "enum": ["left", "right", "middle"]},
+    "real": {"type": "boolean", "default": False},
+    "hard": {"type": "boolean", "default": False},
+    "accept": {"type": "boolean", "default": True},
+    "ms": {"type": "integer",
+           "description": f"paint {PAINT_MS_MIN}-{PAINT_MS_MAX}; visible up to {VISIBLE_MS_MAX}, 0 = off"},
+    "method": {"type": "string", "enum": ["screencast", "pump"], "description": "paint: frame source"},
+    "wait": {"type": "integer", "description": "Settle ms after the action (400)"},
+    "wait_until": {"type": "string", "enum": ["load", "none"], "default": "load"},
+    **OBSERVE_PROPS,
+    "screenshot": {"type": "boolean", "default": False},
+    "allow_focus": {"type": "boolean", "default": False},
+}, ["tab_id", "action"])
+# Every property but the tool's own (NOT_PAYLOAD) goes into the action payload as is: each must be a payload key of the
+# contract's `action` (contract/actions.json), so the hand-written schema can't drift from it
+if stray_props(ACTION_SCHEMA["properties"]):
+    raise RuntimeError(f"browser_action's schema has properties the action payload doesn't: "
+                       f"{stray_props(ACTION_SCHEMA['properties'])}")
+
+
 @tool("browser_action", "Act in a tab (background tabs too, no focus change). click by ref, selector, text (any case) "
       "or x,y (several: the visible topmost, `hit`); type text (\\n = Enter; clear=true replaces); key (Enter, "
       "Shift+Tab...); scroll; navigate url; back; forward; reload (hard=true: no cache); dialog (answer "
@@ -31,32 +71,7 @@ if sorted(SUB_ACTION_ENUM) != sorted(SUB_ACTIONS):
       "click/key starts, wait for load and settle (wait_until=none: don't). expect_text (case-sensitive if it has a "
       "capital)/selector/url then wait for that result (expect_gone: to vanish); not met in timeout_ms is an error, "
       "but the action was sent: don't repeat it blindly. Result: url, title, ready, `changed` (url/title, dialogs, "
-      "alerts, headings, new tabs; nothing=true). screenshot=true adds one.", schema({
-          **TAB_ID,
-          "action": {"type": "string", "enum": SUB_ACTION_ENUM},
-          "x": {"type": "number"}, "y": {"type": "number"},
-          "selector": {"type": "string"},
-          **REF_PROP,
-          "text": {"type": "string",
-                   "description": "type: text (keep 1.10 as typed: --text='\"1.10\"'); click: visible text"},
-          "clear": {"type": "boolean", "default": False},
-          "key": {"type": "string"},
-          "url": {"type": "string"},
-          "deltaY": {"type": "number", "description": f"scroll px, default {SCROLL_DELTA_Y}"},
-          "deltaX": {"type": "number"},
-          "double": {"type": "boolean"}, "button": {"type": "string", "enum": ["left", "right", "middle"]},
-          "real": {"type": "boolean", "default": False},
-          "hard": {"type": "boolean", "default": False},
-          "accept": {"type": "boolean", "default": True},
-          "ms": {"type": "integer",
-                 "description": f"paint {PAINT_MS_MIN}-{PAINT_MS_MAX}; visible up to {VISIBLE_MS_MAX}, 0 = off"},
-          "method": {"type": "string", "enum": ["screencast", "pump"], "description": "paint: frame source"},
-          "wait": {"type": "integer", "description": "Settle ms after the action (400)"},
-          "wait_until": {"type": "string", "enum": ["load", "none"], "default": "load"},
-          **OBSERVE_PROPS,
-          "screenshot": {"type": "boolean", "default": False},
-          "allow_focus": {"type": "boolean", "default": False},
-      }, ["tab_id", "action"]))
+      "alerts, headings, new tabs; nothing=true). screenshot=true adds one.", ACTION_SCHEMA)
 def browser_action(args: Args, ctx: ToolContext) -> Content:
     payload = {k: v for k, v in args.items() if k not in NOT_PAYLOAD}
     payload["allowFocus"] = args.get("allow_focus", False)

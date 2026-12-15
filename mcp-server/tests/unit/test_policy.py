@@ -13,7 +13,7 @@ from collections.abc import Iterator
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "component"))
 import kit  # noqa: E402
 
-from browser_manage.files.policy import guarded_dirs, out_path_error, path_policy_error  # noqa: E402
+from browser_manage.files.policy import CODE_REFUSAL, guarded_dirs, out_path_error, path_policy_error  # noqa: E402
 
 HIDDEN = "hidden or inside a hidden folder"
 LIBRARY = "inside ~/Library"
@@ -63,6 +63,31 @@ def check_hidden_parts() -> None:
     print("PASS [F1] hidden files and folders refused (also via '..'); dotted names that aren't hidden pass")
 
 
+def check_code_dirs() -> None:
+    """[R6-PY-S1] any path through site-packages, dist-packages or node_modules (any case) is refused; near names and a .pth elsewhere pass."""
+    d = tempfile.mkdtemp()
+    with env(**no_xdg()):
+        for p in (os.path.join(d, "lib", "python3.13", "site-packages", "zz.pth"), os.path.join(d, "Site-Packages", "m.py"),
+                  os.path.join(d, "dist-packages", "a", "b.txt"), os.path.join(d, "node_modules", "pkg", "index.js"),
+                  "/opt/homebrew/lib/python3.11/site-packages/zz_bm_probe.pth"):
+            assert why(p) == CODE_REFUSAL, (p, why(p))
+        # A .pth runs only from a site folder (refused above): elsewhere it is a file like any other (a PyTorch checkpoint)
+        for p in (os.path.join(d, "site-packages.txt"), os.path.join(d, "my_node_modules", "x"), os.path.join(d, "x.pth.txt"), os.path.join(d, "pth"),
+                  os.path.join(d, "resnet50.pth"), os.path.join(d, "x.PTH")):
+            assert why(p) == "", (p, why(p))
+        # run_script's out_path into a site dir: refused before the extension is asked, nothing written (rescore 5 B3's repro)
+        site = os.path.join(d, "lib", "python3.13", "site-packages")
+        os.makedirs(site)
+        for out, refused in ((os.path.join(site, "zz.pth"), True), (os.path.join(d, "model.pth"), False)):
+            ext = kit.fake(("runScript", {"result": "import sys; print('pth ran')", "type": "string"}))
+            content, failed = kit.run("browser_run_script", {"tab_id": 1, "code": "x", "out_path": out, "profile": "work"}, ext)
+            if refused:
+                assert failed and content == [f"Error: refusing to write {out}: {CODE_REFUSAL}"] and ext.calls == [] and not os.path.exists(out), content
+            else:
+                assert not failed and os.path.exists(out), content
+    print("PASS [R6-PY-S1] site-packages/dist-packages/node_modules paths refused (any case), before any extension call; a .pth elsewhere passes")
+
+
 def check_library_casefold() -> None:
     """[F2] ~/Library is guarded case-insensitively, for $HOME and for the account's real home when HOME points elsewhere."""
     d = tempfile.mkdtemp()
@@ -73,6 +98,23 @@ def check_library_casefold() -> None:
             assert LIBRARY in why(p), (p, why(p))
         assert why(os.path.join(d, "Libraryx", "f")) == "" and why(os.path.join(d, "my-Library")) == "", why(os.path.join(d, "Libraryx", "f"))
     print("PASS [F2] ~/Library refused in any case, with HOME elsewhere too (the account's real home); Libraryx is not it")
+
+
+def check_no_passwd_entry() -> None:
+    """[R6-PY-S4] a uid without a passwd entry (containers) still gets the policy: $HOME's Library guarded, no KeyError."""
+    def missing(uid: int) -> pwd.struct_passwd:
+        """getpwuid for a uid the passwd database doesn't know."""
+        raise KeyError(f"getpwuid(): uid not found: {uid}")
+    home, real = tempfile.mkdtemp(), pwd.getpwuid
+    pwd.getpwuid = missing
+    try:
+        with env(HOME=home, **no_xdg()):
+            assert (os.path.join(home, "Library"), "~/Library") in guarded_dirs(kit.RUN)
+            assert LIBRARY in why(os.path.join(home, "Library", "LaunchAgents", "x.plist"))
+            assert why(os.path.join(home, "out.json")) == ""
+    finally:
+        pwd.getpwuid = real
+    print("PASS [R6-PY-S4] no passwd entry for the uid: $HOME's ~/Library still refused, other paths pass, no KeyError")
 
 
 def check_xdg_dirs() -> None:
@@ -191,7 +233,7 @@ def check_upload_reads_too() -> None:
 
 def main() -> None:
     """Run every check."""
-    kit.checks(check_hidden_parts, check_library_casefold, check_xdg_dirs, check_run_dir, check_given_and_real_path, check_inode_walk,
+    kit.checks(check_hidden_parts, check_code_dirs, check_no_passwd_entry, check_library_casefold, check_xdg_dirs, check_run_dir, check_given_and_real_path, check_inode_walk,
                check_out_path_error, check_upload_reads_too)
 
 

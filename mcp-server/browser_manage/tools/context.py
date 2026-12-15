@@ -3,6 +3,7 @@
 # Handlers are plain sync functions (args, ctx) -> Content (D4). Tests build a ToolContext around FakeExtension and
 # FakeClock; app.py around the real ExtensionClient. No tool module holds a transport of its own (X1), and a raw reply
 # is read through reply_fields() or .get(), never indexed (X2)
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import UnionType
@@ -23,13 +24,16 @@ T = TypeVar("T")
 
 @dataclass
 class ToolContext:
-    """The extension port, the clock, the run dir's files, PR status lookups and the live recordings."""
+    """The extension port, the clock, the run dir's files, PR lookups, the live recordings, the call's cancel flag."""
 
     ext: ExtensionPort
     clock: Clock
     files: RunDirFiles
     prs: PrStatus = field(default_factory=PrStatus)
     recordings: Recordings = field(default_factory=Recordings)
+    # Set when the call was cancelled or the session ended (app.py gives each call its own): a handler that makes
+    # several extension calls checks it between them (browser_batch's steps, browser_wait_for's slices)
+    cancelled: threading.Event = field(default_factory=threading.Event)
 
 
 def profile_of(args: Mapping[str, Any]) -> str | None:

@@ -17,7 +17,7 @@ from bm_shared import runtime, wire
 from bm_shared.contract import HEARTBEAT_S, MAX_TO_EXTENSION_BYTES
 
 from .clients import ClientHub
-from .link import ExtensionLink
+from .link import UNRELAYED, ExtensionLink
 from .listener import Listener
 from .log import Log, shown
 from .pending import Pending
@@ -35,17 +35,18 @@ class Host:
     """One host process: the extension's frames, the socket clients, the requests between them, the registry entry."""
 
     def __init__(self, run_dir: str, link: ExtensionLink, log: Log, sel: selectors.BaseSelector | None = None,
-                 now: Callable[[], float] = time.time) -> None:
+                 now: Callable[[], float] = time.time, mono: Callable[[], float] = time.monotonic) -> None:
         """A host for the private run_dir; it listens once the extension identifies its profile."""
         self.run_dir, self.link, self.log = run_dir, link, log
         self.sel = sel or selectors.DefaultSelector()
-        self.now = now
+        # Wall time stamps the registry's last_seen (clients compare it with theirs); monotonic time runs the TTLs
+        self.now, self.mono = now, mono
         self.pid = os.getpid()
         # Where a socket goes when its path in run_dir would be too long (runtime.socket_path)
         self.fallback_root = runtime.SOCK_FALLBACK_ROOT
         self.registry = RegistryFile(runtime.registry_path(run_dir))
         self.listener = Listener()
-        self.pending: Pending[socket.socket] = Pending(now=now, pid=self.pid)
+        self.pending: Pending[socket.socket] = Pending(now=mono, pid=self.pid)
         self.clients = ClientHub(self.sel, log, self.forward, self._client_gone)
         # (browser, profile) once identified: the registry key and the socket's name come from it
         self.identity: tuple[str, str] | None = None
@@ -76,7 +77,16 @@ class Host:
                 # A late answer: its client timed out and left, or the entry expired; nobody waits for it
                 self.log.line(f"Dropped reply for unknown id {shown(mid)}")
                 return
-            self.clients.reply(waiting[0], waiting[1], message.get("result"))
+            self.relay(waiting[0], waiting[1], message.get("result"))
+
+    def relay(self, conn: socket.socket, client_id: object, result: object) -> None:
+        """Send a reply to the client waiting for it; one that can't be encoded again answers with an error instead."""
+        try:
+            self.clients.reply(conn, client_id, result)
+        except (ValueError, RecursionError) as e:
+            # Decoded, but nested one level too deep to encode again: the client hears it now, not after its budget
+            self.log.line(f"Couldn't relay a reply: {type(e).__name__}")
+            self.clients.reply(conn, client_id, {"error": UNRELAYED.format(e), "retryable": False})
 
     def identify(self, payload: dict[str, Any]) -> None:
         """The extension said which browser and profile it is: listen on that profile's socket and register it."""
@@ -211,12 +221,18 @@ class Host:
         """The event loop over the extension's stdin and the socket, waking at least once per heartbeat."""
         os.set_blocking(self.link.fileno(), False)
         self.sel.register(self.link.fileno(), selectors.EVENT_READ, STDIN)
-        last = self.now()
+        last = (self.now(), self.mono())
         while True:
-            self.step(max(0.0, last + HEARTBEAT_S - self.now()))
-            if self.now() - last >= HEARTBEAT_S:
-                last = self.now()
+            self.step(self.until_heartbeat(last))
+            if self.until_heartbeat(last) == 0:
+                last = (self.now(), self.mono())
                 self.heartbeat()
+
+    def until_heartbeat(self, last: tuple[float, float]) -> float:
+        """Seconds until the next heartbeat (0: due): HEARTBEAT_S after the last one (wall, monotonic), either clock."""
+        # Monotonic: a wall clock stepped back (NTP) can't hold it off for the size of the step. Wall: a Mac's sleep
+        # counts (monotonic time stands still meanwhile), so the first ping after wake goes at once
+        return max(0.0, min(last[0] + HEARTBEAT_S - self.now(), last[1] + HEARTBEAT_S - self.mono()))
 
     def cleanup(self) -> None:
         """Exit hook: the socket file and the registry entry go away with the process."""

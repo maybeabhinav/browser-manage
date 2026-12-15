@@ -5,11 +5,11 @@ import os
 from collections.abc import Callable
 from typing import cast
 
+from browser_manage.core.clock import Clock
+from browser_manage.core.profiles import key, label, match, no_profile
 from browser_manage.core.reply import ProfileInfo
 from browser_manage.shared import runtime
 from browser_manage.shared.contract import STALE_ENTRY_S
-
-from .sock import Clock
 
 # A registry entry as the host writes it: {browser, profile, name, sock, pid, last_seen, ext_version?, protocol?}
 ProfileEntry = ProfileInfo
@@ -25,7 +25,8 @@ def read_registry(path: str) -> list[ProfileEntry]:
             if os.fstat(f.fileno()).st_uid != os.getuid():
                 return []
             registry = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
+        # Missing, unreadable, not JSON, or nested past json's limit: no profiles (hosts rewrite it on their next pong)
         return []
     if not isinstance(registry, dict):
         return []
@@ -54,32 +55,10 @@ def active_profiles(entries: list[ProfileEntry], clock: Clock, alive: Alive,
     return [e for e in entries if now - e["last_seen"] < STALE_ENTRY_S or (running(e) and alive(e))]
 
 
-def key(entry: ProfileEntry) -> str:
-    """The registry key of an entry, e.g. 'edge-54f24d93'."""
-    return f"{entry.get('browser')}-{entry.get('profile')}"
-
-
-def label(entry: ProfileEntry) -> str:
-    """'work (edge-54f24d93)' for a named profile, else 'edge-54f24d93'."""
-    return f"{entry['name']} ({key(entry)})" if entry.get("name") else key(entry)
-
-
 def named_by(profile: str, entries: list[ProfileEntry]) -> list[ProfileEntry]:
     """The entries `profile` could name (popup name, or a part of the key): the only ones match picks from."""
     needle = profile.strip().lower()
     return [e for e in entries if e.get("name") == needle or needle in key(e).lower()] if needle else []
-
-
-def match(profile: str, active: list[ProfileEntry]) -> list[ProfileEntry]:
-    """The entries of `active` `profile` names: popup name ('work'), else the exact key, else every key holding it."""
-    needle = profile.strip().lower()
-    if not needle:
-        return []
-    named = [e for e in active if e.get("name") == needle]
-    if named:
-        return named
-    exact = [e for e in active if key(e).lower() == needle]
-    return exact or [e for e in active if needle in key(e).lower()]
 
 
 def resolve(profile: str | None, entries: list[ProfileEntry], clock: Clock, alive: Alive,
@@ -89,8 +68,7 @@ def resolve(profile: str | None, entries: list[ProfileEntry], clock: Clock, aliv
     # extension hangs slows the calls naming it, not every call. Errors list every live profile
     if not profile:
         # No default: with several profiles a guess acts on the wrong browser
-        live = active_profiles(entries, clock, alive, running)
-        return f"no profile given: pass profile (--profile=...), one of {[label(e) for e in live]}"
+        return no_profile(active_profiles(entries, clock, alive, running))
     candidates = named_by(profile, entries)
     matches = match(profile, active_profiles(candidates, clock, alive, running))
     if len(matches) > 1:

@@ -19,7 +19,9 @@ import fakes  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from browser_manage.core.results import Failed  # noqa: E402
+from browser_manage.files.store import RunDirFiles  # noqa: E402
 from browser_manage.tools import record  # noqa: E402
+from browser_manage.tools.context import ToolContext  # noqa: E402
 from browser_manage.tools.pipeline import run_tool  # noqa: E402
 from browser_manage.tools.recordings import record_key  # noqa: E402
 
@@ -217,6 +219,19 @@ def check_keys_per_profile() -> None:
     print("PASS record keys: per profile + tab (edge-aaa and edge-aaab apart), no profile with two recordings of the tab is an error")
 
 
+def check_start_needs_profile() -> None:
+    """[R6-PY-C4] start without a profile (or a blank one) is refused with the text the transport gives any call without one: no recording, folder or screenshot."""
+    ext = port(entry("aaa"), entry("54f24d93", "work"))
+    ctx = kit.make_ctx(ext)
+    folders = [n for n in os.listdir(kit.RUN) if n.startswith(record.REC_PREFIX)]
+    for none in ({}, {"profile": ""}, {"profile": "  "}):
+        content, failed = call(ctx, "browser_record", {"tab_id": 7, "action": "start", **none})
+        assert failed and content == ["Error: no profile given: pass profile (--profile=...), one of ['edge-aaa', 'work (edge-54f24d93)']"], content
+    assert ext.calls == [] and not ctx.recordings.records_tab(7), ext.call_log
+    assert [n for n in os.listdir(kit.RUN) if n.startswith(record.REC_PREFIX)] == folders, os.listdir(kit.RUN)
+    print("PASS [R6-PY-C4] record start without a profile: refused (the transport's no-profile text); no recording, frames folder or screenshot")
+
+
 def check_key_names_profile() -> None:
     """A profile argument names its connected entry (rewrite-notes WS5 decision 7): 'work' and edge-54f24d93 are one recording."""
     ext = port(entry("aaa"), entry("54f24d93", "work"))
@@ -262,9 +277,46 @@ def check_concurrent_frames() -> None:
     print("PASS record: 20 concurrent screenshots all kept (22 frames, 22 files), discard_all deletes every recording and its folder")
 
 
+class StartsMeet(RunDirFiles):
+    """Run-dir files whose new frame folders wait until every concurrent start has made one (they all passed the discard)."""
+
+    def __init__(self, starts: int) -> None:
+        """Files in kit's run dir; a barrier for this many starts."""
+        super().__init__(kit.RUN, clock=fakes.FakeClock())
+        self.barrier = threading.Barrier(starts, timeout=120)
+
+    def new_tmp_dir(self, prefix: str) -> str:
+        """A new frame folder, once every start has one."""
+        path = super().new_tmp_dir(prefix)
+        self.barrier.wait()
+        return path
+
+
+def check_concurrent_starts() -> None:
+    """[R6-REC] 8 starts of one tab at once leave one recording and one frames folder (the replaced ones' deleted); discard_all leaves none."""
+    files = StartsMeet(8)
+    ctx = ToolContext(ext=port(entry("aaa")), clock=fakes.FakeClock(), files=files)
+    prefix = f"{record.REC_PREFIX}9-p{files.pid}-"
+    results: list[bool] = []
+    threads = [threading.Thread(target=lambda: results.append(call(ctx, "browser_record", {"tab_id": 9, "action": "start", "profile": "edge-aaa"})[1]))
+               for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    folders = [n for n in os.listdir(kit.RUN) if n.startswith(prefix)]
+    assert results == [False] * 8 and len(folders) == 1, (results, folders)
+    rec = ctx.recordings.lookup(("edge-aaa", 9), 9, any_profile=False)
+    assert rec is not None and os.path.basename(rec.dir) == folders[0], (rec, folders)
+    ctx.recordings.discard_all(files)
+    assert [n for n in os.listdir(kit.RUN) if n.startswith(prefix)] == [], os.listdir(kit.RUN)
+    print("PASS [R6-REC] 8 concurrent starts of a tab: one recording, one frames folder (the 7 replaced deleted); none after discard_all")
+
+
 def main() -> None:
     """Run every check."""
-    kit.checks(check_frames_and_status, check_export_gif, check_fps, check_restart, check_keys_per_profile, check_key_names_profile,
+    kit.checks(check_frames_and_status, check_export_gif, check_fps, check_restart, check_keys_per_profile, check_start_needs_profile,
+               check_key_names_profile, check_concurrent_starts,
                check_concurrent_frames)
 
 

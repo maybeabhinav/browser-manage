@@ -262,6 +262,31 @@ def check_one_clamp() -> None:
     print("PASS [core/numbers] no min(max(...)) clamp inlined in tools/")
 
 
+def top_names(name: str) -> set[str]:
+    """The functions and classes a module defines at its top level, a leading underscore dropped."""
+    return {n.name.lstrip("_") for n in tree(name).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+
+
+def check_transport_reuses_core() -> None:
+    """[R6-ST-S1] transport/ defines nothing core/ already does (the Clock protocol, profile key/label/match, the clamp): it imports them."""
+    core = {n for m in MODULES if layer(m) == "core" for n in top_names(m)}
+    copies = [f"{m}: {n}" for m in MODULES if layer(m) == "transport" for n in sorted(top_names(m) & core)]
+    assert not copies, f"transport/ re-declares core/: {copies}"
+    print("PASS [R6-ST-S1] transport/ re-declares no core/ function or class (Clock, key, label, match, clamp come from core/)")
+
+
+def check_catalog_lists_once() -> None:
+    """[R6-ST-S6] tools/catalog.py imports each tool area once (re-exported) and restates them nowhere; no module keeps an unused TOOL_MODULES."""
+    body = tree(f"{ROOT_NAME}.tools.catalog").body
+    imported = [a.name for n in body if isinstance(n, ast.ImportFrom) and n.level == 1 and not n.module for a in n.names]
+    assert sorted(imported) == sorted(AREAS) and len(set(imported)) == len(imported), imported
+    restated = [ast.unparse(n)[:80] for n in body if isinstance(n, ast.Assign) and isinstance(n.value, (ast.Tuple, ast.List))]
+    assert not restated, f"catalog.py restates its imports: {restated}"
+    kept = [m for m in MODULES for n in tree(m).body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "TOOL_MODULES" for t in n.targets)]
+    assert not kept, f"TOOL_MODULES (an unused copy of catalog's list) in {kept}"
+    print(f"PASS [R6-ST-S6] catalog.py imports the {len(imported)} tool areas once, in listing order, restated nowhere; no TOOL_MODULES copy")
+
+
 # PV1 (§3.5): URL literals the server may hold. The browser's own pages, GitHub (the PR lookups gh makes when
 # check_prs=true) and Google Docs paths matched on the open tab; generated modules are checked from their sources
 URL = re.compile(r"\b([a-z][a-z0-9+.-]*)://([A-Za-z0-9.-]*)")
@@ -310,7 +335,7 @@ def main() -> None:
     failed = []
     for check in (check_layers_known, check_import_order, check_no_cycles, check_tools_never_import_transport, check_areas_independent,
                   check_clock_only, check_sockets_only_in_transport, check_writes_only_in_files, check_every_extension_call_through_ask,
-                  check_no_raw_reply_indexing, check_one_clamp, check_url_literals, check_rules_bite):
+                  check_no_raw_reply_indexing, check_one_clamp, check_transport_reuses_core, check_catalog_lists_once, check_url_literals, check_rules_bite):
         try:
             check()
         except AssertionError as e:

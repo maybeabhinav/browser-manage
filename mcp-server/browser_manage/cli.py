@@ -10,11 +10,11 @@ from typing import Any
 from urllib.parse import urlparse
 
 from browser_manage.analysis.classifier import COLD_START_DECISIONS, HIGH_CONFIDENCE_DECISIONS
+# app wires every tool module (tools/catalog.py): the registry is full before a command runs one
 from browser_manage.app import make_context, server_version
 from browser_manage.core.numbers import MS_PER_S
 from browser_manage.core.results import Failed, text_of
 from browser_manage.shared.contract import DECISION_LOG_CAP
-from browser_manage.tools import catalog
 from browser_manage.tools.context import ToolContext
 from browser_manage.tools.pipeline import run_tool
 
@@ -272,9 +272,6 @@ def main(argv: list[str] | None = None, ctx: ToolContext | None = None,
     _, fn = COMMANDS[args[0]]
     fn(ctx or make_context(server_version()), resolve_profile(args[1] if len(args) > 1 else None, table))
 
-
-# The tools must be registered before a command runs them
-TOOL_MODULES = catalog.MODULES
 
 if __name__ == '__main__':
     main()

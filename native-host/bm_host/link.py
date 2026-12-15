@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import sys
 from collections.abc import Iterator
 from typing import Any, BinaryIO
@@ -15,6 +16,10 @@ from .log import Log
 
 # One read from the extension takes at most this much
 READ_BYTES = 1 << 20
+# The id an undecodable reply starts with (the extension sends {id, result} in that order): its client is answered with
+# an error at once instead of waiting out its whole budget (and then hearing that the tab is busy)
+REPLY_ID = re.compile(rb'\{\s*"id"\s*:\s*"([A-Za-z0-9_-]{1,64})"')
+UNRELAYED = "reply could not be relayed: {}"
 
 
 class ExtensionLink:
@@ -66,6 +71,10 @@ class ExtensionLink:
             if not isinstance(message, dict):
                 # Skipped, not the end of the drain: the frames behind it still go to their clients
                 self.log.line(f"Dropped undecodable message ({len(body)} bytes)")
+                rid = REPLY_ID.match(body)
+                if rid:
+                    why = UNRELAYED.format(f"the host couldn't decode the extension's answer ({len(body)} bytes)")
+                    yield {"id": rid.group(1).decode(), "result": {"error": why, "retryable": False}}
                 continue
             # What arrived, not what it holds: replies carry page text, scripts' results and screenshots
             self.log.message("Received", message.get("action") or "reply", message.get("id"), len(body))

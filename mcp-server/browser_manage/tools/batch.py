@@ -48,6 +48,9 @@ def browser_batch(args: Args, ctx: ToolContext) -> Content:
     out: Content = []
     failed: list[str] = []
     for i, step in enumerate(steps):
+        if ctx.cancelled.is_set():
+            # The call was cancelled (its client went away, or the session ended): the steps left never run
+            return Failed([text(f"Error: cancelled; {len(steps) - i} of {len(steps)} step(s) not run"), *out])
         name, result = _step(step, profile, ctx)
         # The step's own verdict (a Failed result), not its text: a failed auto-screenshot after a successful action
         # isn't a failed step, a failed screenshot step is

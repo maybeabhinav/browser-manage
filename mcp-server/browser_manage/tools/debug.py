@@ -6,7 +6,7 @@ import json
 from typing import Any
 
 from browser_manage.core.clock import local_time
-from browser_manage.core.numbers import KIB, MIB, MS_PER_S, clamp
+from browser_manage.core.numbers import KIB, MIB, MS_PER_S, clamp, is_finite
 from browser_manage.core.results import Args, Content, Failed, fail, text
 from browser_manage.shared.contract import BODY_CAP, DEBUG_BUFFER_CAP, DURATION_MAX_MS, READ_LIMIT
 
@@ -21,18 +21,28 @@ SHOWN = 200
 BODY_CAP_K = BODY_CAP // 1000
 
 
-def _clock(ms: float | None) -> str:
-    """HH:MM:SS.mmm for an epoch-ms timestamp."""
-    if not ms:
+# A row is the extension's data, typed by nothing: a field that isn't what it should be shows as text or a dash, and
+# never fails the listing (rescore 5 PY-E1)
+def _clock(ms: object) -> str:
+    """HH:MM:SS.mmm for an epoch-ms timestamp; dashes for anything else (or one past the platform's time range)."""
+    if not is_finite(ms) or not ms:
         return "--:--:--"
-    return local_time("%H:%M:%S", ms / MS_PER_S) + f".{int(ms) % MS_PER_S:03d}"
+    try:
+        return local_time("%H:%M:%S", ms / MS_PER_S) + f".{int(ms) % MS_PER_S:03d}"
+    except (OverflowError, OSError, ValueError):
+        return "--:--:--"
 
 
-def _size(n: int | None) -> str:
-    """Compact byte count."""
-    if n is None:
+def _size(n: object) -> str:
+    """Compact byte count; a dash for anything but a finite number."""
+    if not is_finite(n):
         return "-"
     return f"{n}B" if n < KIB else f"{n / KIB:.1f}KB" if n < MIB else f"{n / MIB:.1f}MB"
+
+
+def _cell(value: object, default: str = "") -> str:
+    """A row's field as text for a padded column (JSON null: the default)."""
+    return default if value is None else str(value)
 
 
 def _header(r: dict[str, Any], noun: str) -> str:
@@ -68,7 +78,7 @@ def _console_line(m: dict[str, Any]) -> str:
     line = m.get("line")
     where = f"  ({url}:{line})" if url and line else f"  ({url})" if url else ""
     src = "" if m.get("source") == "console" else f"[{m.get('source')}] "
-    return f"{_clock(m.get('ts'))} {m.get('level', ''):<7} {src}{m.get('text', '')}{where}"
+    return f"{_clock(m.get('ts'))} {_cell(m.get('level')):<7} {src}{m.get('text', '')}{where}"
 
 
 @tool("browser_read_console", "Read a tab's console (console.*, exceptions, browser log). Starts capture if off (the "
@@ -121,7 +131,7 @@ def _request_line(q: dict[str, Any]) -> str:
     redirects = q.get("redirects")
     extra = (" cached" if q.get("cached") else "") + (f" redirects={redirects}" if redirects else "")
     dur = f"{d}ms" if (d := q.get("durationMs")) is not None else "-"
-    return (f"{q.get('requestId')}  {q.get('method', '?'):<6} {status!s:<6} {(q.get('type') or '-'):<10} "
+    return (f"{q.get('requestId')}  {_cell(q.get('method'), '?'):<6} {status!s:<6} {str(q.get('type') or '-'):<10} "
             f"{_size(q.get('size')):>8} {dur:>7}  {q.get('url', '')}{extra}")
 
 

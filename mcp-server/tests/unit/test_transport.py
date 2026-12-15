@@ -6,6 +6,7 @@
 import atexit
 import contextlib
 import copy
+import enum
 import errno
 import inspect
 import json
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
+import typing
 from typing import Any
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +36,7 @@ import fakes  # noqa: E402
 import golden  # noqa: E402
 from fake_net import CLOSE, HANG, RESET, FakeNet, chunks, endless, raw, reply  # noqa: E402
 
+from browser_manage.core import profiles as core_profiles  # noqa: E402
 from browser_manage.core.reply import ExtFailure, Ok, from_wire  # noqa: E402
 from browser_manage.shared import contract as C  # noqa: E402
 from browser_manage.transport import budget, client, profiles  # noqa: E402
@@ -246,6 +249,20 @@ def check_match_order() -> None:
     print("PASS [TR1] popup name, then exact key, then key part; labels 'name (key)' or the key")
 
 
+def check_exact_key_beats_containing() -> None:
+    """[TR1] [R6-P4] an exact key beats a key that contains it: edge-a names edge-a, not edge-ab too (the server's and the tools' match)."""
+    a, ab = entry("a", None), entry("ab", None)
+    clock, net, c = world([a, ab])
+    for want, asked in ((a, "edge-a"), (a, " EDGE-A "), (ab, "edge-ab")):
+        net.hosts.clear()
+        net.host(want["sock"], {"getTabs": [{"via": key(want)}]})
+        same(call(c, "getTabs", profile=asked), Ok({"via": key(want)}))
+    same(call(c, "getTabs", profile="edge"), failure(f"Profile 'edge' matches several: {[label(a), label(ab)]}; pass a full key or popup name"))
+    # The tools resolve a profile argument with the same function (core/profiles.py: record keys, search_all_tabs)
+    assert core_profiles.match("edge-a", [ab, a]) == [a] and core_profiles.match("dge-a", [ab, a]) == [ab, a]
+    print("PASS [TR1] [R6-P4] an exact key wins over a longer key holding it (edge-a vs edge-ab); a part of both stays ambiguous")
+
+
 def check_wrong_typed_entries() -> None:
     """[TR1] entries of the wrong shape or types are skipped like stale ones, never used or crashed on (r5)."""
     good = entry("ok1", "work")
@@ -283,6 +300,23 @@ def check_corrupt_registry() -> None:
         same(call(c, "getTabs", profile="work"), failure("Profile 'work' not found. Active: []"))
         assert net.exchanges == []
     print("PASS [TR1] missing, non-JSON or non-object registry: no profiles, 'not found' with none active")
+
+
+def check_deep_registry() -> None:
+    """[TR1] [R6-PY-E4] a registry nested past json's recursion limit means no profiles, not a RecursionError on every call."""
+    deep = b'{"edge-a1": ' + b"[" * 100_000 + b"]" * 100_000 + b"}"
+    try:
+        json.loads(deep)
+    except RecursionError:
+        pass
+    else:
+        print(f"PASS [TR1] [R6-PY-E4] Python {sys.version.split()[0]} decodes a 100000-deep registry: nothing to recover from")
+        return
+    clock, net, c = world(deep)
+    assert c.profiles() == [], c.profiles()
+    same(call(c, "getTabs", profile="work"), failure("Profile 'work' not found. Active: []"))
+    assert net.exchanges == []
+    print("PASS [TR1] [R6-PY-E4] a 100000-deep registry: no profiles, 'not found' with none active, no RecursionError")
 
 
 def check_stale_entries() -> None:
@@ -359,6 +393,44 @@ def check_socket_owner() -> None:
         same(call(c, "getTabs"), failure(f"refusing to connect to {work['sock']}: it belongs to another user", retryable=False))
     assert net.exchanges == [] and net.sockets == 0, (net.exchanges, net.sockets)
     print("PASS [TR7] another user's socket: refused with BASE's text, no connection made")
+
+
+def check_socket_folder() -> None:
+    """[TR7] [R6-PY-S2] a socket whose folder others may change, or that isn't this user's own real directory, is refused before connecting."""
+    def folder(mode: int) -> str:
+        """A new folder in the run dir with this mode."""
+        d = tempfile.mkdtemp(prefix="f", dir=RUN)
+        os.chmod(d, mode)
+        return d
+    real = folder(0o700)
+    link = os.path.join(RUN, "lnk")
+    os.symlink(real, link)
+    cases = [(folder(0o770), "its folder can be changed by other users"), (folder(0o702), "its folder can be changed by other users"),
+             (link, "its folder is not a directory owned by this user"), (real, "its folder is not a directory owned by this user")]
+    for i, (d, why) in enumerate(cases):
+        sock = sock_file(os.path.join(d, f"edge-f{i}.sock")) if d != link else os.path.join(link, f"edge-f{i}.sock")
+        if d == link:
+            sock_file(os.path.join(real, f"edge-f{i}.sock"))
+        work = entry(f"f{i}", "work", sock=sock)
+        clock, net, c = world([work])
+        net.host(sock, {"getTabs": [TABS]})
+        with foreign(real) if i == 3 else contextlib.nullcontext():
+            same(call(c, "getTabs"), failure(f"refusing to connect to {sock}: {why}", retryable=False))
+        assert net.exchanges == [] and net.sockets == 0, (d, net.exchanges, net.sockets)
+    # The same socket in its own 0700 folder of this user is used
+    work = entry("f3", "work", sock=os.path.join(real, "edge-f3.sock"))
+    clock, net, c = world([work])
+    net.host(work["sock"], {"getTabs": [TABS]})
+    same(call(c, "getTabs"), Ok(TABS))
+    print("PASS [TR7] [R6-PY-S2] a socket in a group/other-writable, symlinked or foreign folder is refused (no connection); in a 0700 one of ours it's used")
+
+
+def check_timed_out_sentinel() -> None:
+    """[R6-PY-T3] send_to's no-answer value is a one-member Enum named in its return type, not an untyped object()."""
+    hints = typing.get_type_hints(client.ExtensionClient.send_to)
+    assert isinstance(client.TIMED_OUT, enum.Enum) and list(type(client.TIMED_OUT)) == [client.TIMED_OUT], client.TIMED_OUT
+    assert typing.Literal[client.TIMED_OUT] in typing.get_args(hints["return"]), hints["return"]
+    print("PASS [R6-PY-T3] TIMED_OUT is a one-member Enum, and send_to's return type names Literal[TIMED_OUT]")
 
 
 def check_request_too_large() -> None:
@@ -684,8 +756,8 @@ def check_skew_hint() -> None:
 def main() -> None:
     """Run every check; list the failures at the end."""
     failed = []
-    checks = [check_no_profile, check_ambiguous_and_not_found, check_match_order, check_wrong_typed_entries, check_corrupt_registry,
-              check_stale_entries, check_stale_ping_only_requested, check_registry_read_once, check_registry_owner, check_socket_owner,
+    checks = [check_no_profile, check_ambiguous_and_not_found, check_match_order, check_exact_key_beats_containing, check_wrong_typed_entries, check_corrupt_registry, check_deep_registry,
+              check_stale_entries, check_stale_ping_only_requested, check_registry_read_once, check_registry_owner, check_socket_owner, check_socket_folder, check_timed_out_sentinel,
               check_request_too_large, check_one_deadline, check_reply_still_arriving, check_newline_in_chunks, check_os_errors,
               check_bad_replies, check_wire_goldens, check_unsafe_never_resent, check_safe_unless_clear,
               check_resend_within_after_timeout, check_recovery_bounded, check_budget_used, check_skew_hint,

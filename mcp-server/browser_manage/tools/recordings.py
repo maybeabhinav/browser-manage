@@ -61,10 +61,12 @@ class Recordings:
         with self._lock:
             return any(k[1] == tab_id for k in self._recs)
 
-    def start(self, key: Key, rec: Recording) -> None:
-        """Begin a recording under key (an old one there was discarded first)."""
+    def start(self, key: Key, rec: Recording) -> Recording | None:
+        """Begin a recording under key; the one it replaced (another start of the tab ran meanwhile), for its folder."""
         with self._lock:
+            replaced = self._recs.get(key)
             self._recs[key] = rec
+        return replaced
 
     def frame_count(self, key: Key) -> int:
         """How many frames the recording under key has (0 when there is none)."""

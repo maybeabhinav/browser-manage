@@ -3,16 +3,25 @@
 # The order of the steps shows in what is called and what is refused: an input that two steps would both refuse is
 # refused by the earlier one, with its text, and nothing reaches the extension past a refusal. Texts are BASE's (the
 # goldens hold every one of them; these checks pin the order and the coercion table by name).
+import asyncio
+import contextlib
 import json
+import threading
 from typing import Any
 
 import kit
 
+from browser_manage.app import App  # noqa: E402
 from browser_manage.core.reply import Ok  # noqa: E402
+from browser_manage.core.results import Failed  # noqa: E402
+from browser_manage.shared.contract import WAIT_SLICE_MS  # noqa: E402
+from browser_manage.tools.pipeline import run_tool  # noqa: E402
 
 READ = {"url": "https://docs.example.com/a", "title": "Docs", "scroll": {"y": 0, "height": 900, "viewport": 900}, "nodes": 1,
         "tree": 'button "Go" [ref=1]', "chars": 19}
 CLOSE = {"closed": 3, "alreadyClosed": []}
+TAB = {"id": 5, "windowId": 1, "title": "Docs", "url": "https://docs.example.com/a", "groupId": -1}
+GET_TABS = {"tool": "browser_get_tabs_ext", "args": {}}
 OPENED = {"opened": 1, "tabIds": [21], "tabs": [{"tabId": 21, "url": "https://a.example.com/?x=1,2", "ready": "complete", "title": "A"}]}
 
 
@@ -169,11 +178,93 @@ def check_handler_gets_raw_value_for_any() -> None:
     print("PASS [PL1] an Ok answer reaches the handler unchanged")
 
 
+def check_cancelled_handlers_stop() -> None:
+    """[R6-PY-C2] a call's cancel flag stops browser_batch before its next step and browser_wait_for before its next slice."""
+    ctx = kit.make_ctx(kit.fake())
+
+    def cancel_then(answer: Any) -> Any:
+        """A scripted answer that cancels the call meanwhile (its client went away)."""
+        def reply(_: dict[str, Any]) -> Any:
+            ctx.cancelled.set()
+            return answer
+        return reply
+    ctx.ext.script("getTabs", cancel_then([TAB]))
+    out = run_tool("browser_batch", {"actions": [GET_TABS] * 3, "profile": "work"}, ctx)
+    assert isinstance(out, Failed) and kit.golden.content_json(out)[:2] == ["Error: cancelled; 2 of 3 step(s) not run",
+                                                                            "[0] browser_get_tabs_ext"], out
+    ctx.cancelled.clear()
+    ctx.ext.script("waitFor", cancel_then({"error": f"timed out after {WAIT_SLICE_MS}ms waiting for selector #a", "last": {}}))
+    run_tool("browser_wait_for", {"tab_id": 5, "selector": "#a", "timeout_ms": 3 * WAIT_SLICE_MS, "profile": "work"}, ctx)
+    assert [c.action for c in ctx.ext.calls] == ["getTabs", "waitFor"], ctx.ext.call_log
+    print("PASS [R6-PY-C2] a cancelled batch runs no further step, a cancelled wait_for sends no further slice")
+
+
+class Gate:
+    """A scripted answer held until opened (a call stuck in the extension), counting the calls that got in."""
+
+    def __init__(self) -> None:
+        """Closed, nobody in."""
+        self.open, self.inside, self.lock = threading.Event(), threading.Event(), threading.Lock()
+        self.calls = 0
+
+    def __call__(self, _: dict[str, Any]) -> Any:
+        """Note the call, wait at the gate (a ceiling never reached when the test works), answer."""
+        with self.lock:
+            self.calls += 1
+        self.inside.set()
+        assert self.open.wait(120), "the gate was never opened"
+        return [TAB]
+
+
+async def yield_loop() -> None:
+    """Let the event loop run the tasks just made up to their first real wait."""
+    for _ in range(3):
+        await asyncio.sleep(0)
+
+
+async def cancel_then_close(gate: Gate) -> None:
+    """A cancelled running batch stops after its step; close() stops the running ones and drops the queued ones."""
+    server = App(kit.make_ctx(kit.fake(("getTabs", gate))), workers=1, queue=1)
+    batch = {"actions": [GET_TABS] * 2, "profile": "work"}
+    task = asyncio.create_task(server.call_tool("browser_batch", batch))
+    assert await asyncio.to_thread(gate.inside.wait, 120), "the batch never reached the extension"
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+    gate.open.set()
+    # One worker: this call runs once the cancelled batch's thread has ended
+    await server.call_tool("browser_list_profiles", {})
+    assert gate.calls == 1, f"a cancelled batch ran {gate.calls} steps"
+    gate.open.clear()
+    gate.inside.clear()
+    running = asyncio.create_task(server.call_tool("browser_batch", batch))
+    assert await asyncio.to_thread(gate.inside.wait, 120), "the batch never reached the extension"
+    queued = asyncio.create_task(server.call_tool("browser_get_tabs_ext", {"profile": "work"}))
+    await yield_loop()
+    server.close()
+    gate.open.set()
+    content = await running
+    assert kit.golden.content_json(content)[0] == "Error: cancelled; 1 of 2 step(s) not run", content
+    assert (await asyncio.gather(queued, return_exceptions=True))[0].__class__ is asyncio.CancelledError
+    assert gate.calls == 2, f"{gate.calls} extension calls: the session's end didn't stop the batch or drop the queued call"
+
+
+def check_app_cancel_and_close() -> None:
+    """[R6-PY-C2] App: a cancelled call's handler is told to stop; at the session's end running calls stop and queued ones never run."""
+    gate = Gate()
+    try:
+        asyncio.run(cancel_then_close(gate))
+    finally:
+        # A failed check must not leave the pool's thread waiting at the gate
+        gate.open.set()
+    print("PASS [R6-PY-C2] a cancelled batch stops after its current step; close() stops running calls and drops queued ones")
+
+
 def main() -> None:
     """Run every check."""
     kit.checks(check_unknown_tool_first, check_unknown_args_before_coercion, check_coerce_before_schema, check_schema_before_handles,
                check_handles_before_handler, check_handle_failures, check_exception_boundary, check_batch_same_pipeline, check_coercion_table,
-               check_coercion_refusals, check_handler_gets_raw_value_for_any)
+               check_coercion_refusals, check_handler_gets_raw_value_for_any, check_cancelled_handlers_stop, check_app_cancel_and_close)
 
 
 if __name__ == "__main__":

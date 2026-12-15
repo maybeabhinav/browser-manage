@@ -484,7 +484,7 @@ def check_log_privacy(w: World) -> None:
 
 
 def check_deep_reply(w: World) -> None:
-    """[H3] a reply nested deeper than json can recurse never takes the host down: skipped (3.9-3.13) or relayed whole (3.14+)."""
+    """[H3] [R6-PY-E3] a reply nested deeper than json can recurse never takes the host down: its client gets an error (3.9-3.13) or all of it (3.14+)."""
     w.ext.held.clear()
     s = connect(w.entry["sock"], timeout=1)
     s.sendall(line("deep", "hold", {}))
@@ -500,8 +500,10 @@ def check_deep_reply(w: World) -> None:
     except socket.timeout:
         got = b""
     s.close()
-    assert got == b"" or got.startswith(b'{"id": "deep", "result": [[['), got[:200]
-    print(f"PASS [H3] a reply nested 100000 deep is {'relayed' if got else 'skipped'}; the host stays up and the next call is answered")
+    error = b'{"id": "deep", "result": {"error": "reply could not be relayed: '
+    assert got.startswith(error) or got.startswith(b'{"id": "deep", "result": [[['), got[:200]
+    print(f"PASS [H3] [R6-PY-E3] a reply nested 100000 deep is {'answered as an error' if got.startswith(error) else 'relayed'}; "
+          "the host stays up and the next call is answered")
 
 
 def check_forged_log(w: World) -> None:

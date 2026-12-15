@@ -371,8 +371,8 @@
    "id": "M20b",
    "row": "store: non-atomic overwrite",
    "file": "mcp-server/browser_manage/files/store.py",
-   "find": "    if existed:\n        _replace(path, data, quarantine_at)",
-   "replace": "    if existed:\n        with open(path, \"wb\") as f:\n            f.write(data)",
+   "find": "    if existed:\n        _replace(at, data, quarantine_at)",
+   "replace": "    if existed:\n        with open(at.path, \"wb\") as f:\n            f.write(data)",
    "target": "py",
    "tests": [
     "mcp-server/tests/unit/test_store.py"
@@ -508,6 +508,28 @@
    "target": "js",
    "tests": [
     "extension/test/unit/core-keys.test.mjs"
+   ]
+  },
+  {
+   "id": "P4",
+   "row": "profiles: an exact key no longer beats a key holding it",
+   "file": "mcp-server/browser_manage/core/profiles.py",
+   "find": "    return exact or [e for e in active if needle in key(e).lower()]",
+   "replace": "    return [e for e in active if needle in key(e).lower()]",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M20d",
+   "row": "store: a write into a held folder is not refused",
+   "file": "mcp-server/browser_manage/files/store.py",
+   "find": "        if not own and (why := held_folder_error(folder, run_dir)):",
+   "replace": "        if False and (why := held_folder_error(folder, run_dir)):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_store.py"
    ]
   }
  ],

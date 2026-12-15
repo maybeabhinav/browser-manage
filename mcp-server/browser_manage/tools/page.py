@@ -10,7 +10,7 @@ from typing import Any
 from browser_manage.core.numbers import MS_PER_S, clamp
 from browser_manage.core.reply import ExtFailure, Ok, Reply
 from browser_manage.core.results import Args, Content, Failed, fail, text
-from browser_manage.files.store import RunDirFiles
+from browser_manage.files.store import PathRefused, RunDirFiles
 from browser_manage.shared.contract import (PAGE_TEXT_MAX_CHARS, PAGE_TEXT_MAX_CHARS_MAX, PAGE_TEXT_MAX_CHARS_MIN,
                                             PAGE_TEXT_TIMEOUT_MS, PAGE_TEXT_TIMEOUT_MS_MAX, PAGE_TEXT_TIMEOUT_MS_MIN,
                                             READ_PAGE_MAX_CHARS, UPLOAD_FALLBACK_MAX, WAIT_SLICE_MS, WAIT_TIMEOUT_MS,
@@ -145,7 +145,8 @@ def _wait_slices(ctx: ToolContext, args: Args, payload: dict[str, Any], timeout_
         # The extension's last probe can start just before its deadline and take CDP_S (the contract's budget)
         reply = ask_raw(ctx, "waitFor", {**payload, "timeoutMs": slice_ms}, args)
         timed_out = _timed_out(reply)
-        if not timed_out or waited + slice_ms >= timeout_ms:
+        # A cancelled call sends no further slice
+        if not timed_out or waited + slice_ms >= timeout_ms or ctx.cancelled.is_set():
             return reply, waited, timed_out
         waited += slice_ms
 
@@ -224,9 +225,12 @@ def _upload_files(files: RunDirFiles, paths: list[Any]) -> tuple[list[str], list
             return resolved, None
         out = []
         for p in resolved:
-            with open(p, "rb") as f:
-                out.append({"name": os.path.basename(p), "type": mimetypes.guess_type(p)[0] or OCTET_STREAM,
-                            "b64": base64.b64encode(f.read()).decode("ascii")})
+            # Read through the file's folder, checked as opened: a folder swapped since the policy's check is refused
+            data = files.read(p, UPLOAD_FALLBACK_MAX)
+            out.append({"name": os.path.basename(p), "type": mimetypes.guess_type(p)[0] or OCTET_STREAM,
+                        "b64": base64.b64encode(data).decode("ascii")})
+    except PathRefused as e:
+        raise ValueError(f"refusing to read {p}: {e}") from e
     except OSError as e:
         raise ValueError(f"can't read {e.filename}: {e.strerror or e}") from e
     return resolved, out

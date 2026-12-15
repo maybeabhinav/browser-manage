@@ -42,8 +42,9 @@ class RegistryFile:
         try:
             with open(self.path) as f:
                 registry = json.load(f)
-        except (FileNotFoundError, ValueError):
-            # Missing or corrupt: start over; every live host registers again on its next pong
+        except (FileNotFoundError, ValueError, RecursionError):
+            # Missing or corrupt (nested past json's limit too): start over; every live host registers again on its next
+            # pong
             return {}
         return registry if isinstance(registry, dict) else {}
 

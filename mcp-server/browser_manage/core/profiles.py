@@ -1,7 +1,7 @@
 """Connected profiles as tools name them: an entry's key and label, and which entries a profile argument names."""
 
 # Pure functions over the entries ExtensionPort.profiles() lists, so tools (which never import transport/) resolve a
-# profile argument exactly as the transport does (transport/profiles.py keeps the same rules for its own resolution)
+# profile argument exactly as the transport does (transport/profiles.py resolves with these same functions)
 from browser_manage.core.reply import ProfileInfo
 
 
@@ -25,3 +25,8 @@ def match(profile: str, active: list[ProfileInfo]) -> list[ProfileInfo]:
         return named
     exact = [e for e in active if key(e).lower() == needle]
     return exact or [e for e in active if needle in key(e).lower()]
+
+
+def no_profile(active: list[ProfileInfo]) -> str:
+    """BASE's refusal of a call that names no profile, listing the live ones by label (no default: never a guess)."""
+    return f"no profile given: pass profile (--profile=...), one of {[label(e) for e in active]}"

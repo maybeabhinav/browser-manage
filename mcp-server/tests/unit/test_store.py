@@ -28,11 +28,12 @@ import kit  # noqa: E402
 import fakes  # noqa: E402
 
 from browser_manage.files import store  # noqa: E402
+from browser_manage.files.policy import CODE_REFUSAL  # noqa: E402
 from browser_manage.files.store import RunDirFiles  # noqa: E402
 
 QUARANTINE = "com.apple.quarantine"
-# What the audit hook does next: kind 'link' or 'appear' for path (None: nothing), and whether it did
-RACE: dict[str, Any] = {"kind": None, "path": "", "mode": 0, "fired": False}
+# What the audit hook does next: kind 'link', 'appear' or 'swap' for path (None: nothing), and whether it did
+RACE: dict[str, Any] = {"kind": None, "path": "", "mode": 0, "at": (), "to": "", "fired": False}
 ORIGINAL = b"#!/bin/sh\necho original long script\n"
 
 
@@ -86,27 +87,37 @@ def link_planted_after_check(path: str) -> Iterator[None]:
 
 
 def race_hook(event: str, args: tuple[Any, ...]) -> None:
-    """Audit hook: once armed, link the path when its new file is fdopen'ed, or make it just before an O_EXCL os.open."""
+    """Audit hook: once armed, link the path when its new file is fdopen'ed, make it just before an O_EXCL os.open (by path or,
+    in its held folder, by name), swap the folder path for a link to RACE['to'] at the first open of a name in RACE['at'], or
+    re-point the link at path to RACE['to'] at its first open."""
     if event != "open" or RACE["kind"] is None or RACE["fired"]:
         return
     path, target = RACE["path"], args[0]
     if RACE["kind"] == "link" and isinstance(target, int) and os.path.lexists(path) and os.path.samestat(os.fstat(target), os.lstat(path)):
         RACE["fired"] = True
         os.link(path, path + ".2")
-    elif RACE["kind"] == "appear" and target == path and isinstance(args[2], int) and args[2] & os.O_EXCL:
+    elif RACE["kind"] == "appear" and target in (path, os.path.basename(path)) and isinstance(args[2], int) and args[2] & os.O_EXCL:
         RACE["fired"] = True
         with open(path, "wb") as f:
             f.write(ORIGINAL)
         os.chmod(path, RACE["mode"])
+    elif RACE["kind"] == "swap" and target in RACE["at"]:
+        RACE["fired"] = True
+        os.rename(path, path + ".moved")
+        os.symlink(RACE["to"], path)
+    elif RACE["kind"] == "repoint" and target == path:
+        RACE["fired"] = True
+        os.unlink(path)
+        os.symlink(RACE["to"], path)
 
 
 sys.addaudithook(race_hook)
 
 
 @contextlib.contextmanager
-def raced(kind: str, path: str, mode: int = 0) -> Iterator[None]:
+def raced(kind: str, path: str, mode: int = 0, at: tuple[str, ...] = (), to: str = "") -> Iterator[None]:
     """The audit hook armed for path inside the block; afterwards, the race must have happened."""
-    RACE.update(kind=kind, path=path, mode=mode, fired=False)
+    RACE.update(kind=kind, path=path, mode=mode, at=at, to=to, fired=False)
     try:
         yield
     finally:
@@ -234,6 +245,22 @@ def check_failures_leave_nothing() -> None:
     print("PASS [F7] a failed write (EFBIG) keeps the old file whole and leaves no new or temp file; a missing folder is an error text")
 
 
+def check_trailing_slash() -> None:
+    """[F7] [R6-SLASH] a path ending in '/' gets v4.0.0's (macOS) texts on every OS: an existing folder 'already exists' / 'Is a directory', a
+    missing one 'No such file', a file 'Not a directory'."""
+    d = tempfile.mkdtemp()
+    os.mkdir(os.path.join(d, "sub"))
+    with open(os.path.join(d, "f.txt"), "wb") as f:
+        f.write(b"keep")
+    have, missing, file = os.path.join(d, "sub") + "/", os.path.join(d, "new") + "/", os.path.join(d, "f.txt") + "/"
+    assert write_out(have, b"x") == f"Error: {have} already exists; pass overwrite=true to replace it", write_out(have, b"x")
+    assert write_out(have, b"x", overwrite=True) == f"Error: could not write {have}: Is a directory", write_out(have, b"x", overwrite=True)
+    assert write_out(missing, b"x") == f"Error: could not write {missing}: No such file or directory", write_out(missing, b"x")
+    assert write_out(file, b"x", overwrite=True) == f"Error: could not write {file}: Not a directory", write_out(file, b"x", overwrite=True)
+    assert sorted(os.listdir(d)) == ["f.txt", "sub"] and os.listdir(os.path.join(d, "sub")) == [] and read(os.path.join(d, "f.txt")) == b"keep", os.listdir(d)
+    print("PASS [F7] [R6-SLASH] a path ending in '/': v4.0.0's 'already exists' / 'Is a directory' / 'No such file' texts, nothing written")
+
+
 def check_hard_link_raced_in() -> None:
     """[F6] [F7] a hard link made just after the open (before its check) is refused, and the file this call created doesn't stay."""
     d = tempfile.mkdtemp()
@@ -256,6 +283,119 @@ def check_file_appearing_before_open() -> None:
         assert err == want and read(appears) == kept and mode(appears) == (0o600 if want is None else m), (m, err, read(appears))
         os.remove(appears)
     print("PASS [F6] [F7] a file appearing just before the open is replaced whole (no old tail, 0600), or refused when executable")
+
+
+def swap_targets(d: str) -> list[tuple[str, str]]:
+    """(folder, why write_out refuses it) for each kind of place a swapped parent may point at; made under d."""
+    hidden, site, cfg = os.path.join(d, ".ssh"), os.path.join(d, "lib", "site-packages"), os.path.join(d, "cfg")
+    for folder in (hidden, site, cfg):
+        os.makedirs(folder)
+    os.symlink(cfg, os.path.join(d, "cfglink"))
+    # The run dir is guarded by name; .ssh is hidden; site-packages is a code folder; cfg is $XDG_CONFIG_HOME only by inode
+    # (the variable names the link to it), so only the inode walk on the folder held refuses it (M20d)
+    return [(kit.RUN, "it is inside the server's run dir"), (hidden, "it is hidden or inside a hidden folder (a path part starts with '.')"),
+            (site, CODE_REFUSAL), (cfg, "it is inside $XDG_CONFIG_HOME")]
+
+
+def check_parent_swapped_after_check() -> None:
+    """[F1] [F4] [F5] [F7] a folder swapped after the policy's check for a link to a guarded, hidden or code folder is refused (new file or
+    overwrite): the folder is opened from / following no link, and the policy runs again on its real path and inodes; nothing lands there."""
+    for overwrite in (False, True):
+        d = tempfile.mkdtemp()
+        targets = swap_targets(d)
+        saved = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = os.path.join(d, "cfglink")
+        try:
+            for i, (to, why) in enumerate(targets):
+                parent = os.path.join(d, f"out{i}")
+                os.mkdir(parent)
+                target, victim = os.path.join(parent, "f.txt"), os.path.join(to, "f.txt")
+                if overwrite:
+                    for f, data in ((target, b"old"), (victim, b"keep")):
+                        with open(f, "wb") as out:
+                            out.write(data)
+                # At the first open after the check (the walk from /; before the fix, the parent's or the file's), the parent
+                # becomes a link
+                with raced("swap", parent, at=("/", parent, target), to=to):
+                    err = write_out(target, b"PAGE", overwrite=overwrite)
+                assert err == f"Error: refusing to write {target}: {why}", (overwrite, to, err)
+                assert (read(victim) == b"keep") if overwrite else not os.path.exists(victim), (overwrite, to, os.listdir(to))
+                assert not [n for n in os.listdir(to) if n.startswith(store.REPLACE_PREFIX)], os.listdir(to)
+                if overwrite:
+                    os.remove(victim)
+        finally:
+            if saved is None:
+                os.environ.pop("XDG_CONFIG_HOME", None)
+            else:
+                os.environ["XDG_CONFIG_HOME"] = saved
+    print("PASS [F1] [F4] [F5] [F7] a parent swapped after the check for a link to the run dir, .ssh, site-packages or an XDG dir (by inode): "
+          "refused, nothing written there (new or overwrite)")
+
+
+def check_parent_swapped_during_walk() -> None:
+    """[F5] a folder on the path swapped for a link while it is being opened from / (after its real path was read) is refused."""
+    d = tempfile.mkdtemp()
+    parent, to = os.path.join(d, "out"), os.path.join(d, ".ssh")
+    os.mkdir(parent)
+    os.mkdir(to)
+    target = os.path.join(parent, "authorized_keys")
+    with raced("swap", parent, at=("out", parent, target), to=to):
+        err = write_out(target, b"ssh-ed25519 EVIL")
+    assert err == f"Error: refusing to write {target}: a folder on its path was swapped for a link after it was checked", err
+    assert os.listdir(to) == [], os.listdir(to)
+    print("PASS [F5] a folder swapped for a link while the path is opened part by part (no link followed): refused, nothing written")
+
+
+def check_write_only_folder() -> None:
+    """[F5] a folder this user may write but not list (a drop box, 0333) is still written into: it is opened search-only."""
+    d = tempfile.mkdtemp()
+    box = os.path.join(d, "box")
+    os.mkdir(box)
+    os.chmod(box, 0o333)
+    try:
+        err = write_out(os.path.join(box, "f.txt"), b"x")
+        again = write_out(os.path.join(box, "f.txt"), b"y", overwrite=True)
+    finally:
+        os.chmod(box, 0o700)
+    assert err is None and again is None and read(os.path.join(box, "f.txt")) == b"y", (err, again)
+    print("PASS [F5] a write-only folder (0333) is written into and overwritten (its folder opened search-only)")
+
+
+def check_upload_parent_swapped() -> None:
+    """[F4] browser_upload: a folder swapped for a link to a guarded dir after the policy's check is refused before any byte is sent."""
+    d = tempfile.mkdtemp()
+    parent = os.path.join(d, "up")
+    os.mkdir(parent)
+    path = os.path.join(parent, "secret.txt")
+    for where in (path, os.path.join(kit.RUN, "secret.txt")):
+        with open(where, "wb") as f:
+            f.write(b"SECRET-RUN-DIR-7" if where != path else b"fine")
+    ext = kit.fake(("uploadFiles", {"ok": True}))
+    with raced("swap", parent, at=(path,), to=kit.RUN):
+        content, failed = kit.run("browser_upload", {"tab_id": 5, "paths": [path], "ref": 1, "profile": "work"}, ext)
+    assert failed and content == [f"Error: refusing to read {path}: it is inside the server's run dir"], content
+    assert ext.calls == [], ext.call_log
+    os.unlink(parent)
+    os.remove(os.path.join(kit.RUN, "secret.txt"))
+    print("PASS [F4] an upload whose folder is swapped for a link to a guarded dir after the check: refused, nothing sent")
+
+
+def check_upload_link_repointed() -> None:
+    """[F1] [R6-BUG4] browser_upload: a link checked while it named a plain file, re-pointed at a hidden one before the read, is refused (the
+    read runs the whole policy again on the real path it opens), nothing sent."""
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, ".ssh"))
+    benign, key, link = os.path.join(d, "benign.txt"), os.path.join(d, ".ssh", "id_rsa"), os.path.join(d, "pick.txt")
+    for f, data in ((benign, b"fine"), (key, b"PRIVATE-KEY")):
+        with open(f, "wb") as out:
+            out.write(data)
+    os.symlink(benign, link)
+    ext = kit.fake(("uploadFiles", {"ok": True}))
+    with raced("repoint", link, to=key):
+        content, failed = kit.run("browser_upload", {"tab_id": 5, "paths": [link], "ref": 1, "profile": "work"}, ext)
+    assert failed and content == [f"Error: refusing to read {link}: it is hidden or inside a hidden folder (a path part starts with '.')"], content
+    assert ext.calls == [], ext.call_log
+    print("PASS [F1] [R6-BUG4] a link re-pointed at a hidden file after the upload's check: refused when read, nothing sent")
 
 
 def xattr(path: str) -> bool:
@@ -290,6 +430,29 @@ def check_quarantine() -> None:
     shots = [os.path.join(kit.RUN, n) for n in os.listdir(kit.RUN) if n.startswith("tab-manager-shot-")]
     assert not failed and len(shots) == 1 and not xattr(shots[0]), (content, shots)
     print("PASS [F8] downloads (new and replaced) are quarantined on macOS; the server's own screenshot file isn't")
+
+
+def check_xattr_stdin() -> None:
+    """[R6-PY-S3] xattr runs with stdin from /dev/null: the server's own stdin (the MCP stream) never reaches it."""
+    if sys.platform != "darwin":
+        print("SKIP [R6-PY-S3] xattr: macOS only")
+        return
+    path = os.path.join(tempfile.mkdtemp(), "f.txt")
+    with open(path, "wb") as f:
+        f.write(b"x")
+    stdins, real = [], subprocess.run
+
+    def run(*args: Any, **kwargs: Any) -> Any:
+        """subprocess.run, noting the stdin it was given."""
+        stdins.append(kwargs.get("stdin"))
+        return real(*args, **kwargs)
+    subprocess.run = run
+    try:
+        store.mark_quarantined(path, 0)
+    finally:
+        subprocess.run = real
+    assert stdins == [subprocess.DEVNULL] and xattr(path), stdins
+    print("PASS [R6-PY-S3] xattr gets stdin from /dev/null")
 
 
 def dead_pid() -> int:
@@ -344,8 +507,8 @@ def check_new_tmp_file() -> None:
 def main() -> None:
     """Run every check."""
     kit.checks(check_symlink_never_followed, check_link_planted_after_check, check_no_overwrite_without_flag, check_fifo_never_hangs, check_irregular_and_hard_links,
-               check_executable_refused, check_new_file_on_rwx_volume, check_modes_and_atomic_overwrite, check_failures_leave_nothing,
-               check_hard_link_raced_in, check_file_appearing_before_open, check_quarantine, check_prune, check_new_tmp_file)
+               check_executable_refused, check_new_file_on_rwx_volume, check_modes_and_atomic_overwrite, check_failures_leave_nothing, check_trailing_slash,
+               check_hard_link_raced_in, check_file_appearing_before_open, check_parent_swapped_after_check, check_parent_swapped_during_walk, check_write_only_folder, check_upload_parent_swapped, check_upload_link_repointed, check_quarantine, check_xattr_stdin, check_prune, check_new_tmp_file)
 
 
 if __name__ == "__main__":

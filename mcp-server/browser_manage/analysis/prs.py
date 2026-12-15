@@ -10,6 +10,10 @@ from browser_manage.core.clock import SYSTEM, Clock
 
 # merged/closed are final; open (or anything else gh says) is asked again after this long
 PR_STATE_TTL_S = 600
+# unknown (gh missing, logged out or timed out) is asked again after this long: long enough that a cleanup report's
+# tab loop reuses its prefetch's answer instead of waiting on gh again for every tab, short enough that a fixed gh
+# counts soon
+UNKNOWN_TTL_S = 60
 GH_TIMEOUT_S = 10
 # Sequential gh calls take ~0.7 s each: a cleanup report asks for its PR tabs this many at a time
 PREFETCH_WORKERS = 8
@@ -21,8 +25,10 @@ Runner = Callable[[list[str]], str]
 
 
 def gh_runner(argv: list[str]) -> str:
-    """Run gh with argv (never through a shell) and return its stdout."""
-    return subprocess.run(argv, capture_output=True, text=True, timeout=GH_TIMEOUT_S, check=False).stdout
+    """Run gh with argv (never through a shell, stdin from /dev/null) and return its stdout."""
+    # The server's stdin is the MCP stream: a child must never read from it
+    return subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=GH_TIMEOUT_S,
+                          check=False).stdout
 
 
 def pr_slug(url: str) -> str | None:
@@ -37,7 +43,7 @@ def pr_argv(slug: str) -> list[str]:
 
 
 class PrStatus:
-    """PR states by slug: asked through gh (runner), kept per PR (final ones for good, others for PR_STATE_TTL_S)."""
+    """PR states by slug: asked through gh (runner), kept per PR (final for good, unknown a minute, others ttl_s)."""
 
     def __init__(self, runner: Runner = gh_runner, clock: Clock = SYSTEM, ttl_s: float = PR_STATE_TTL_S) -> None:
         """A cache in front of runner; clock dates the entries."""
@@ -54,19 +60,29 @@ class PrStatus:
             return UNKNOWN
         with self._lock:
             cached = self._cache.get(slug)
-        if cached and (cached[0] in FINAL_STATES or self.clock.time() - cached[1] < self.ttl_s):
+        if cached and (cached[0] in FINAL_STATES or self.clock.time() - cached[1] < self._ttl(cached[0])):
             return cached[0]
         try:
             state = self.runner(pr_argv(slug)).strip().lower() or UNKNOWN
         except (OSError, subprocess.SubprocessError):
-            return UNKNOWN  # gh missing, or it timed out
-        if state != UNKNOWN:
-            with self._lock:
-                self._cache[slug] = (state, self.clock.time())
+            state = UNKNOWN  # gh missing, or it timed out
+        with self._lock:
+            self._cache[slug] = (state, self.clock.time())
         return state
+
+    def _ttl(self, state: str) -> float:
+        """How long a non-final state is kept."""
+        return UNKNOWN_TTL_S if state == UNKNOWN else self.ttl_s
 
     def prefetch(self, urls: Iterable[str]) -> None:
         """Warm the cache: one gh call per distinct PR, PREFETCH_WORKERS at a time."""
         slugs = {s: u for u in urls if (s := pr_slug(u))}
         with ThreadPoolExecutor(max_workers=PREFETCH_WORKERS) as pool:
             list(pool.map(self.check, slugs.values()))
+        # Its unknown answers count from its end: a long prefetch (many PRs, a hung gh) must not let its first ones
+        # expire before the report's tab loop reads them (that loop would then ask gh again, one PR at a time)
+        now = self.clock.time()
+        with self._lock:
+            for slug in slugs:
+                if self._cache.get(slug, ("", 0.0))[0] == UNKNOWN:
+                    self._cache[slug] = (UNKNOWN, now)

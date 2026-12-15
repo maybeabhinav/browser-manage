@@ -16,9 +16,11 @@ C = TypeVar("C")
 class Pending(Generic[C]):
     """Our request id -> (client, the client's own id, sent at); entries older than the TTL are forgotten."""
 
-    def __init__(self, ttl_s: float = PENDING_TTL_S, now: Callable[[], float] = time.time,
+    def __init__(self, ttl_s: float = PENDING_TTL_S, now: Callable[[], float] = time.monotonic,
                  pid: int | None = None) -> None:
         """Ids are 's<pid>-<n>'; ttl_s is longer than any client waits (H9: PENDING_TTL_S > MAX_TIMEOUT_S)."""
+        # now is monotonic, as the clients' deadlines are (transport/sock.py): a wall clock stepped by NTP or a Mac's
+        # sleep can't expire a request its client still waits for
         self.ttl_s = ttl_s
         self._now = now
         self._prefix = f"s{os.getpid() if pid is None else pid}-"

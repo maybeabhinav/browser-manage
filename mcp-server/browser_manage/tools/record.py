@@ -11,10 +11,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 from browser_manage.core.clock import local_time
 from browser_manage.core.numbers import KIB, MS_PER_S, clamp_float, is_number
+from browser_manage.core.profiles import no_profile
 from browser_manage.core.results import Args, Content, fail, text
 from browser_manage.files.store import REC_PREFIX
 
-from .context import ToolContext
+from .context import ToolContext, connected
 from .recordings import MAX_FRAMES, Frame, Recording, record_key
 from .registry import tool
 from .schemas import TAB_ID, schema
@@ -117,7 +118,9 @@ def _start(args: Args, ctx: ToolContext, key: tuple[str, int]) -> Content:
         frames_dir = ctx.files.new_tmp_dir(f"{REC_PREFIX}{tab_id}-p{ctx.files.pid}-")
     except OSError as e:
         return fail(f"Error: couldn't create a folder for the frames in {ctx.files.run_dir}: {e.strerror or e}")
-    ctx.recordings.start(key, Recording(True, ctx.clock.time(), frames_dir))
+    if (replaced := ctx.recordings.start(key, Recording(True, ctx.clock.time(), frames_dir))):
+        # A start of the same tab that ran at the same time (after the discard above): its folder would never be pruned
+        ctx.files.release(replaced.dir)
     shot = screenshot(ctx, ShotRequest(tab_id, profile, label="start"))
     n = ctx.recordings.frame_count(key)
     # A failed first screenshot doesn't fail the start: its error is shown, the recording runs
@@ -167,6 +170,9 @@ def _status(tab_id: int, state: Recording) -> Content:
       }, ["tab_id", "action"]), hidden=True)
 def browser_record(args: Args, ctx: ToolContext) -> Content:
     tab_id, profile, action = args["tab_id"], args.get("profile"), args.get("action")
+    if action == "start" and not str(profile or "").strip():
+        # A recording is kept per profile: one started without it would never get the frames of screenshots naming one
+        return fail(f"Error: {no_profile(connected(ctx))}")
     key = record_key(ctx.ext, profile, tab_id)
     if action == "start":
         return _start(args, ctx, key)
