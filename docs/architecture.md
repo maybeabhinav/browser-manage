@@ -404,8 +404,8 @@ The invariants of the rows marked (below), one a line:
   or other write bit, else refused without connecting
 
 `files/policy.py`:
-- **F1** hidden parts, and code folders: a part named `site-packages`, `dist-packages` or `node_modules` (any case; a
-  `.pth` file elsewhere is allowed), for reads and writes alike
+- **F1** hidden parts, and code folders: a part named `site-packages`, `dist-packages`, `node_modules` or `__pycache__`
+  (any case; a `.pth` file elsewhere is allowed), for reads and writes alike
 - **F2** ~/Library case-folded, `$XDG_*` incl. RUNTIME, the run dir
 - **F3** given path and realpath
 - **F4** inode of every existing ancestor (firmlinks), checked again for a write on the folder it holds open (the `..`
@@ -420,13 +420,16 @@ The invariants of the rows marked (below), one a line:
 - **F7** 0600; overwrite via a random temp name + rename, both through the folder held open; a created file never stays
   behind on failure
 - **F8** quarantine xattr on darwin
-- **F9** prune never deletes another live server's recording
+- **F9** prune never deletes another live server's recording; it removes an overwrite's temp file a crash left in the
+  run dir (`.tab-manager-<hex>.tmp`) once older than the TTL
 
 `app.py`, `cli.py`:
 - **AP1** over capacity → BASE retryable refusal
 - **AP2** a cancelled call returns its slot and sets its own cancel flag (`ToolContext.cancelled`: `browser_batch` runs
   no further step, `browser_wait_for` sends no further slice; the extension call in flight still ends); `close()` at the
-  stdio session's end sets every running call's flag and drops the queued calls
+  stdio session's end sets every running call's flag and drops the queued calls. Once the flag is set, `ask`/`ask_raw`
+  answer a retryable `cancelled` without sending, so every handler that makes several extension calls stops at its next
+  one; Sheets' Escape out of an edit the call opened goes through `cleanup_raw`, which is sent all the same
 
 `tools/context.py` binds `ask`, `ask_raw` and `reply_fields` through the generated `Ask[ToolContext, Failed]`,
 `AskRaw[ToolContext, Reply]` and `ReplyFields` (CT7), so mypy holds each payload to its action's `<Action>Payload`.
@@ -435,7 +438,9 @@ mapped from snake_case to the payload's camelCase by each handler; a typed schem
 cleanup.
 
 Data helpers live once: `data:` URL parsing (`core/results.py:data_url_bytes`, partition not split), file names
-(`download.py`, bidi + 255-byte rule, r5). Descriptions keep BASE text; numbers in them are f-strings of contract
+(`download.py`, bidi + 255-byte rule, r5; into a folder, a server's name with a code or script extension gets
+`.download` appended, the path policy is checked before whether the name exists, and a file there is never replaced,
+`overwrite` or not). Descriptions keep BASE text; numbers in them are f-strings of contract
 constants.
 
 ---
@@ -652,6 +657,9 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M29 | profiles: an exact key no longer beats a key holding it | M32 | page: a readonly input counts as editable |
 | M30 | closeTabs: a partly failed close unmarks every tab | M33 | release gate: a commit off main, a failed CI run or a pull_request run passes |
 | M31 | page: an element in an open dialog no longer preferred | M34 | tool goldens: a CHANGES.md-named case may differ in any way |
+| M35 | download into a folder: a server's code extension kept (M35a); the check for an existing file dropped (M35b) | M38 | policy: `__pycache__` is no code folder |
+| M36 | context: a cancelled call's next extension call is still sent | M39 | args: a shell's `'1'` no longer coerces to true |
+| M37 | prs: a PR URL on any host makes a PR tab | M40 | actions: the import-time guard lets through a payload key no schema property sends |
 | R7J1 | tracking: an activation during a failed load empties the tab's stored domain | R7M6 | capture: two offscreen captures of a tab interleave their scroll save |
 | R7J2 | download: any timed-out text ends a page-mode download | R7M9 | download: an HTTP error body is read whole to quote it |
 | R7J3 | tracking: reports answer from partial state while the load fails | R7M10 | debug: a one-shot whose tab closed answers superseded |
@@ -660,7 +668,7 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | R7S5 | page.mjs: a helper named only on a `//` line passes silently | R7T3 | page: a modified Enter submits the form on the DOM path |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
-equivalent, with the reason. A new mutant takes the next free number (M35); IDs never reuse an invariant's (C1, C2…).
+equivalent, with the reason. A new mutant takes the next free number (M41); IDs never reuse an invariant's (C1, C2…).
 Round 7's extension mutants are named after the rescore item each guards (`R7J1` for J-1, `R7M6` for md6, …).
 A mutant that survives blocks the merge; an equivalent mutant is removed from the list with a one-line reason.
 
