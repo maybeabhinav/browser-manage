@@ -47,7 +47,8 @@ the tag matches the manifest and the version has a section here).
   are gone.
 - CI and release: the curated mutants run on every PR into main that touches them, on Linux and macOS
   (`mutate.py --only-touched`), and the macOS Python job runs the path-policy and safe-write mutants; the release
-  workflow refuses to publish while a golden change in `mcp-server/tests/golden/CHANGES.md` awaits the owner's sign-off,
+  workflow refuses to publish while a golden change in `mcp-server/tests/golden/CHANGES.md` awaits the owner's sign-off
+  (`scripts/check_signoff.py` reads each row's Approved cell only),
   and two runs for one tag no longer race. `docs/architecture.md` is a reference now; its history is in
   `docs/rewrite-notes.md`.
 

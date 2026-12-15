@@ -41,13 +41,9 @@ jobs:
       - name: Every golden change has the owner's sign-off (no row of mcp-server/tests/golden/CHANGES.md says pending)
         env:
           CHANGES: mcp-server/tests/golden/CHANGES.md
-        run: |
-          # Fail closed: only grep's "no match" (1) passes. A table row (any line with a |, indented or not) saying
-          # pending matches (0); a moved or unreadable CHANGES.md is an error (2): neither publishes
-          rc=0
-          grep -niE '(\|.*\bpending\b|\bpending\b.*\|)' "$CHANGES" || rc=$?
-          if ((rc == 0)); then echo "::error::$CHANGES: the rows above await the owner's sign-off; a golden changes only with an approved row"; exit 1; fi
-          if ((rc != 1)); then echo "::error::$CHANGES: can't read it (grep exit $rc), so the golden changes' sign-offs are unchecked"; exit 1; fi
+        # Reads each row's Approved cell only (a case that mentions a "pending TTL" doesn't block a signed row); fails
+        # closed: a pending or empty Approved cell (1), a missing file or a table without an Approved column (2)
+        run: python3 scripts/check_signoff.py "$CHANGES"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py39
         with:
