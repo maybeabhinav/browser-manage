@@ -18,6 +18,14 @@ the tag matches the manifest and the version has a section here).
   refused as retryable. A `browser_debug` one-shot whose tab closed says so (it read as superseded); `constructor` is
   a handle name like any other; only the extension's own pages run as the popup; a storage write no longer caches its
   value over a change another extension page made meanwhile.
+- Server: `browser_download` into a folder appends `.download` to a server-given name with a code or script extension
+  (`json.py.download`) and never replaces a file there, `overwrite` or not (pass the full `out_path` and
+  `overwrite=true` to replace one). A cancelled call, or one still running when the session ends, sends no further
+  extension call (it answers a retryable `cancelled`), so Sheets writes, full-page screenshot tiles, report reads and
+  grouping stop too; Sheets still sends the Escape that closes an edit it opened. A cleanup report counts a tab as a PR
+  only on github.com and asks gh only about `/<owner>/<repo>/pull/<n>` pages (a page that merely mentions a merged PR
+  is no longer offered for closing). The path policy refuses `__pycache__` folders like the other code folders.
+  `bm seed-kept` skips browser pages by the contract's `browserPage` rule, as the extension does.
 - Process: the generated Python contract is two modules: `shared/contract.py` holds the data both processes read (the
   native host imports its 1,200-line copy instead of 3,000 lines of the server's typing), and the server-only
   `gen/contract_types.py` holds the typed boundary (payload and reply TypedDicts, the `Ask`/`AskRaw`/`ReplyFields`
