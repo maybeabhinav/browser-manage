@@ -1,7 +1,8 @@
 """Time for the server: the Clock protocol (monotonic, time, sleep), SYSTEM (the real clock) and local time texts."""
 
-# The only module that reads time.monotonic/time/sleep (architecture.md §1.5, class 8): everything else gets a Clock
-# injected, so a test drives waits, deadlines and timestamps on a FakeClock
+# The only module that reads time.monotonic/time/sleep (architecture.md §1.5; bug class 8 in docs/rewrite-notes.md,
+# Design history): everything else gets a Clock injected, so a test drives waits, deadlines and timestamps on a
+# FakeClock
 import time
 from typing import Protocol
 

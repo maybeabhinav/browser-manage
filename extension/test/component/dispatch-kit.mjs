@@ -77,8 +77,9 @@ export function inPageByContract(action, p) {
   throw new Error(`inPage form this test doesn't know: ${text(t)}`);
 }
 
-// Per action, the payloads a sweep sends besides tabId (architecture.md §2.3: sweeps iterate the contract, never a hand list, so an
-// action missing here still gets {tabId}): one per inPage branch where inPage depends on the payload, small waits
+// Per action, the payloads a sweep sends besides tabId (docs/rewrite-notes.md, Design history, bug class 7: sweeps
+// iterate the contract, never a hand list, so an action missing here still gets {tabId}): one per inPage branch where
+// inPage depends on the payload, small waits
 const SUB_SAMPLES = {
   click: { selector: '#b' }, type: { selector: '#a', text: 'x' }, key: { key: 'Enter' }, scroll: {}, activate: {},
   navigate: { url: 'https://example.com/next' }, back: {}, forward: {}, reload: {}, paint: { ms: 100 }, visible: { ms: 100 },
