@@ -4,7 +4,7 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
 the tag matches the manifest and the version has a section here).
 
-## Unreleased
+## 4.0.2 (2026-12-16)
 
 - Extension: the reports built on tab tracking (`browser_tab_report` activity, stale and predictions,
   `browser_record_cleanup`; cleanup leaves its predictions out with a warning) answer a retryable error while the
