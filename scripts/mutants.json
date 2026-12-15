@@ -562,7 +562,7 @@
    "replace": "",
    "target": "chrome",
    "tests": [
-    "extension/test/chrome/capture.test.mjs"
+    "extension/test/chrome/page_fns.test.mjs"
    ]
   }
  ],

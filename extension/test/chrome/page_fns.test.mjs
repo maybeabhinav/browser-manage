@@ -332,6 +332,16 @@ try {
     assert.ok(r?.ok, JSON.stringify(r));
     assert.deepStrictEqual(await page.eval('window.sideClicks'), ['side-dialog']);
   });
+  await check('[R6-C2] activeEditable: a focused read-only or disabled field takes no text (type then refuses), a '
+    + 'writable one does', async () => {
+    const focused = async attrs => {
+      await page.eval(`(() => { document.getElementById("c2")?.remove(); const f = document.createElement("input"); `
+        + `f.id = "c2"; ${attrs} document.body.append(f); f.focus(); return 1; })()`);
+      return call('activeEditable');
+    };
+    assert.deepStrictEqual([await focused('f.readOnly = true;'), await focused('f.disabled = true;'), await focused('')],
+      [false, false, true]);
+  });
   await check('[R6-JS-15] spoof says visible and swallows the page\'s visibilitychange until unspoof deletes it all', async () => {
     await page.eval('window.__heard = 0; document.addEventListener("visibilitychange", () => window.__heard++)');
     assert.strictEqual(await call('spoof'), 'on');
