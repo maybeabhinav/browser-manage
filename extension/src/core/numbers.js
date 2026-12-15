@@ -1,5 +1,8 @@
 // @ts-check
-// The one clamp for caller numbers. Pure.
+// The one clamp for caller numbers, and the one MIB. Pure.
+
+// Bytes in a mebibyte (sizes in messages: "64 MB")
+export const MIB = 1024 * 1024;
 
 /**
  * A caller's number clamped into min..max; dflt when it's missing or not a finite number (NaN, Infinity, a string).

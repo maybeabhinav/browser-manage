@@ -3,7 +3,7 @@
 // the debugger: DOM.setFileInputFiles with the real paths (any size, fires input + change). Where another extension's
 // frame blocks the debugger (or there is none): the files the server sent ([{ name, type, b64 }], up to the fallback
 // cap) are set by a page script.
-import { UPLOAD_PAUSE_MS } from '../gen/contract.js';
+import { UPLOAD_FALLBACK_MAX, UPLOAD_PAUSE_MS } from '../gen/contract.js';
 import { NOT_SCRIPTABLE, fail, isDebuggerUnavailable, messageOf, unavailableReason } from '../core/errors.js';
 import { pageCall, withDebugger } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
@@ -45,7 +45,7 @@ async function setFiles(tabId, p) {
   }
   if (!Array.isArray(p.files) || !p.files.length) {
     return fail(`${reason[0].toUpperCase()}${reason.slice(1)}, and the files are too large for the in-page fallback `
-      + '(700KB total)');
+      + `(${UPLOAD_FALLBACK_MAX / 1024}KB total)`);
   }
   const r = await runInPageMaybe(tabId, setInputFiles, [selector, p.files]);
   // No answer at all is a failure too

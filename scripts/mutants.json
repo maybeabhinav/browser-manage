@@ -194,7 +194,7 @@
   {
    "id": "M14a",
    "row": "debug one-shot stop ends a newer capture",
-   "file": "extension/src/features/debug.js",
+   "file": "extension/src/features/debug/session.js",
    "find": "(captures.get(tabId) === mine ? end(tabId).then(() => false) : true)",
    "replace": "(end(tabId).then(() => false))",
    "target": "js",
@@ -205,7 +205,7 @@
   {
    "id": "M14b",
    "row": "debug clear keeps the console dropped count",
-   "file": "extension/src/features/debug.js",
+   "file": "extension/src/features/debug/read.js",
    "find": "    cap.console = [];\n    cap.dropped.console = 0;",
    "replace": "    cap.console = [];",
    "target": "js",
@@ -216,7 +216,7 @@
   {
    "id": "M14c",
    "row": "debug clear keeps the network dropped count",
-   "file": "extension/src/features/debug.js",
+   "file": "extension/src/features/debug/read.js",
    "find": "    cap.network.clear();\n    cap.dropped.network = 0;",
    "replace": "    cap.network.clear();",
    "target": "js",
@@ -530,6 +530,39 @@
    "target": "py",
    "tests": [
     "mcp-server/tests/unit/test_store.py"
+   ]
+  },
+  {
+   "id": "J6",
+   "row": "closeTabs: a partly failed close unmarks every tab, closed ones too",
+   "file": "extension/src/features/tabs.js",
+   "find": "    closing.unmark(open ? ids.filter(id => open.has(id)) : ids);",
+   "replace": "    closing.unmark(ids);",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-tracking-marks.test.mjs"
+   ]
+  },
+  {
+   "id": "C1",
+   "row": "page: an element in an open dialog is no longer preferred",
+   "file": "extension/page-src/lib/dom.js",
+   "find": " + (x.closest(DIALOG_SEL) ? 1 : 0)",
+   "replace": "",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "C2",
+   "row": "page: a readonly input counts as editable (type would report success)",
+   "file": "extension/page-src/lib/dom.js",
+   "find": "&& !a.readOnly ",
+   "replace": "",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/capture.test.mjs"
    ]
   }
  ],

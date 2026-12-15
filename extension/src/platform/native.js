@@ -3,6 +3,7 @@
 // The host relays the MCP server's requests as {id, action, payload}; each gets one {id, result} back (wire unchanged,
 // D2). identify also tells the host the extension's version and the wire protocol, which go into the registry entry
 import { messageOf } from '../core/errors.js';
+import { MIB } from '../core/numbers.js';
 import { NATIVE_REPLY_MAX, RECONNECT_MAX_MS, RECONNECT_MIN_MS, WIRE_PROTOCOL } from '../gen/contract.js';
 
 const NATIVE_HOST = 'com.tabmanager.host';
@@ -11,7 +12,12 @@ const NATIVE_HOST = 'com.tabmanager.host';
 export const PROTOCOL = WIRE_PROTOCOL;
 // connectNative itself threw (no host manifest, a bad name): try again after this long
 const CONNECT_RETRY_MS = 5000;
-const MIB = 1024 * 1024;
+// UTF-8 bytes per UTF-16 code unit: at most 3 (a surrogate pair is 4 bytes for 2 units); 2 from U+0080, 3 from U+0800
+const UTF8_MAX_PER_UNIT = 3;
+const TWO_BYTES_FROM = 0x80;
+const THREE_BYTES_FROM = 0x800;
+const SURROGATE_FIRST = 0xd800;
+const SURROGATE_LAST = 0xdfff;
 
 /** @typedef {{ source: 'native' }} NativeCtx */
 /** @typedef {(action: string, payload: object, ctx: NativeCtx) => Promise<unknown>} OnCall */
@@ -28,6 +34,14 @@ let reconnectDelay = RECONNECT_MIN_MS;
 let onCall = null;
 /** @type {Identify | null} */
 let identify = null;
+// The port the host knows us on (identify went out on it), and the port an identify is on its way to: one that failed
+// (a storage read at start) is sent again by the next startNative (the keepalive), or the host would never register
+// this profile while the port stays up. Per port: a reconnect while an identify for the dropped port is pending
+// identifies the new one at once
+/** @type {chrome.runtime.Port | null} */
+let identified = null;
+/** @type {chrome.runtime.Port | null} */
+let identifying = null;
 
 /**
  * One reply as the port carries it, or BASE's error for one that can't go: over the 64 MB message cap, or not JSON
@@ -39,7 +53,10 @@ let identify = null;
 export function sizedReply(id, result, max = NATIVE_REPLY_MAX) {
   let size;
   try {
-    size = new Blob([JSON.stringify({ id, result })]).size;
+    // Encoded once here (postMessage encodes it again): no UTF-8 copy to measure it, and the bytes are counted only
+    // when 3 per code unit could pass the cap
+    const json = JSON.stringify({ id, result });
+    size = json.length * UTF8_MAX_PER_UNIT <= max ? json.length : utf8Bytes(json);
   } catch (e) {
     // swallow: answered as an error reply below. A BigInt or a cycle (TypeError) is not JSON at all, whatever its size;
     // only a RangeError means too big to encode
@@ -57,8 +74,23 @@ export function sizedReply(id, result, max = NATIVE_REPLY_MAX) {
 }
 
 /**
- * Connect to the host (once: a call while a port is open or about to reopen does nothing more, N1). The keepalive alarm
- * calls it again to reconnect a dropped port.
+ * How many bytes UTF-8 takes for s, counted without encoding it. JSON.stringify's output has no lone surrogate: a pair
+ * counts 2 + 2.
+ * @param {string} s
+ */
+function utf8Bytes(s) {
+  let n = s.length;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < TWO_BYTES_FROM) continue;
+    n += c < THREE_BYTES_FROM || (c >= SURROGATE_FIRST && c <= SURROGATE_LAST) ? 1 : 2;
+  }
+  return n;
+}
+
+/**
+ * Connect to the host (once: a call while a port is open or about to reopen opens no other, N1). The keepalive alarm
+ * calls it again to reconnect a dropped port, or to identify again on an open one whose identify failed.
  * @param {OnCall} handle answers each request (dispatch); its result goes back through sizedReply
  * @param {Identify} who the browser, profile id and popup name identify sends
  */
@@ -85,7 +117,11 @@ function scheduleReconnect(ms) {
 function connect() {
   // One port per worker: the keepalive alarm and a pending reconnect can both get here, and a second port would start a
   // second host for this profile (N1)
-  if (port || !onCall || !identify) return;
+  if (port) {
+    sendIdentify(port);
+    return;
+  }
+  if (!onCall || !identify) return;
   clearTimeout(reconnectTimer);
   /** @type {chrome.runtime.Port} */
   let p;
@@ -99,11 +135,25 @@ function connect() {
   }
   port = p;
   console.log('Connected to native host');
-  const version = chrome.runtime.getManifest().version;
-  identify().then(info => p.postMessage({ action: 'identify', payload: { ...info, version, protocol: PROTOCOL } }))
-    // swallow: logged, as BASE did; the host stays unregistered until the port reconnects
-    .catch(e => console.error('identify failed:', messageOf(e)));
+  sendIdentify(p);
   listen(p, onCall);
+}
+
+/**
+ * Tell the host who we are on this port, unless it knows already or an identify is on its way.
+ * @param {chrome.runtime.Port} p
+ */
+function sendIdentify(p) {
+  if (!identify || identifying === p || identified === p) return;
+  identifying = p;
+  const version = chrome.runtime.getManifest().version;
+  identify().then(info => {
+    p.postMessage({ action: 'identify', payload: { ...info, version, protocol: PROTOCOL } });
+    identified = p;
+  })
+    // swallow: logged, as BASE did; the next startNative (the keepalive alarm) sends it again
+    .catch(e => console.error('identify failed:', messageOf(e)))
+    .finally(() => { if (identifying === p) identifying = null; });
 }
 
 /**

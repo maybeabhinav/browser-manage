@@ -18,6 +18,7 @@ import {
 } from '../platform/cdp.js';
 import { runInFrames } from '../platform/scripting.js';
 import { requireTab, setAutoDiscardable } from '../platform/tabs.js';
+import { spoof, unspoof } from '../gen/page.js';
 
 /** @typedef {import('../platform/cdp.js').Cmd} Cmd */
 /**
@@ -34,44 +35,8 @@ const on = new Map();
 // On, extend and off run one at a time per tab: each awaits a pin or the page between checking `on` and changing it
 const serial = serialByKey();
 
-// Runs in every new document before the page's own scripts (and once in the live page's main frame; iframes that were
-// already loaded aren't covered): visibilityState/hidden say visible, and the browser's own visibilitychange events are
-// swallowed so the app never hears "hidden" (pagehide/blur still go through). Own properties on `document` shadow the
-// prototype's getters, so turning the mode off just deletes them, in the main frame and in every iframe the script ran
-// in while the mode was on
-function spoof() {
-  const w = /** @type {any} */ (window);
-  if (w.__bmVisible) return 'already';
-  const props = { visibilityState: 'visible', hidden: false, webkitVisibilityState: 'visible', webkitHidden: false };
-  for (const [k, v] of Object.entries(props)) Object.defineProperty(document, k, { configurable: true, get: () => v });
-  let allow = false;
-  const swallow = (/** @type {Event} */ e) => { if (!allow) e.stopImmediatePropagation(); };
-  window.addEventListener('visibilitychange', swallow, true);
-  const wake = () => {
-    if (!w.__bmVisible) return;
-    allow = true;
-    try {
-      document.dispatchEvent(new Event('visibilitychange'));
-      window.dispatchEvent(new Event('focus'));
-    } finally {
-      allow = false;
-    }
-  };
-  w.__bmVisible = { off: () => {
-    for (const k of Object.keys(props)) delete /** @type {any} */ (document)[k];
-    window.removeEventListener('visibilitychange', swallow, true);
-    delete w.__bmVisible;
-    document.dispatchEvent(new Event('visibilitychange'));
-  } };
-  // Apps that paused when the tab went hidden resume on this
-  if (document.readyState !== 'loading') wake();
-  else document.addEventListener('DOMContentLoaded', wake, { once: true });
-  return 'on';
-}
-function unspoof() {
-  const w = /** @type {any} */ (window);
-  return w.__bmVisible ? (w.__bmVisible.off(), 'off') : 'none';
-}
+// The spoof script (page-src/visible.js): runs in every new document before the page's own scripts, and once in the
+// live page's main frame; unspoof turns it off there
 const SPOOF = pageCall(spoof);
 const UNSPOOF = pageCall(unspoof);
 // A session left from before a worker restart: its page may still be spoofed

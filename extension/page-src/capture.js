@@ -1,5 +1,5 @@
 // In-page functions for screenshots (capture.js)
-import { clipBox, elementBox } from './lib/geometry.js';
+import { clipBox, elementBox, scrollsTold } from './lib/geometry.js';
 
 // Remember every non-zero scroll position, and put them back
 export function saveScroll() {
@@ -20,9 +20,11 @@ export function restoreScroll() {
 }
 
 // Self-contained (serialized into the page): the crop box in viewport CSS px plus the scroll offsets to turn it
-// into page coordinates. With scroll=true an element hidden by a scrolling ancestor (app-shell containers) is
-// scrolled into view first; window-level offscreen positions don't need it, captureBeyondViewport reaches them
+// into page coordinates. With scroll=true (an offscreen capture) an element hidden by a scrolling ancestor (app-shell
+// containers) is scrolled into view first, and the page is told of every scroll before the box is read (scrollsTold);
+// window-level offscreen positions don't need it, captureBeyondViewport reaches them
 export function cropBox(sel, clip, scroll) {
+  if (scroll && !sel) scrollsTold();
   const r = sel ? elementBox(sel, scroll) : clipBox(clip);
   if (r.error) return r;
   if (!(r.width > 0 && r.height > 0)) return { error: 'empty box' };

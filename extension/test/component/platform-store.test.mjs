@@ -174,6 +174,27 @@ await check('[ST3] a missing value reads as the fallback', async () => {
   assert.strictEqual(await store.key('neverWritten', { fallback: 42 }).get(), 42);
 });
 
+await check('[R6-JS-5] a group read whose cached key changes while storage answers the others gets the stored value, '
+  + 'never the fallback', async () => {
+  fake.state.storage.local.raceA = 'A1';
+  fake.state.storage.local.raceB = 'B1';
+  const a = store.key('raceA', { fallback: 'FALLBACK' });
+  const group = store.keys(['raceA', 'raceB'], { fallback: { raceA: 'FALLBACK', raceB: 'FALLBACK' } });
+  assert.strictEqual(await a.get(), 'A1'); // raceA cached, raceB not
+  fake.hold('storage.local.get');
+  let read;
+  try {
+    read = group.get();
+    await flush(5);
+    // Another extension page writes raceA while storage answers: its change event drops raceA's cached value
+    await fake.chrome.storage.local.set({ raceA: 'A2' });
+  } finally {
+    fake.release('storage.local.get');
+  }
+  assert.deepStrictEqual(await read, { raceA: 'A2', raceB: 'B1' });
+  assert.deepStrictEqual(await group.get(), { raceA: 'A2', raceB: 'B1' });
+});
+
 await check('store: area session keeps its values in storage.session', async () => {
   const k = store.key('sessionThing', { area: 'session', fallback: null });
   await k.set('v');

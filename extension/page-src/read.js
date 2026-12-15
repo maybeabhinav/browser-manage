@@ -31,9 +31,10 @@ export function snapshotPage(opts) {
 }
 
 // get_page_text: readable text of a scope root (selector, open shadow roots included; scope labels it in `source`) or
-// of the main content (article/main when substantial, else body), maxChars of it from offset
+// of the main content (article/main when substantial, else body), maxChars of it from offset (the caller's, clamped
+// into PAGE_TEXT_MAX_CHARS)
 export function pageText(opts) {
-  const { selector = null, scope = ' (selector)', offset = 0, maxChars = 8000 } = opts || {};
+  const { selector = null, scope = ' (selector)', offset = 0, maxChars } = opts || {};
   if (!selector) return textPart(mainText(), offset, maxChars);
   let el;
   try { el = deepQuery(selector); } catch (e) { return { error: `bad selector: ${e.message}` }; }

@@ -164,6 +164,25 @@ await check('[N3] a reply up to the native cap goes as is; one byte over gets BA
   assert.deepStrictEqual(native.sizedReply('s1-2', small), { id: 's1-2', result: small });
 });
 
+await check('[R6-JS-13] [N3] a reply is sized without a second encoded copy of it (no Blob, no TextEncoder)', async () => {
+  const { native } = await setup();
+  const overhead = Buffer.byteLength(JSON.stringify({ id: 7, result: '' }));
+  const made = [];
+  const { Blob: RealBlob, TextEncoder: RealEncoder } = globalThis;
+  globalThis.Blob = class extends RealBlob { constructor(...a) { made.push('Blob'); super(...a); } };
+  globalThis.TextEncoder = class extends RealEncoder { constructor() { made.push('TextEncoder'); super(); } };
+  try {
+    assert.strictEqual(native.sizedReply(7, 'small').result, 'small');
+    // Near the cap, in two- and four-byte characters: still counted exactly, still no copy
+    const near = '€'.repeat(Math.floor((NATIVE_REPLY_MAX - overhead) / 3));
+    assert.strictEqual(native.sizedReply(7, near).result, near);
+    assert.ok(native.sizedReply(7, `${near}😀`).result.error?.startsWith('the answer is 64 MB'));
+  } finally {
+    Object.assign(globalThis, { Blob: RealBlob, TextEncoder: RealEncoder });
+  }
+  assert.deepStrictEqual(made, [], 'sizing a reply made an encoded copy of it');
+});
+
 await check('[N3] a reply that isn\'t JSON (BigInt, a cycle) gets BASE\'s encode error, also through the port', async () => {
   const { ports, native } = await setup();
   const cyclic = { a: 1 };
@@ -223,6 +242,44 @@ await check('[N5] identify carries browser, profile, name, the manifest version 
   assert.deepStrictEqual(ports[1].sent[0], want);
   assert.strictEqual(ports[1].sent.filter(m => m.action === 'identify').length, 1);
 });
+
+await check('[R6-JS-9] [N5] an identify that failed is sent again by the next startNative (keepalive) on the open port, once', async () => {
+  const { ports, native } = await setup();
+  let fails = 1;
+  const flaky = async () => {
+    if (fails-- > 0) throw new Error('IO error: storage busy');
+    return { ...WHO };
+  };
+  native.startNative(handle, flaky);
+  await flush();
+  assert.deepStrictEqual(ports[0].sent, [], 'identify went out although it failed');
+  for (let i = 0; i < 3; i++) {
+    native.startNative(handle, flaky);
+    await flush();
+  }
+  assert.strictEqual(ports.length, 1, 'the keepalive opened another port');
+  assert.deepStrictEqual(ports[0].sent.filter(m => m.action === 'identify').map(m => m.payload.profile), [WHO.profile],
+    JSON.stringify(ports[0].sent));
+});
+
+await check('[R6-JS-9] [N5] a reconnect while the dropped port\'s identify is still pending identifies the new port at once',
+  async () => {
+    const { ports, native } = await setup();
+    let n = 0, release;
+    const slow = () => (++n === 1 ? new Promise(r => { release = () => r({ ...WHO }); }) : Promise.resolve({ ...WHO }));
+    native.startNative(handle, slow);
+    await flush();
+    ports[0].drop();
+    await until('the reconnect', () => ports.length === 2);
+    await flush();
+    const identifies = p => p.sent.filter(m => m.action === 'identify').length;
+    assert.strictEqual(identifies(ports[1]), 1, 'the new port waited for the dropped one\'s identify');
+    release();
+    await flush();
+    native.startNative(handle, slow);
+    await flush();
+    assert.deepStrictEqual([identifies(ports[0]), identifies(ports[1])], [0, 1]);
+  });
 
 await check('[N5] requests reach the handler as (action, payload, {source: native}); replies carry their id; postRename renames', async () => {
   const { ports, native } = await setup();

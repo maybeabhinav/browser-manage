@@ -2,6 +2,7 @@
 // Who this extension is, for the native host's registry: the browser, this profile's id and the name the user gave it
 // in the popup (setProfileName, popup-only: naming the profile is the user's call, never an agent's).
 import { RULES } from '../gen/contract.js';
+import { STORAGE_KEYS } from '../core/storage-keys.js';
 import { keys } from '../platform/store.js';
 import { postRename } from '../platform/native.js';
 
@@ -12,7 +13,7 @@ const DEFAULT_BROWSER = 'chrome';
 const PROFILE_ID_CHARS = 8;
 const DROP = new RegExp(RULES.profileName.drop, 'g');
 
-const identity = keys(['profileId', 'profileName']);
+const identity = keys([STORAGE_KEYS.profileId, STORAGE_KEYS.profileName]);
 
 /**
  * The browser's name from a user-agent string (PF1).

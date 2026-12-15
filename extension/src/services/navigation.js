@@ -39,9 +39,19 @@ export async function afterNavigation(tabId, p) {
     if (!t) return { ok: true, url: null, tabClosed: true };
     return { ok: true, url: targetUrl(t), ready: t.status === 'complete' ? 'complete' : 'loading' };
   }
-  const timeoutMs = actionTimeout(p);
+  return loadWait(tabId, p, actionTimeout(p));
+}
+
+/**
+ * afterNavigation's wait for the load and the settle, within exactly timeoutMs.
+ * @param {number} tabId
+ * @param {{ paint?: unknown }} p
+ * @param {number} timeoutMs
+ * @returns {Promise<Record<string, any>>}
+ */
+async function loadWait(tabId, p, timeoutMs) {
   const end = Date.now() + timeoutMs;
-  await sleep(NAV_COMMIT_MS);
+  await sleep(Math.min(NAV_COMMIT_MS, timeoutMs));
   /** @type {{ loaded: boolean, settled_ms?: number, painted?: boolean }} */
   const w = await waitLoaded(tabId, { timeoutMs: end - Date.now(), paint: p.paint });
   const url = await tabUrl(tabId);
@@ -55,13 +65,25 @@ export async function afterNavigation(tabId, p) {
 
 /**
  * A click, key, dialog answer or upload that started a navigation: out with that load waited for the way navigate
- * waits, until deadline (its ready, settle and paint keys; its warning joined to out's with "; ").
+ * waits, until deadline (its ready, settle and paint keys; its warning joined to out's with "; "). What is left is
+ * used as it is, not clamped up to timeout_ms's minimum (that overshot the deadline); nothing left: out as it is.
  * @param {number} tabId
  * @param {Record<string, unknown>} p
  * @param {Record<string, any>} out
  * @param {number} deadline
  */
 export async function followNavigation(tabId, p, out, deadline) {
-  const { ok, url, warning, ...loaded } = await afterNavigation(tabId, { ...p, timeoutMs: deadline - Date.now() });
+  if (p.waitUntil === 'none') return follow(out, await afterNavigation(tabId, p));
+  const left = Math.min(deadline - Date.now(), LIMITS.ACTION_TIMEOUT_MS.max);
+  return left > 0 ? follow(out, await loadWait(tabId, p, left)) : out;
+}
+
+/**
+ * out with a navigation's wait result: its keys after out's, its warning joined to out's with "; ".
+ * @param {Record<string, any>} out
+ * @param {Record<string, any>} waited
+ */
+function follow(out, waited) {
+  const { ok, url, warning, ...loaded } = waited;
   return { ...out, ...loaded, ...(warning ? { warning: out.warning ? `${out.warning}; ${warning}` : warning } : {}) };
 }

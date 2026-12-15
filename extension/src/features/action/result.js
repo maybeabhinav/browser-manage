@@ -2,7 +2,7 @@
 // How an input action (click, type, key, scroll) answers: after its settle wait, with where the tab is; and the DOM
 // fallback's answer as such a result.
 import { sleep } from '../../core/async.js';
-import { fail } from '../../core/errors.js';
+import { NOT_SCRIPTABLE, fail } from '../../core/errors.js';
 import { tabUrl } from '../../platform/tabs.js';
 import { notFound } from '../../services/targets.js';
 
@@ -29,13 +29,15 @@ export async function settled(tabId, q, extra = {}) {
 }
 
 /**
- * The DOM fallback's answer ('ok', { ok, hit } or a reason) as the action's result.
+ * The DOM fallback's answer ('ok', { ok, hit } or a reason) as the action's result; no answer at all is the page that
+ * takes no script.
  * @param {number} tabId
  * @param {Query} q
  * @param {any} r
  * @param {string} mode
  */
 export function domResult(tabId, q, r, mode) {
+  if (r == null) return fail(NOT_SCRIPTABLE);
   if (r !== 'ok' && !r?.ok) return fail(r === 'no element' && q.selector ? notFound(q) : `${q.action} (${mode}): ${r}`);
   return settled(tabId, q, { mode, ...(r?.hit ? { hit: r.hit } : {}), warning: SYNTHETIC_WARNING });
 }

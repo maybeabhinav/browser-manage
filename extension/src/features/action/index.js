@@ -12,7 +12,7 @@ import { paintFor } from '../../services/paint.js';
 import { reportAround } from '../../services/report.js';
 import { withTextTarget } from '../../services/targets.js';
 import { setVisible } from '../../services/visible.js';
-import { runInput } from './input.js';
+import { DRIVERS, runInput } from './input.js';
 import { activateTab, goHistory, navigateTab, reloadTab } from './navigation.js';
 import { normalizeAction, validateAction } from './validate.js';
 
@@ -31,6 +31,27 @@ export const RUNS = {
   visible: setVisible,
   dialog: handleDialog,
 };
+
+/**
+ * Every contract sub-action has its run, an input one a driver (input.js DRIVERS), any other a RUNS entry, and neither
+ * table names one the contract lacks. Throws naming every gap: run at import, as registry.js checks the actions.
+ * @param {Record<string, { input: boolean }>} subActions
+ * @param {Record<string, unknown>} runs
+ * @param {Record<string, unknown>} drivers
+ */
+export function checkRuns(subActions, runs, drivers) {
+  const names = Object.keys(subActions);
+  const tables = /** @type {const} */ ([['RUNS', runs, false], ['DRIVERS', drivers, true]]);
+  const gaps = tables.flatMap(([table, has, input]) => {
+    const want = names.filter(n => !!subActions[n].input === input);
+    const what = input ? 'an input sub-action' : 'a sub-action other than input';
+    return [...want.filter(n => !Object.hasOwn(has, n)).map(n => `${n} has no ${table} entry`),
+      ...Object.keys(has).filter(n => !want.includes(n)).map(n => `${table}.${n} is not ${what}`)];
+  });
+  if (gaps.length) throw new Error(`browser_action's runs and the contract disagree: ${gaps.join('; ')}`);
+}
+
+checkRuns(SUB_ACTIONS, RUNS, DRIVERS);
 
 /**
  * action (browser_action): one sub-action on a tab. Every argument is checked before any chrome call (AC1); a

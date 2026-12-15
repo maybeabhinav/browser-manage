@@ -2,7 +2,8 @@
 // services/navigation.js (spec §2.1 L2) on FakeChrome: the wait after a navigation. afterNavigation(tabId, p) waits for
 // the load, then for the DOM to settle, all within p.timeoutMs (clamped as browser_action's timeout_ms); a page still
 // loading at the end is a warning, not an error. followNavigation(tabId, p, out, deadline) adds that wait to an input's
-// result, its warning joined to the input's with "; ". Invariant NV1.
+// result, its warning joined to the input's with "; ", within what is left before the deadline, never more [R6-JS-6].
+// Invariant NV1.
 import assert from 'node:assert';
 import { start, someTabs, check, finish, flush, wire } from './platform-kit.mjs';
 
@@ -79,6 +80,19 @@ await check('[NV1] followNavigation without a warning of its own adds the load\'
   const done = wire(await followNavigation(6, { paint: false }, { ok: true, mode: 'cdp', warning: 'only mine' }, Date.now() + 5000));
   assert.strictEqual(done.warning, 'only mine');
   assert.strictEqual(done.ready, 'complete');
+});
+
+await check('[R6-JS-6] [NV1] followNavigation waits only what is left before the deadline, and nothing once it passed', async () => {
+  slowNavigate(9, 'https://site9.example/slow', 60000);
+  let t0 = Date.now();
+  const r = wire(await followNavigation(9, { paint: false }, { ok: true, mode: 'cdp' }, t0 + 200));
+  assert.ok(Date.now() - t0 <= 200 + 100, `waited ${Date.now() - t0}ms of the 200ms left`);
+  assert.strictEqual(r.ready, 'loading', JSON.stringify(r));
+  slowNavigate(10, 'https://site10.example/slow', 60000);
+  t0 = Date.now();
+  const late = wire(await followNavigation(10, { paint: false }, { ok: true, mode: 'cdp', warning: 'mine' }, t0 - 1));
+  assert.ok(Date.now() - t0 <= 50, `waited ${Date.now() - t0}ms past the deadline`);
+  assert.deepStrictEqual(late, { ok: true, mode: 'cdp', warning: 'mine' });
 });
 
 await check('[NV1] wait_until=none answers at once', async () => {

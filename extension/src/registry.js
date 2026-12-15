@@ -12,7 +12,8 @@ import {
   closing, getDecisionLog, getDomainStats, getTabTracking, recordCleanupResult, staleTabs, tabActivity,
 } from './features/tracking/reports.js';
 import { addToGroup, closeTabs, createGroup, getTabsWithMemory, listTabs, openTabs } from './features/tabs.js';
-import { debugCapture, readConsole, readNetwork } from './features/debug.js';
+import { debugCapture } from './features/debug/session.js';
+import { readConsole, readNetwork } from './features/debug/read.js';
 import { findInPage, getPageText, readPage, waitFor } from './features/read.js';
 import { addHandles, resolveTab, tabHandle } from './features/handles.js';
 import { download } from './features/download.js';

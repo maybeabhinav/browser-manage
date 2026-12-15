@@ -877,3 +877,62 @@ before it; behaviour an agent can see has a `mcp-server/tests/golden/CHANGES.md`
 13. Recordings: `Recordings.start` swaps under its lock and returns the recording it replaced; `_start` deletes that
     one's frame folder (two starts of one tab at once left the loser's folder behind, unpruned and missed by
     `discard_all`).
+## Round 6 WS-A: extension JS (4.0.1)
+
+Every rescore5 extension finding, one commit each, each bug pinned by a test titled `[R6-…]` (with its invariant ID
+where one fits) that failed on the code before the fix.
+
+**Tracking (JS-1/10, JS-2, JS-11).** The stored entries' load is `ready()` (listeners.js): started at import, tried
+again after a failure on a back-off timer (1 s doubling to 60 s, not on every tab event); `state.loaded` gates
+`persistTracking`, so no write follows a failed load (it replaced the whole stored history). Events meanwhile update
+provisional entries, merged into the stored ones when a load succeeds (activations, focus and redirects add up; the
+session count is the stored one plus the provisional one's extra sessions). A corrupt stored value (tabTracking null,
+an entry that isn't an object) reads as none, so the next write repairs it. Every report that reads the entries awaits
+`ready()` first, as the listeners do. A stored running focus is restored only while no activation since a failed load
+set the active tab.
+Decision ops kept across failing writes are capped at 2 × `DECISION_LOG_CAP` (the oldest dropped, the count logged).
+Ambiguity kept as v4.0.0: `domainStats` is still never pruned (no policy says which domains' learning to drop).
+
+**Wire and services (JS-3, JS-5, JS-6, JS-7, JS-9, JS-13, JS-RACE).** The loader refuses (retryable, nothing loaded or
+run) a call whose turn in the browser-wide queue came after `LOAD_WAIT_MS`: the server's wait counts one load, so that
+call was already answered as timed out (CHANGES.md row). The rule is the spec's: the queue wait alone is compared, so a
+call whose turn comes just in time may still spend its own load on top (BASE's single-tab behaviour, notes and waits
+unchanged). A multi-key store read asks storage for every key when any is missing. `followNavigation` waits only what
+is left before its deadline (none: the input's result as it is, the head's `ready` still read from the tab). waitFor
+refuses a bad ref also beside text/url_contains (CHANGES.md row). A failed identify is sent again by the next
+`startNative` (the keepalive) on the open port, once. Reply sizing counts UTF-8 bytes without a copy, only when 3 bytes
+per code unit could pass the cap. run_script watches the tab (tabs.onUpdated) from before the in-page host check until
+the script is sent, and refuses a navigation to a host the allowlist refuses: the check and the script stay two
+evaluations (one evaluation would change every runScript golden's call list), so what is left is the event's own
+latency.
+
+**Features (JS-4, JS-8, JS-12, JS-16).** Extension-mode downloads read the body as a stream and stop past
+`DOWNLOAD_MAX_BYTES` (a body without a Content-Length is never held whole; CHANGES.md row for the new text). A handle
+`match` is matched part by part with `indexOf` (leftmost find), linear in the URL, the same semantics as the regex it
+replaces, so no star cap is needed. A DOM fallback with no answer fails as `NOT_SCRIPTABLE` (CHANGES.md row). Upload's
+fallback size comes from `UPLOAD_FALLBACK_MAX`.
+
+**Screenshot crop offset (peer report).** Root cause: a hidden tab renders no frames, so its page hears of a scroll
+only at its next rendering update, and the offscreen capture (`Page.captureScreenshot` with `captureBeyondViewport`)
+is that update. It also fires a resize event, and resize steps run before scroll steps: a pane that pins itself to the
+bottom on resize (a chat's message list, Slack's) snaps back before it learns it was scrolled, after cropBox measured
+the target. That covers the target scrolled into view by the crop (the last message clipped by the pane) and a clip
+after the agent scrolled. Reproduced in headless Chrome (`test/chrome/capture.test.mjs`, a chat page in a third,
+hidden tab: the crop showed the neighbour's pixels). Fix (page-src/lib/geometry.js `scrollsTold`): on the offscreen
+path cropBox dispatches a scroll event on every scrollable box (and the document) before it reads the box, so the
+page's scroll state matches what is on screen when the capture's resize comes. No CDP call changes (the goldens'
+call lists stay identical). dpr, `scrollX/Y` and the clip arithmetic were checked and are right: Chrome 159 keeps
+`innerWidth/innerHeight` through the capture.
+
+**Structure (JS-15, JS-17, JS-18, ST-S3, ST-S5, ST-S6, ST-E1, ST-R4).** spoof/unspoof are page-src/visible.js (a
+Chrome page test of their own). The two in-page one-liners (`location.hostname` on the page-eval path,
+`devicePixelRatio` on captureVisibleTab) stay inline: the goldens record those executeScript calls as the unnamed
+functions they are, and a page-src function has a name (`anonymous` → its name: three golden diffs). The key tables
+are written once in page-src/lib/input-keys.js (`KEYS`; the file sorts before input.js, whose helpers use it);
+scripts/gen/page.mjs copies it into page functions as any lib helper and writes it to src/gen/keys.js, which
+core/keys.js derives its tables from. `isStrictFailures()`; dispatch's focus gate through `traits.wantsFocus`; one
+`MIB` (core/numbers.js). The popup reads and writes storage through platform/store.js (key names in
+core/storage-keys.js, shared with the worker; the allowlist's read-modify-write is the store's per-key queue, so the
+popup's own queue is gone) and focuses through platform/tabs.js `focusTab`: no `chrome.storage/tabs/windows` left in
+popup/. features/debug/{events,session,read}.js. browser_action's RUNS ∪ DRIVERS are checked against the contract's
+sub-actions at import (`checkRuns`). page-src's defaults that restated contract numbers are gone (callers pass them).

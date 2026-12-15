@@ -1,13 +1,14 @@
 // @ts-check
 // One dispatch for every caller (the native host's agents and the popup's human), with the guards every action gets
 // from its contract traits, in BASE's order: unknown action → source (a popup-only action refused from native) →
-// browser page (inPage) → focus (the action's focus trait) → load an unloaded tab first (inPage) → run → the wire value
+// browser page (inPage) → focus (the action's focus trait) → load an unloaded tab first (inPage; refused when its turn
+// came too late) → run → the wire value
 // (a Failure as {error, ...fields} with the gone-tab rewrite; `loaded` after an object result's fields; anything thrown
 // through classify). It never rejects (DI1), and a success with a top-level error key is a contract violation (DI2).
 import {
-  classify, fail, goneFields, isFailure, setStrictFailures, toFailure, toWire, withFields,
+  classify, fail, goneFields, isFailure, isStrictFailures, toFailure, toWire, withFields,
 } from './core/errors.js';
-import { focusBlocked, inPageCall } from './core/traits.js';
+import { focusBlocked, inPageCall, wantsFocus } from './core/traits.js';
 import { currentUrl, isBrowserPage } from './core/urls.js';
 import { getTab } from './platform/tabs.js';
 import { ensureLoadedFor } from './services/loader.js';
@@ -21,15 +22,6 @@ import { ACTIONS } from './registry.js';
 const FOCUS_LABELS = Object.freeze({ openTabs: 'open_tabs active=true' });
 // How much of a browser page's url the refusal quotes
 const URL_QUOTE = 80;
-
-/**
- * Whether core/errors.js is strict (tests: a contract slip must fail visibly), read without changing it.
- */
-function strictFailures() {
-  const was = setStrictFailures(true);
-  setStrictFailures(was);
-  return was;
-}
 
 /**
  * The refusal for an in-page call on a page the browser keeps extensions out of, or null.
@@ -46,14 +38,14 @@ async function browserPageError(action, payload) {
 }
 
 /**
- * The focus gate of the action's own trait (contract focus {whenKey}): agents need allow_focus=true; or null.
+ * The focus gate of the action's own trait (contract focus {whenKey}, read by core/traits.js): agents need
+ * allow_focus=true; or null. browser_action's sub-actions have theirs in the action pipeline (AC4), after validation.
  * @param {Action} entry
  * @param {Record<string, any>} payload
  * @param {Ctx} ctx
  */
 function focusRefusal(entry, payload, ctx) {
-  const focus = /** @type {{ whenKey?: string } | null} */ (entry.focus);
-  if (!focus?.whenKey || !payload[focus.whenKey]) return null;
+  if (!entry.focus || !wantsFocus(entry.name, payload)) return null;
   const label = /** @type {Record<string, string>} */ (FOCUS_LABELS)[entry.name] ?? entry.name;
   return focusBlocked(payload, ctx, label);
 }
@@ -89,7 +81,7 @@ function normalize(action, out, loaded) {
 function violation(action, out) {
   const what = `contract violation: ${action} answered a success with an error key (handlers fail() instead)`;
   console.error(what);
-  return strictFailures() ? fail(what) : toFailure(out);
+  return isStrictFailures() ? fail(what) : toFailure(out);
 }
 
 /**
@@ -104,6 +96,22 @@ async function guards(entry, payload, ctx) {
     return fail(`${entry.name} can only be called from the extension's popup: it is the user's call, not an agent's`);
   }
   return await browserPageError(entry.name, payload) ?? focusRefusal(entry, payload, ctx);
+}
+
+/**
+ * What comes before the handler: the refusal (unknown action, the trait guards, a load turn that came too late), or
+ * the load note (null when nothing was loaded).
+ * @param {Action | null} entry
+ * @param {string} action
+ * @param {Record<string, any>} payload
+ * @param {Ctx} caller
+ * @returns {Promise<{ refused?: Failure, loaded: string | null }>}
+ */
+async function admit(entry, action, payload, caller) {
+  const refused = entry ? await guards(entry, payload, caller) : fail(`Unknown action: ${action}`);
+  if (refused) return { refused, loaded: null };
+  const loaded = await ensureLoadedFor(action, payload);
+  return isFailure(loaded) ? { refused: loaded, loaded: null } : { loaded };
 }
 
 /**
@@ -122,9 +130,8 @@ export function createDispatch(actions) {
       // Fail closed: a caller that isn't the popup gets every agent gate, whatever else its ctx says
       const caller = ctx?.source === 'popup' ? ctx : { ...ctx, source: 'native' };
       const entry = Object.hasOwn(actions, action) ? actions[action] : null;
-      const refused = entry ? await guards(entry, payload, caller) : fail(`Unknown action: ${action}`);
+      const { refused, loaded } = await admit(entry, action, payload, caller);
       if (refused || !entry) return toWire(refused);
-      const loaded = await ensureLoadedFor(action, payload);
       return normalize(action, await entry.run(payload, caller), loaded);
     } catch (err) {
       return toWire(classify(err, action));

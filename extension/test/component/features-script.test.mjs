@@ -1,7 +1,8 @@
 // Run: node extension/test/component/features-script.test.mjs
 // features/script.js (spec §2.1 L3: runScript, getScriptInfo) through dispatch on FakeChrome. A script runs only on a
 // host the popup's allowlist allows, checked from the tab's URL before anything runs and again in the page right
-// before the script (the tab may have navigated meanwhile, or while a frozen tab was being woken: SC1); the page-eval
+// before the script (the tab may have navigated meanwhile, or while a frozen tab was being woken: SC1), and watched from
+// that check until the script is sent (a navigation between the two evaluations: R6-JS-RACE); the page-eval
 // fallback (no debugger) re-runs a script only for a parse error, never after its awaited value rejected (SC2, r5); the
 // run log is written after the run and its failure never turns a finished run into an error (SC3, M15); the log's
 // read-modify-write is serialized (SC4). SE1/PU4: no native-reachable action writes the allowlist.
@@ -105,6 +106,50 @@ await check('[SC1] ... and one that left it while the frozen tab was woken is re
     assert.strictEqual(r.error, NAVIGATED, text(r));
     assert.deepStrictEqual(scriptEvals(i), [], 'the script ran on the other host');
   } finally {
+    delete world.page;
+  }
+});
+
+await check('[SC1] [R6-JS-RACE] a navigation between the in-page host check and the script is refused; no script sent', async () => {
+  await allow([host(14)]);
+  fake.hold('Runtime.evaluate');
+  const i = fake.log.length;
+  const run = call('runScript', { tabId: 14, code: '6 * 7' });
+  try {
+    await untilHeld(['Runtime.evaluate']);
+    assert.strictEqual(fake.log.at(-1).fn, 'hostname', 'the first evaluate is not the in-page host check');
+    fake.release('Runtime.evaluate', 1);
+    // The host was read (allowed); the frozen-tab probe is next, and the tab navigates away before the script
+    await untilHeld(['Runtime.evaluate']);
+    fake.navigate(14, 'https://evil.example/x');
+  } finally {
+    fake.release('Runtime.evaluate');
+  }
+  assert.strictEqual(text(await run), text({ error: NAVIGATED }));
+  assert.deepStrictEqual(scriptEvals(i), [], 'the script ran on the other host');
+});
+
+await check('[SC1] [R6-JS-RACE] ... on the page-eval fallback too: a navigation right after its host check is refused', async () => {
+  await allow([host(15)]);
+  world.errors = { 'debugger.attach': FOREIGN_FRAME };
+  // The in-page host check answers the allowed host (it ran before the navigation)
+  world.page = { anonymous: host(15) };
+  fake.hold('scripting.executeScript');
+  const i = fake.log.length;
+  const run = call('runScript', { tabId: 15, code: '6 * 7' });
+  try {
+    await untilHeld(['scripting.executeScript']);
+    fake.release('scripting.executeScript', 1);
+    fake.navigate(15, 'https://evil.example/x');
+    await sleep(5);
+  } finally {
+    fake.release('scripting.executeScript');
+  }
+  try {
+    assert.strictEqual(text(await run), text({ error: NAVIGATED, mode: 'page-eval' }));
+    assert.deepStrictEqual(pageEvals(i), [], 'the script ran on the other host');
+  } finally {
+    delete world.errors;
     delete world.page;
   }
 });

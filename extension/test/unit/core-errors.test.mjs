@@ -6,6 +6,7 @@ import assert from 'node:assert';
 import { RULES } from '../../src/gen/contract.js';
 import {
   fail, isFailure, toWire, classify, TimeoutError, DebuggerUnavailableError, PageScriptError, setStrictFailures,
+  isStrictFailures,
 } from '../../src/core/errors.js';
 import { check, finish, sameJson } from './core-kit.mjs';
 
@@ -94,6 +95,17 @@ await check('[E4] fail() refuses a field name outside rules.failureFields, and t
     const f = fail('message', { [name]: true });
     sameJson(toWire(f), { error: 'message', [name]: true }, name);
   }
+});
+
+await check('[E4] isStrictFailures reads the setting without changing it (tests run strict)', () => {
+  assert.strictEqual(isStrictFailures(), true);
+  const was = setStrictFailures(false);
+  try {
+    assert.deepStrictEqual([isStrictFailures(), isStrictFailures()], [false, false]);
+  } finally {
+    setStrictFailures(was);
+  }
+  assert.strictEqual(isStrictFailures(), true);
 });
 
 await check('[E4] in the extension (not strict) an unknown field is dropped with a warning naming it, never its value; '

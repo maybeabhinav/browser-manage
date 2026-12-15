@@ -10,7 +10,7 @@ import { runInPageMaybe } from '../platform/scripting.js';
 import { requireTab } from '../platform/tabs.js';
 import { waitProbe } from '../gen/page.js';
 import { needsFrames, pumpOnce } from './paint.js';
-import { targetSelector } from './targets.js';
+import { badRef, targetSelector } from './targets.js';
 
 /**
  * @typedef {{ tabId?: unknown, selector?: string | null, ref?: unknown, text?: string, urlContains?: string,
@@ -34,6 +34,9 @@ const PUMP_MAX_FAILURES = 3;
  */
 export async function waitFor(tabId, p = {}) {
   if (typeof tabId !== 'number') return fail('tabId (number) required');
+  // A ref without digits is refused (TG2), also beside text or url_contains: the wait must not run on those alone
+  const bad = badRef(p);
+  if (bad) return fail(bad);
   const selector = targetSelector(p);
   const { text, urlContains } = p;
   if (!selector && !text && !urlContains) return fail('wait_for needs selector, ref, text or url_contains');

@@ -69,10 +69,11 @@ function queued(held, fn) {
  * @param {Slot[]} held
  */
 async function load(area, names, held) {
-  const missing = names.filter((_, i) => !held[i].loaded);
-  if (missing.length) {
+  if (held.some(s => !s.loaded)) {
     const gens = held.map(s => s.gen);
-    const got = await chrome.storage[area].get(missing);
+    // Every name, not only the missing ones: a cached one may be dropped by a change while storage answers, and is
+    // then read from what storage answered (it was never asked for, so its fallback was read)
+    const got = await chrome.storage[area].get(names);
     // A change reported while storage answered: don't cache what may already be stale
     held.forEach((s, i) => {
       if (!s.loaded && s.gen === gens[i]) Object.assign(s, { loaded: true, value: got[names[i]] });

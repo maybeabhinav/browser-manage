@@ -22,8 +22,9 @@ export function restoreScroll() {
 }
 
 // Self-contained (serialized into the page): the crop box in viewport CSS px plus the scroll offsets to turn it
-// into page coordinates. With scroll=true an element hidden by a scrolling ancestor (app-shell containers) is
-// scrolled into view first; window-level offscreen positions don't need it, captureBeyondViewport reaches them
+// into page coordinates. With scroll=true (an offscreen capture) an element hidden by a scrolling ancestor (app-shell
+// containers) is scrolled into view first, and the page is told of every scroll before the box is read (scrollsTold);
+// window-level offscreen positions don't need it, captureBeyondViewport reaches them
 export function cropBox(sel, clip, scroll) {
   // shared helpers (generated from page-src/lib)
   // The first match, open shadow roots included (depth-first), or null
@@ -35,10 +36,22 @@ export function cropBox(sel, clip, scroll) {
     }
     return null;
   };
-  // Whether a scrolling (or clipping) ancestor of e hides part of it
+  // The document and every open shadow root in it, breadth-first
+  const shadowRoots = () => {
+    const roots = [document];
+    for (let i = 0; i < roots.length; i++) {
+      for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+    }
+    return roots;
+  };
+  // e's parent, across an open shadow root to its host; null above <html>
+  const parentAcross = e => e.parentElement ?? e.getRootNode().host ?? null;
+  // Whether a box overflows (it can scroll)
+  const overflows = e => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth;
+  // Whether a scrolling (or clipping) ancestor of e hides part of it (across open shadow roots)
   const scrollClipped = e => {
     const b = e.getBoundingClientRect();
-    for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    for (let p = parentAcross(e); p && p !== document.body && p !== document.documentElement; p = parentAcross(p)) {
       const cs = getComputedStyle(p);
       if (!/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) continue;
       const pb = p.getBoundingClientRect();
@@ -46,19 +59,36 @@ export function cropBox(sel, clip, scroll) {
     }
     return false;
   };
-  // The box of sel's element in viewport CSS px ({ error } when there is none). With scroll=true an element hidden by a
-  // scrolling ancestor (app-shell containers) is scrolled into view first; window-level offscreen positions don't need
-  // it, captureBeyondViewport reaches them
+  // Tell the page now where its boxes are scrolled: a scroll event on each box that can matter (e given: its
+  // overflowing ancestors, across open shadow roots; none: every overflowing box, open shadow roots included), and on the
+  // document for the window. A hidden tab renders no frames, so a scroll made since its last one (ours into view, or an
+  // agent's script) is not told to the page until the capture renders one, and there the resize event the capture itself
+  // causes runs first (resize steps come before scroll steps): a pane that keeps itself pinned to the bottom (a chat's
+  // message list) snaps back before it hears of the scroll, and the box measured here shows its neighbour. The page's
+  // own handlers hear these events (CHANGES.md)
+  const scrollsTold = e => {
+    const { body, documentElement: root } = document;
+    const boxes = [];
+    if (e) for (let p = parentAcross(e); p; p = parentAcross(p)) boxes.push(p);
+    else for (const r of shadowRoots()) boxes.push(...r.querySelectorAll('*'));
+    for (const b of boxes) if (b !== body && b !== root && overflows(b)) b.dispatchEvent(new Event('scroll'));
+    document.dispatchEvent(new Event('scroll', { bubbles: true }));
+  };
+  // The box of sel's element in viewport CSS px ({ error } when there is none). With scroll=true (an offscreen capture)
+  // an element hidden by a scrolling ancestor (app-shell containers) is scrolled into view first, and the page told of
+  // its ancestors' scroll; window-level offscreen positions don't need it, captureBeyondViewport reaches them
   const elementBox = (sel, scroll) => {
     const e = deepQuery(sel);
     if (!e) return { error: 'not found' };
     if (scroll && scrollClipped(e)) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (scroll) scrollsTold(e);
     const b = e.getBoundingClientRect();
     return { x: b.x, y: b.y, width: b.width, height: b.height };
   };
   // A caller's clip as a box, x and y defaulting to 0
   const clipBox = clip => ({ x: +clip.x || 0, y: +clip.y || 0, width: +clip.width, height: +clip.height });
   // end of shared helpers
+  if (scroll && !sel) scrollsTold();
   const r = sel ? elementBox(sel, scroll) : clipBox(clip);
   if (r.error) return r;
   if (!(r.width > 0 && r.height > 0)) return { error: 'empty box' };
@@ -132,14 +162,39 @@ export function domAction(p) {
     };
     return all.map(x => [score(x), x]).sort((a, b) => b[0] - a[0])[0][1];
   };
+  // The keyboard's tables, written once (US layout): page code gets them copied in (lib/input.js, the DOM path), and
+  // scripts/gen/page.mjs writes them to extension/src/gen/keys.js for core/keys.js (the CDP path)
+  const KEYS = {
+    // A chord's modifier names, as the KeyboardEvent flag each sets
+    modifiers: {
+      alt: 'altKey', option: 'altKey', control: 'ctrlKey', ctrl: 'ctrlKey', meta: 'metaKey', cmd: 'metaKey',
+      command: 'metaKey', shift: 'shiftKey',
+    },
+    // Each flag's own key (its left one, pressed alone): DOM key, code, key code, and the CDP modifier bit it sets
+    flags: {
+      altKey: ['Alt', 'AltLeft', 18, 1], ctrlKey: ['Control', 'ControlLeft', 17, 2],
+      metaKey: ['Meta', 'MetaLeft', 91, 4], shiftKey: ['Shift', 'ShiftLeft', 16, 8],
+    },
+    // Common short names for keys, as the DOM key values events need
+    aliases: { Esc: 'Escape', Space: ' ', Spacebar: ' ', Del: 'Delete', Return: 'Enter' },
+    // Punctuation: character -> [code, key code, the character Shift gives on that key]
+    punct: {
+      '-': ['Minus', 189, '_'], '=': ['Equal', 187, '+'], '[': ['BracketLeft', 219, '{'], ']': ['BracketRight', 221, '}'],
+      '\\': ['Backslash', 220, '|'], ';': ['Semicolon', 186, ':'], "'": ['Quote', 222, '"'], ',': ['Comma', 188, '<'],
+      '.': ['Period', 190, '>'], '/': ['Slash', 191, '?'], '`': ['Backquote', 192, '~'],
+    },
+    // What Shift gives on the digit keys 0-9
+    digitShifted: ')!@#$%^&*(',
+  };
   // domAction's element: the selector's best match, else the element at x,y, else the focused one
   const domTarget = p => {
     if (p.selector) return pick(p.selector);
     return p.x != null ? document.elementFromPoint(p.x, p.y) : document.activeElement;
   };
-  // scroll: the element (selector), else the window, else the page's largest scrollable box
+  // scroll: the element (selector), else the window, else the page's largest scrollable box (deltaX/deltaY as the action
+  // pipeline filled them in: SCROLL_DELTA_Y when not given)
   const domScroll = (p, el) => {
-    const dx = p.deltaX || 0, dy = p.deltaY ?? 600;
+    const dx = p.deltaX || 0, dy = p.deltaY;
     if (p.selector && el) { el.scrollBy(dx, dy); return 'ok'; }
     const se = document.scrollingElement, before = se.scrollTop;
     se.scrollBy(dx, dy);
@@ -194,33 +249,20 @@ export function domAction(p) {
     }
     return document.execCommand('insertText', false, p.text) ? 'ok' : 'insertText failed';
   };
-  // A key chord's modifier names (core/keys.js MODIFIER_BITS), as the KeyboardEvent flag each sets
-  const KEY_MODIFIERS = {
-    alt: 'altKey', option: 'altKey', control: 'ctrlKey', ctrl: 'ctrlKey', meta: 'metaKey', cmd: 'metaKey',
-    command: 'metaKey', shift: 'shiftKey',
-  };
-  // A bare modifier pressed on its own ("Shift"): the key and code of its left key, by its flag
-  const MODIFIER_KEYS = {
-    altKey: ['Alt', 'AltLeft'], ctrlKey: ['Control', 'ControlLeft'], metaKey: ['Meta', 'MetaLeft'],
-    shiftKey: ['Shift', 'ShiftLeft'],
-  };
-  // Common short names for keys, as the DOM key values events need
-  const KEY_ALIASES = { Esc: 'Escape', Space: ' ', Spacebar: ' ', Del: 'Delete', Return: 'Enter' };
-  // US-layout punctuation: character -> [code, the character Shift gives on that key]
-  const PUNCT_KEYS = {
-    '-': ['Minus', '_'], '=': ['Equal', '+'], '[': ['BracketLeft', '{'], ']': ['BracketRight', '}'],
-    '\\': ['Backslash', '|'], ';': ['Semicolon', ':'], "'": ['Quote', '"'], ',': ['Comma', '<'], '.': ['Period', '>'],
-    '/': ['Slash', '?'], '`': ['Backquote', '~'],
+  // A chord's modifier name as the KeyboardEvent flag it sets (KEYS.modifiers), or null
+  const modifierFlag = name => {
+    const n = name.toLowerCase();
+    return Object.hasOwn(KEYS.modifiers, n) ? KEYS.modifiers[n] : null;
   };
   // A printable character's US-layout code and whether it takes Shift ([code, shift]), as core/keys.js charKey; null for
   // one no key types
   const charKeyCode = ch => {
     if (/^[a-z]$/i.test(ch)) return [`Key${ch.toUpperCase()}`, ch !== ch.toLowerCase()];
     if (/^[0-9]$/.test(ch)) return [`Digit${ch}`, false];
-    const shiftedDigit = ')!@#$%^&*('.indexOf(ch);
+    const shiftedDigit = KEYS.digitShifted.indexOf(ch);
     if (shiftedDigit >= 0) return [`Digit${shiftedDigit}`, true];
     if (ch === ' ') return ['Space', false];
-    for (const [base, [code, shifted]] of Object.entries(PUNCT_KEYS)) {
+    for (const [base, [code, , shifted]] of Object.entries(KEYS.punct)) {
       if (ch === base || ch === shifted) return [code, ch === shifted];
     }
     return null;
@@ -228,20 +270,19 @@ export function domAction(p) {
   // The modifier flags a chord's modifier names set ({ shiftKey: true, ... }), or { error } naming unknown ones in the
   // CDP path's words (core/keys.js keyEvent); empty names are the "+" key itself
   const chordFlags = (parts, spec) => {
-    const flagOf = x => (Object.hasOwn(KEY_MODIFIERS, x.toLowerCase()) ? KEY_MODIFIERS[x.toLowerCase()] : null);
-    const bad = parts.filter(x => x && !flagOf(x));
+    const bad = parts.filter(x => x && !modifierFlag(x));
     if (bad.length) {
       return { error: `unknown modifier ${bad.map(x => `"${x}"`).join(', ')} in key "${spec}": `
         + 'use Shift, Control (Ctrl), Alt (Option) or Meta (Cmd)' };
     }
-    return { flags: Object.fromEntries(parts.filter(Boolean).map(x => [flagOf(x), true])) };
+    return { flags: Object.fromEntries(parts.filter(Boolean).map(x => [modifierFlag(x), true])) };
   };
   // A chord's key ({ key, code, own, shift }): a bare modifier's own key (own: its flag), a chord's capital letter as the
   // letter key, else the named key (short names resolved); shift: a printable character that takes Shift
   const chordKey = (named, chord) => {
-    const own = Object.hasOwn(KEY_MODIFIERS, named.toLowerCase()) ? KEY_MODIFIERS[named.toLowerCase()] : null;
-    if (own) return { key: MODIFIER_KEYS[own][0], code: MODIFIER_KEYS[own][1], own, shift: false };
-    const alias = Object.hasOwn(KEY_ALIASES, named) ? KEY_ALIASES[named] : named;
+    const own = modifierFlag(named);
+    if (own) return { key: KEYS.flags[own][0], code: KEYS.flags[own][1], own, shift: false };
+    const alias = Object.hasOwn(KEYS.aliases, named) ? KEYS.aliases[named] : named;
     const key = chord && /^[A-Z]$/.test(named) ? named.toLowerCase() : alias;
     const ch = key.length === 1 ? charKeyCode(key) : null;
     return { key, code: ch ? ch[0] : key, own: null, shift: !!(ch && ch[1]) };
@@ -876,9 +917,9 @@ export function snapshotPage(opts) {
     const head = `${indent}${n.role}${name ? ` "${name.replace(/"/g, "'")}"` : ''} [ref=${refOf(n.el)}]`;
     return [head, ...fieldBits(n, name), ...stateBits(n.el), ...targetBits(n)].join(' ');
   };
-  // snapshotPage's options, defaults filled in
+  // snapshotPage's options, defaults filled in (maxChars, which tree needs, is the caller's: READ_PAGE_MAX_CHARS)
   const snapshotOptions = opts => {
-    const { mode = 'tree', filter = 'interactive', maxChars = 30000, ref = null, query = '' } = opts || {};
+    const { mode = 'tree', filter = 'interactive', maxChars, ref = null, query = '' } = opts || {};
     return { mode, filter, maxChars, ref, query };
   };
   // find's query words (q: the cleaned, lower-cased query)
@@ -988,7 +1029,8 @@ export function snapshotPage(opts) {
 }
 
 // get_page_text: readable text of a scope root (selector, open shadow roots included; scope labels it in `source`) or
-// of the main content (article/main when substantial, else body), maxChars of it from offset
+// of the main content (article/main when substantial, else body), maxChars of it from offset (the caller's, clamped
+// into PAGE_TEXT_MAX_CHARS)
 export function pageText(opts) {
   // shared helpers (generated from page-src/lib)
   // The first match, open shadow roots included (depth-first), or null
@@ -1040,7 +1082,7 @@ export function pageText(opts) {
     };
   };
   // end of shared helpers
-  const { selector = null, scope = ' (selector)', offset = 0, maxChars = 8000 } = opts || {};
+  const { selector = null, scope = ' (selector)', offset = 0, maxChars } = opts || {};
   if (!selector) return textPart(mainText(), offset, maxChars);
   let el;
   try { el = deepQuery(selector); } catch (e) { return { error: `bad selector: ${e.message}` }; }
@@ -1254,4 +1296,43 @@ export function setInputFiles(sel, files) {
   el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
   return 'ok';
+}
+
+// Runs in every new document before the page's own scripts (and once in the live page's main frame; iframes that were
+// already loaded aren't covered): visibilityState/hidden say visible, and the browser's own visibilitychange events are
+// swallowed so the app never hears "hidden" (pagehide/blur still go through). Own properties on `document` shadow the
+// prototype's getters, so turning the mode off just deletes them, in the main frame and in every iframe the script ran
+// in while the mode was on
+export function spoof() {
+  if (window.__bmVisible) return 'already';
+  const props = { visibilityState: 'visible', hidden: false, webkitVisibilityState: 'visible', webkitHidden: false };
+  for (const [k, v] of Object.entries(props)) Object.defineProperty(document, k, { configurable: true, get: () => v });
+  let allow = false;
+  const swallow = e => { if (!allow) e.stopImmediatePropagation(); };
+  window.addEventListener('visibilitychange', swallow, true);
+  const wake = () => {
+    if (!window.__bmVisible) return;
+    allow = true;
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+    } finally {
+      allow = false;
+    }
+  };
+  window.__bmVisible = { off: () => {
+    for (const k of Object.keys(props)) delete document[k];
+    window.removeEventListener('visibilitychange', swallow, true);
+    delete window.__bmVisible;
+    document.dispatchEvent(new Event('visibilitychange'));
+  } };
+  // Apps that paused when the tab went hidden resume on this
+  if (document.readyState !== 'loading') wake();
+  else document.addEventListener('DOMContentLoaded', wake, { once: true });
+  return 'on';
+}
+
+// Turn the spoof off in this document: 'off', or 'none' when it wasn't on
+export function unspoof() {
+  return window.__bmVisible ? (window.__bmVisible.off(), 'off') : 'none';
 }

@@ -75,6 +75,9 @@ export function setStrictFailures(on) {
   return was;
 }
 
+/** Whether contract slips throw (tests) or are dropped with a warning (the extension). */
+export const isStrictFailures = () => strict;
+
 /**
  * A contract slip: thrown when strict, else logged (names only, never values).
  * @param {string} what

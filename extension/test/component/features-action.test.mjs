@@ -192,6 +192,29 @@ for (const [name, world, subs] of [
   });
 }
 
+await check('[R6-JS-12] [AC2] a DOM fallback that gets no answer from the page fails as not scriptable, never ": undefined"',
+  async () => {
+    const world = { ...worldOf('none'), page: { domAction: null } };
+    const { results } = steps(world, [{ action: 'click', selector: '#a' }, { action: 'type', selector: '#a', text: 'x' }]);
+    for (const r of results) {
+      assert.strictEqual(text(r), text({ error: 'page returned nothing (not scriptable: browser/extension page?)' }));
+    }
+  });
+
+await check('[R6-ST-E1] every contract sub-action has its run (input: a driver, else a RUNS entry); a gap or a stray throws', async () => {
+  const { checkRuns, RUNS } = await import('../../src/features/action/index.js');
+  const { DRIVERS } = await import('../../src/features/action/input.js');
+  checkRuns(SUB_ACTIONS, RUNS, DRIVERS); // the real tables (the import itself ran this)
+  const { click, ...noClick } = DRIVERS;
+  assert.ok(click);
+  assert.throws(() => checkRuns(SUB_ACTIONS, RUNS, noClick), /click has no DRIVERS entry/);
+  assert.throws(() => checkRuns(SUB_ACTIONS, { ...RUNS, hover: () => {} }, DRIVERS), /RUNS\.hover is not a sub-action/);
+  assert.throws(() => checkRuns(SUB_ACTIONS, { ...RUNS, click: () => {} }, DRIVERS), /RUNS\.click is not a sub-action other/);
+  const { reload, ...noReload } = RUNS;
+  assert.ok(reload);
+  assert.throws(() => checkRuns(SUB_ACTIONS, noReload, DRIVERS), /reload has no RUNS entry/);
+});
+
 const debuggerOnly = Object.keys(SUB_ACTIONS).filter(s => SUB_ACTIONS[s].honors.dom === null);
 const ONLY_SAMPLES = { reload: { hard: true }, paint: { ms: 120 }, visible: { ms: 1000 }, dialog: { accept: true } };
 

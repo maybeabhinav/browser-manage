@@ -26,7 +26,7 @@ import { aimKey, aimTyping, pressKey, typeText } from './typing.js';
 // focus; or a Failure), domWhenHidden (a hidden tab takes it as DOM events instead: mouse input needs a rendered frame
 // to hit-test on) and send (the CDP input, then settled)
 /** @type {Record<string, Driver>} */
-const DRIVERS = {
+export const DRIVERS = {
   click: { aim: io => aimPoint(io, true), domWhenHidden: q => !q.real, send: clickAt },
   scroll: { aim: io => aimPoint(io), domWhenHidden: () => true, send: wheel },
   type: { aim: aimTyping, domWhenHidden: () => false, send: typeText },

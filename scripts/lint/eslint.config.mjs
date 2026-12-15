@@ -76,7 +76,8 @@ export default [
   },
   // §1.4: each chrome.* namespace has one owner module; chrome.runtime.connectNative only in platform/native.js
   {
-    files: SRC,
+    // The popup too: it reaches chrome.* only through the platform owners (core/storage-keys.js names the keys)
+    files: [...SRC, 'extension/popup/**/*.js'],
     ignores: OWNER_FILES.map(owner => `extension/src/${owner}`),
     rules: { 'no-restricted-properties': restrictChrome(OWNERS) },
   },

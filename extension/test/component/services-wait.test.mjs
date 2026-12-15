@@ -125,6 +125,15 @@ await check('[W2] the url condition is read from the tab, no probe needed', asyn
   assert.deepStrictEqual(pageCallsSince(fake, i, 'waitProbe'), []);
 });
 
+await check('[R6-JS-7] [TG2] a bad ref is refused as `bad ref: <ref>`, also beside text or url_contains; nothing probed', async () => {
+  for (const p of [{ ref: 'abc' }, { ref: 'abc', text: 'Saved' }, { ref: 'x', urlContains: 'site' }]) {
+    const i = fake.log.length;
+    const r = await waited(waitFor(10, { ...p, timeoutMs: 1000 }));
+    assert.strictEqual(r.error, `bad ref: ${p.ref}`, JSON.stringify(p));
+    assert.deepStrictEqual(pageCallsSince(fake, i, 'waitProbe'), [], 'the wait ran without its ref');
+  }
+});
+
 await check('wait: a call with nothing to wait for is refused', async () => {
   const r = await waited(waitFor(9, { timeoutMs: 1000 }));
   assert.strictEqual(r.error, 'wait_for needs selector, ref, text or url_contains');

@@ -5,6 +5,7 @@
 import { DECISION_LOG_CAP } from '../../gen/contract.js';
 import { serialQueue } from '../../core/async.js';
 import { tabFeatures } from '../../core/classifier.js';
+import { STORAGE_KEYS } from '../../core/storage-keys.js';
 import { domainOf, targetUrl } from '../../core/urls.js';
 import { keys } from '../../platform/store.js';
 
@@ -19,6 +20,10 @@ const PERSIST_MS = 5000;
 // reply
 const FLUSH_DELAY_MS = 250;
 const FLUSH_EAGER_AT = 200;
+// While writes keep failing (quota), the queued ops wait for the next flush, up to this many (one per decision: its log
+// entry and its domain's stats together, so a dropped decision leaves no half behind; one per survived count); past it
+// the oldest are dropped, with a logged count
+const PENDING_OPS_CAP = 2 * DECISION_LOG_CAP;
 const TENTHS = 10;
 
 // All of tracking's mutable state
@@ -40,14 +45,20 @@ export const state = {
   storedAtStart: {},
   /** @type {string | null} this browser session's id, stored with the entries: their tab ids hold only in it */
   boot: null,
+  // One load of the stored entries succeeded: until then nothing writes them, since a write replaces the whole stored
+  // history with what this worker holds
+  loaded: false,
 };
 
-export const entries = keys(['tabTracking', 'activeTabId', 'trackingBoot'],
-  { fallback: { tabTracking: {}, activeTabId: null, trackingBoot: null } });
-const decisions = keys(['decisionLog', 'domainStats'], {
+/** @param {unknown} v */
+const isObject = v => !!v && typeof v === 'object';
+// A corrupt stored value (tabTracking null) reads as none, so the load goes on and the next write repairs it
+export const entries = keys([STORAGE_KEYS.tabTracking, 'activeTabId', 'trackingBoot'],
+  { fallback: { tabTracking: {}, activeTabId: null, trackingBoot: null }, validate: { tabTracking: isObject } });
+const decisions = keys([STORAGE_KEYS.decisionLog, 'domainStats'], {
   fallback: { decisionLog: [], domainStats: {} },
   // A malformed stored value must not make every later flush throw (and the queue grow without bound)
-  validate: { decisionLog: Array.isArray, domainStats: v => !!v && typeof v === 'object' },
+  validate: { decisionLog: Array.isArray, domainStats: isObject },
 });
 
 /**
@@ -76,9 +87,12 @@ export function newTrackingEntry(tab) {
   };
 }
 
-/** Write the entries soon (batched, see PERSIST_MS). A failed write (quota) is logged; the next change writes again. */
+/**
+ * Write the entries soon (batched, see PERSIST_MS), once they were loaded. A failed write (quota) is logged; the next
+ * change writes again.
+ */
 export function persistTracking() {
-  if (state.persistTimer) return;
+  if (state.persistTimer || !state.loaded) return;
   state.persistTimer = setTimeout(() => {
     state.persistTimer = null;
     // activeTabId goes with the entries: a restarted worker must know whose focus (focusStartedAt) is still running
@@ -101,7 +115,10 @@ function enqueue(op) {
   state.flushTimer = setTimeout(flushDecisions, FLUSH_DELAY_MS);
 }
 
-/** Apply everything queued in one read-modify-write (the log capped at DECISION_LOG_CAP); never rejects (logged). */
+/**
+ * Apply everything queued in one read-modify-write (the log capped at DECISION_LOG_CAP); never rejects (logged). A
+ * failed write keeps the ops for the next flush, at most PENDING_OPS_CAP of them.
+ */
 export function flushDecisions() {
   clearTimeout(state.flushTimer);
   state.flushTimer = undefined;
@@ -116,6 +133,11 @@ export function flushDecisions() {
     } catch (e) {
       // Nothing was written: keep the ops (ahead of newer ones) for the next flush instead of dropping them
       state.pendingOps.unshift(...ops);
+      const over = state.pendingOps.length - PENDING_OPS_CAP;
+      if (over > 0) {
+        state.pendingOps.splice(0, over);
+        console.error(`decision writes keep failing: dropped the ${over} oldest queued changes`);
+      }
       throw e;
     }
   }).catch(e => console.error('decision flush failed', e));
@@ -164,9 +186,9 @@ export function extractFeatures(tabId) {
  */
 export function recordDecision(features, outcome, source, domain) {
   const entry = { features, outcome, source, domain, timestamp: Date.now() };
-  enqueue(log => { log.push(entry); });
-  if (!domain) return;
-  enqueue((_, stats) => {
+  enqueue((log, stats) => {
+    log.push(entry);
+    if (!domain) return;
     const s = domainStats(stats, domain);
     if (outcome === 'closed') s.totalClosed++;
     else s.totalKept++;

@@ -5,7 +5,7 @@
 // note) / classify(throw). The traits come from the contract (spec §1.2, §3.6, §3.7), so the sweeps here iterate the
 // contract: an action added there is swept with no edit here. DI1: dispatch never rejects.
 import assert from 'node:assert';
-import { RULES, ACTIONS, ACTION_NAMES } from '../../src/gen/contract.js';
+import { RULES, ACTIONS, ACTION_NAMES, LOAD_WAIT_MS } from '../../src/gen/contract.js';
 import {
   startWorker, check, finish, json, text, NATIVE, POPUP, isWireFailure, assertFailure, focusChanges, inPageByContract,
   samplePayloads, browserPageError, goneError, focusError, within, someTabs,
@@ -167,6 +167,22 @@ await check('[LD3] ... a reload happens before the handler touches the page, and
   assert.ok(at >= 0 && first > at, `reload at ${at}, page read at ${first}`);
   assert.deepStrictEqual(Object.keys(r).slice(-1), ['loaded']);
   assert.strictEqual(r.loaded, 'the tab was discarded (the browser unloaded it to save memory), so it was reloaded first');
+});
+
+await check('[R6-JS-3] [LD1] a call whose load turn came too late answers the retryable refusal; its handler never runs', async () => {
+  world.loadMs = LOAD_WAIT_MS * 0.6;
+  const ids = [discardedTab(), discardedTab(), discardedTab()];
+  const i = fake.log.length;
+  try {
+    const got = await Promise.all(ids.map(tabId => call('readPage', { tabId })));
+    assert.ok(got.slice(0, 2).every(r => !isWireFailure(r) && r.loaded), text(got.slice(0, 2)));
+    assertFailure(got[2]);
+    assert.strictEqual(got[2].retryable, true, text(got[2]));
+  } finally {
+    world.loadMs = 500;
+  }
+  assert.strictEqual(fake.log.slice(i).filter(e => e.fn === 'snapshotPage').length, 2, 'the refused call read the page');
+  assert.deepStrictEqual(reloads(i).map(e => e.args[0]), ids.slice(0, 2));
 });
 
 await check('[guards 3+5] a discarded browser page is refused, not loaded (the refusal comes first)', async () => {

@@ -32,7 +32,10 @@ const PAGES = {
 <div id="bar2"><span style="display:none"><button id="hx">Export</button></span> <button id="vx">Export</button></div>
 <div id="bar3"><span style="visibility:hidden"><button id="ha">Archive all</button></span> <button id="va">Archive all now</button></div>
 <form id="f"><input id="in" value="old"> <textarea id="ta">old</textarea></form>
-<div id="ce" contenteditable>old</div>`),
+<div id="ce" contenteditable>old</div>
+<div><button class="side" id="side-page">page</button></div>
+<div role="dialog"><button class="side" id="side-dialog">dialog</button></div>
+<script>window.sideClicks = []; document.querySelectorAll('.side').forEach(b => b.addEventListener('click', () => sideClicks.push(b.id)));</script>`),
   // W1: a page whose body each pair replaces
   '/w1': HTML('W1', '<p id="w1"></p>'),
   // PS3: an HTML answer to code that expects JSON
@@ -322,6 +325,27 @@ try {
     assert.strictEqual(gvizAsks.at(-1).gid, null, 'no gid parameter without a gid');
   });
 
+  await check('[R6-C1] of two visible copies side by side, each on top where it is, the DOM click takes the one in the open '
+    + 'dialog (the page\'s copy comes first)', async () => {
+    await page.goto(`${base}/`);
+    const r = await call('domAction', { action: 'click', selector: '.side' });
+    assert.ok(r?.ok, JSON.stringify(r));
+    assert.deepStrictEqual(await page.eval('window.sideClicks'), ['side-dialog']);
+  });
+  await check('[R6-JS-15] spoof says visible and swallows the page\'s visibilitychange until unspoof deletes it all', async () => {
+    await page.eval('window.__heard = 0; document.addEventListener("visibilitychange", () => window.__heard++)');
+    assert.strictEqual(await call('spoof'), 'on');
+    assert.strictEqual(await call('spoof'), 'already');
+    const own = 'Object.getOwnPropertyDescriptor(document, "hidden") !== undefined';
+    assert.deepStrictEqual(await page.eval(`[document.visibilityState, document.hidden, ${own}]`), ['visible', false, true]);
+    // The wake on spoof is the one event let through; one the browser would send later is swallowed
+    const heard = await page.eval('window.__heard');
+    await page.eval('document.dispatchEvent(new Event("visibilitychange"))');
+    assert.strictEqual(await page.eval('window.__heard'), heard, 'a visibilitychange reached the page');
+    assert.strictEqual(await call('unspoof'), 'off');
+    assert.deepStrictEqual(await page.eval(`[${own}, !!window.__bmVisible]`), [false, false]);
+    assert.strictEqual(await call('unspoof'), 'none');
+  });
   await check('[PV3] no page function wrote to the page\'s console', () => {
     assert.deepStrictEqual(consoleCalls, []);
   });

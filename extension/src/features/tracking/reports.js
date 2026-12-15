@@ -1,22 +1,28 @@
 // @ts-check
 // What tracking answers: the raw entries, the decision log and domain stats, the cleanup feedback, each open tab's
-// activity and the stale ones, the periodic checkpoint; and the marks for closes the extension itself makes.
+// activity and the stale ones, the periodic checkpoint; and the marks for closes the extension itself makes. Each one
+// that reads the entries waits for their load first, as the listeners do (TK1): a report asked for while it runs (the
+// first one after a browser start or an extension reload) would answer from an empty state.
 import { RULES } from '../../gen/contract.js';
+import { STORAGE_KEYS } from '../../core/storage-keys.js';
 import { key } from '../../platform/store.js';
 import { queryTabs } from '../../platform/tabs.js';
 import { extractFeatures, flushDecisions, recordDecision, recordSurvived, state } from './state.js';
-import './listeners.js';
+import { ready } from './listeners.js';
 
 /** @typedef {Record<string, any>} Row */
 
 const MS_PER_MINUTE = 60000;
 const MS_PER_HOUR = 3600000;
 
-const decisionLog = key('decisionLog');
+const decisionLog = key(STORAGE_KEYS.decisionLog);
 const domainStats = key('domainStats');
 
 /** getTabTracking: every tab's entry. */
-export const getTabTracking = () => ({ data: state.tabTracking });
+export async function getTabTracking() {
+  await ready();
+  return { data: state.tabTracking };
+}
 
 // Closes the extension makes (closeTabs): their onRemoved logs them as 'extension', not as the user's 'manual' ones
 export const closing = Object.freeze({
@@ -43,6 +49,7 @@ export async function getDomainStats() {
  * @param {{ kept?: any[], closed?: any[] }} p
  */
 export async function recordCleanupResult(p) {
+  await ready();
   const kept = p.kept || [], closed = p.closed || [];
   for (const item of kept) {
     const features = extractFeatures(item.tabId);
@@ -55,10 +62,19 @@ export async function recordCleanupResult(p) {
 /**
  * Each open tab (getTabs' rows) with when it was opened and last visited, and for how long, in minutes.
  * @param {Row[]} tabs
+ */
+export async function tabActivity(tabs) {
+  await ready();
+  return activityRows(tabs, Date.now());
+}
+
+/**
+ * The activity rows at now.
+ * @param {Row[]} tabs
+ * @param {number} now
  * @returns {Row[]}
  */
-export function tabActivity(tabs) {
-  const now = Date.now();
+function activityRows(tabs, now) {
   return tabs.map(t => {
     const tracking = state.tabTracking[t.id] || { createdAt: now, lastVisitedAt: now };
     return {
@@ -76,14 +92,16 @@ export function tabActivity(tabs) {
  * @param {Row[]} tabs
  * @param {unknown} thresholdHours
  */
-export function staleTabs(tabs, thresholdHours) {
+export async function staleTabs(tabs, thresholdHours) {
+  await ready();
   const thresholdMs = Number(thresholdHours || RULES.staleHours) * MS_PER_HOUR;
   const now = Date.now();
-  return tabActivity(tabs).filter(t => now - (state.tabTracking[t.id]?.lastVisitedAt || now) > thresholdMs);
+  return activityRows(tabs, now).filter(t => now - (state.tabTracking[t.id]?.lastVisitedAt || now) > thresholdMs);
 }
 
 /** Periodic checkpoint: tabs still open count as survived for their domain; one write for all of it. */
 export async function runCheckpoint() {
+  await ready();
   const tabs = await queryTabs({});
   for (const tab of tabs) {
     const entry = state.tabTracking[/** @type {number} */ (tab.id)];

@@ -9,7 +9,7 @@ import { sleep, withTimeout } from '../core/async.js';
 import {
   DebuggerUnavailableError, fail, isDebuggerUnavailable, isFailure, messageOf, unavailableReason,
 } from '../core/errors.js';
-import { clampNumber } from '../core/numbers.js';
+import { MIB, clampNumber } from '../core/numbers.js';
 import { evalValue, pageCall, withDebugger } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
 import { captureVisibleTab, getWindow, requireTab } from '../platform/tabs.js';
@@ -30,7 +30,6 @@ import { cropBox, restoreScroll, saveScroll } from '../gen/page.js';
 const FORMATS = ['jpeg', 'png'];
 // jpeg quality: the caller's, clamped into 1..100, else this
 const QUALITY = Object.freeze({ min: 1, max: 100, value: 85 });
-const MIB = 1024 * 1024;
 // After an offscreen capture the viewport returns to its real size first, or the scroll restore lands on the enlarged
 // layout
 const RESTORE_PAUSE_MS = 150;
@@ -302,7 +301,8 @@ async function captureVisibleWindow(tabId, shot, refusal) {
   }
   const opts = /** @type {chrome.extensionTypes.ImageDetails} */ ({ format: shot.format, ...shot.q });
   const url = await withTimeout(captureVisibleTab(tab.windowId, opts), CDP_MS, 'captureVisibleTab');
-  // swallow: dpr is a nicety here
+  // swallow: dpr is a nicety here. (Inline, not from page-src: the extension goldens record this call as the unnamed
+  // function it is, and a page-src one has a name)
   const dpr = await runInPageMaybe(tabId, () => devicePixelRatio).catch(() => undefined);
   const unsupported = shot.fullPage ? ' (full_page unsupported here, viewport only)'
     : shot.crop ? ' (crop unsupported here, whole viewport)' : '';

@@ -9,7 +9,7 @@
 import { CDP_MS, DOWNLOAD_MAX_BYTES, FIELDS_ROOM_BYTES, LIMITS } from '../gen/contract.js';
 import { hostAllowed } from '../core/allowlist.js';
 import { NOT_SCRIPTABLE, fail, isFailure } from '../core/errors.js';
-import { clampTo } from '../core/numbers.js';
+import { MIB, clampTo } from '../core/numbers.js';
 import { pageCall } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
 import { requireTab } from '../platform/tabs.js';
@@ -24,7 +24,6 @@ import { linkTarget, markByText, pageDownload, unmarkText } from '../gen/page.js
 const TARGETS = ['url', 'selector', 'ref', 'text'];
 // An HTTP answer with this status or above is an error: nothing is written
 const HTTP_ERROR = 400;
-const MIB = 1024 * 1024;
 const TENTHS = 10;
 // base64 turns every 3 bytes into 4 characters
 const B64_IN = 3, B64_OUT = 4;
@@ -92,7 +91,8 @@ function finish(v, mode, url) {
   }
   if (v.tooBig) {
     const cap = Math.floor(DOWNLOAD_MAX_BYTES / (MIB / TENTHS)) / TENTHS;
-    return fail(`${url} is ${v.tooBig} bytes, over the ${cap} MB limit; nothing written`, { status: v.status });
+    const size = v.cut ? `at least ${v.tooBig} bytes (the read stopped there)` : `${v.tooBig} bytes`;
+    return fail(`${url} is ${size}, over the ${cap} MB limit; nothing written`, { status: v.status });
   }
   return {
     status: v.status, mime: v.mime, url: v.url || url, disposition: v.disposition || null, bytes: v.bytes, b64: v.b64,
@@ -196,9 +196,61 @@ async function fetchBytes(url, ms) {
   }
   const len = Number(r.headers.get('content-length'));
   if (len > DOWNLOAD_MAX_BYTES) return finish({ ...head, tooBig: len }, 'extension', url);
-  const bytes = new Uint8Array(await r.arrayBuffer());
-  if (bytes.length > DOWNLOAD_MAX_BYTES) return finish({ ...head, tooBig: bytes.length }, 'extension', url);
-  return finish({ ...head, bytes: bytes.length, b64: toBase64(bytes) }, 'extension', url);
+  const body = await readCapped(r);
+  if (typeof body === 'number') return finish({ ...head, tooBig: body, cut: true }, 'extension', url);
+  if (body.n > DOWNLOAD_MAX_BYTES) return finish({ ...head, tooBig: body.n }, 'extension', url);
+  return finish({ ...head, bytes: body.n, b64: base64Of(body.chunks) }, 'extension', url);
+}
+
+/**
+ * A response's body, read as it arrives: its chunks and their length, or how many bytes were read when they passed
+ * DOWNLOAD_MAX_BYTES (the read stops there, so a big body is never held whole in the worker, whatever its
+ * Content-Length said: none, a wrong one, or the compressed size).
+ * @param {Response} r
+ * @returns {Promise<{ chunks: Uint8Array[], n: number } | number>}
+ */
+async function readCapped(r) {
+  if (!r.body) { // a body-less answer (204, 304)
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    return { chunks: [bytes], n: bytes.length };
+  }
+  const reader = r.body.getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let n = 0;
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    n += next.value.length;
+    if (n > DOWNLOAD_MAX_BYTES) {
+      reader.cancel().catch(() => {}); // swallow: the answer is already decided; the connection just closes
+      return n;
+    }
+    chunks.push(next.value);
+  }
+  return { chunks, n };
+}
+
+/**
+ * Chunks' bytes, in order, as one base64 text, without joining them into one copy first: each chunk is encoded up to
+ * a multiple of 3 bytes, its last 1-2 bytes carried into the next.
+ * @param {Uint8Array[]} chunks
+ */
+function base64Of(chunks) {
+  let out = '';
+  /** @type {number[]} */
+  let carry = [];
+  for (const c of chunks) {
+    let at = 0;
+    if (carry.length) {
+      at = Math.min(B64_IN - carry.length, c.length);
+      carry.push(...c.subarray(0, at));
+      if (carry.length < B64_IN) continue;
+      out += toBase64(Uint8Array.from(carry));
+    }
+    const whole = at + Math.floor((c.length - at) / B64_IN) * B64_IN;
+    out += toBase64(c.subarray(at, whole));
+    carry = [...c.subarray(whole)];
+  }
+  return out + (carry.length ? toBase64(Uint8Array.from(carry)) : '');
 }
 
 /**

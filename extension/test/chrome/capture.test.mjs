@@ -7,13 +7,16 @@
 // cancelling the infobar), the hidden tab's input routes (AC2: keys and typing as real CDP input, mouse input as DOM
 // events unless real=true), type's refusals and warnings, the DOM fallback's pick among twins, covered-target clicks, key
 // codes, run_script's results and timeouts, paint, and a JS dialog (C7: the call that hits it, the next one failing
-// fast, action=dialog, reload). Never the user's browser.
+// fast, action=dialog, reload). A third tab (hidden) holds a chat-like page whose message pane keeps itself pinned to
+// the bottom on resize: a crop there, after the pane was scrolled (by the crop's own scroll into view, or by the agent),
+// shows its target's pixels, also inside an open shadow root [R6-SHOT]. Never the user's browser.
 import assert from 'node:assert';
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import http from 'node:http';
 import process from 'node:process';
 import { URL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import { Cdp, bridgeChrome, launchChrome, openPage, requireChrome, tempDir } from './chrome-bridge.mjs';
 
 const FIXTURE = `<!doctype html><html><head><title>Capture</title><style>
@@ -34,6 +37,7 @@ const FIXTURE = `<!doctype html><html><head><title>Capture</title><style>
 <button id="realbtn" style="position:absolute;top:800px;left:10px;width:120px;height:40px">real</button>
 <button id="covered" style="position:absolute;top:900px;left:10px;width:100px;height:30px">covered</button>
 <div id="overlay" style="position:absolute;top:890px;left:0;width:200px;height:60px;background:rgba(0,0,0,.1)"></div>
+<input id="ro" readonly value="fixed" style="position:absolute;top:1000px">
 <script>
   window.twinClicks = []; document.querySelectorAll('.twin').forEach(t => t.addEventListener('click', () => twinClicks.push(t.textContent)));
   // Like X's Draft.js composer: Enter is a newline that re-renders the editor, dropping focus for a moment
@@ -48,6 +52,47 @@ const FIXTURE = `<!doctype html><html><head><title>Capture</title><style>
 </script>
 </body></html>`;
 
+// A chat-like page: a message pane between a header and a composer that keeps itself pinned to the bottom on resize
+// while it was at the bottom (it learns that from its scroll events), as Slack's does. Each message its own colour
+const MESSAGE_RGB = [[200, 40, 40], [40, 160, 40], [40, 40, 200], [200, 160, 40], [160, 40, 200], [40, 180, 180]];
+const CHAT = `<!doctype html><html><head><title>Chat</title></head><body style="margin:0;height:100vh;overflow:hidden">
+<div style="height:50px;background:#000"></div>
+<div id="pane" style="position:fixed;top:50px;bottom:60px;left:0;right:0;overflow:auto">${MESSAGE_RGB.map((c, i) =>
+    `<div id="m${i}" style="height:450px;background:rgb(${c})"></div>`).join('')}</div>
+<div style="position:fixed;bottom:0;height:60px;left:0;right:0;background:#ff0"></div>
+<script>
+  const pane = document.getElementById('pane');
+  let atBottom = true;
+  pane.addEventListener('scroll', () => { atBottom = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2; });
+  const pin = () => { if (atBottom) pane.scrollTop = pane.scrollHeight; };
+  addEventListener('resize', pin);
+  new ResizeObserver(pin).observe(pane);
+  pane.scrollTop = pane.scrollHeight;
+</script></body></html>`;
+
+// The RGB of a PNG's pixel (8-bit RGB or RGBA, as Chrome writes them): enough of a decoder to read a capture back
+function pngPixel(b64, x, y) {
+  const b = Buffer.from(b64, 'base64');
+  const w = b.readUInt32BE(16), bpp = b[25] === 6 ? 4 : 3, stride = w * bpp;
+  const idat = [];
+  for (let o = 8; o < b.length; o += 12 + b.readUInt32BE(o)) {
+    if (b.toString('ascii', o + 4, o + 8) === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + b.readUInt32BE(o)));
+  }
+  const raw = inflateSync(Buffer.concat(idat));
+  let prev = Buffer.alloc(stride), line;
+  for (let row = 0; row <= y; row++, prev = line) {
+    const filter = raw[row * (stride + 1)];
+    line = Buffer.from(raw.subarray(row * (stride + 1) + 1, (row + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? line[i - bpp] : 0, up = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+      const p = a + up - c, pa = Math.abs(p - a), pb = Math.abs(p - up), pc = Math.abs(p - c);
+      const pred = [0, a, up, (a + up) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? up : c][filter];
+      line[i] = (line[i] + pred) & 255;
+    }
+  }
+  return [...line.subarray(x * bpp, x * bpp + 3)];
+}
+
 const failures = [];
 async function check(title, fn) {
   try {
@@ -60,10 +105,12 @@ async function check(title, fn) {
 }
 
 requireChrome('capture.test');
+const PAGES = { '/': FIXTURE, '/chat': CHAT };
 const server = http.createServer((req, res) => {
-  if (new URL(req.url, 'http://x').pathname !== '/') { res.writeHead(404); res.end('not found'); return; }
+  const page = PAGES[new URL(req.url, 'http://x').pathname];
+  if (!page) { res.writeHead(404); res.end('not found'); return; }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(FIXTURE);
+  res.end(page);
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 server.unref();
@@ -80,10 +127,11 @@ const chrome = await launchChrome({ dir });
 let cdp;
 try {
   cdp = await Cdp.connect(chrome.wsUrl);
-  // Tab 1 in front (visible), tab 2 a background target (hidden)
-  const pages = [await openPage(cdp, url, { background: false }), await openPage(cdp, url, { background: true })];
+  // Tab 1 in front (visible), tab 2 a background target (hidden), tab 3 the chat page (hidden)
+  const pages = [await openPage(cdp, url, { background: false }), await openPage(cdp, url, { background: true }),
+    await openPage(cdp, `${url}chat`, { background: true })];
   const evaluate = (tab, expr) => pages[tab - 1].eval(expr);
-  const bridge = bridgeChrome(cdp, pages, { active: [true, false] });
+  const bridge = bridgeChrome(cdp, pages, { active: [true, false, false] });
   const { dispatch } = await import('../../src/worker.js');
   const shoot = (tab, p = {}) => dispatch('screenshot', { tabId: tab, format: 'png', ...p }, native);
   const shot = async (tab, p) => { const r = await shoot(tab, p); assert.ifError(r.error); return { ...r, ...png(r.data) }; };
@@ -118,6 +166,52 @@ try {
     assert.deepStrictEqual([r.w, r.h], [100, 50]);
     assert.match((await shoot(2, { selector: '#nope' })).error, /selector not found/);
     assert.match((await shoot(2, { clip: { x: 0, y: 0, width: 0, height: 10 } })).error, /empty/);
+  });
+  await check('[CP2] [R6-SHOT] a hidden tab\'s crop shows its target after the pane was scrolled into view, also in a pane '
+    + 'pinned to the bottom (it hears of the scroll before the capture\'s resize)', async () => {
+    assert.strictEqual(await evaluate(3, 'document.visibilityState'), 'hidden');
+    for (const i of [3, 4, 5]) {
+      // At the bottom, and the page knows it (a frame told it): the pane pins itself there on a resize
+      await evaluate(3, 'pane.scrollTop = pane.scrollHeight; pane.dispatchEvent(new Event("scroll"))');
+      const r = await shot(3, { selector: `#m${i}` });
+      assert.deepStrictEqual([r.w, r.h], [r.crop.width, 450]);
+      for (const y of [5, 225, 445]) assert.deepStrictEqual(pngPixel(r.data, 5, y), MESSAGE_RGB[i], `#m${i} at y=${y}`);
+    }
+  });
+  await check('[CP2] [R6-SHOT] ... and a clip after the agent scrolled the pane itself (no frame told the page yet)', async () => {
+    await evaluate(3, 'pane.scrollTop = pane.scrollHeight; pane.dispatchEvent(new Event("scroll")); pane.scrollTop = 1400');
+    const y = await evaluate(3, 'Math.round(document.getElementById("m3").getBoundingClientRect().y)');
+    const r = await shot(3, { clip: { x: 0, y: y + 100, width: 50, height: 300 } });
+    for (const at of [5, 150, 295]) assert.deepStrictEqual(pngPixel(r.data, 5, at), MESSAGE_RGB[3], `clip at y=${at}`);
+  });
+  await check('[CP2] [R6-SHOT] ... also for a pinned pane inside an open shadow root; a selector crop tells only its '
+    + 'target\'s scroll ancestors (an idle scroller elsewhere hears nothing)', async () => {
+    // The chat's pane again, inside a shadow root (the light-DOM one hidden meanwhile), and an idle scroller beside it
+    await evaluate(3, `(() => { pane.style.display = 'none';
+      const idle = document.createElement('div'); idle.id = 'idle';
+      idle.style.cssText = 'position:fixed;top:0;right:0;width:40px;height:40px;overflow:auto';
+      idle.innerHTML = '<div style="height:400px"></div>'; document.body.append(idle);
+      window.idleHeard = 0; idle.addEventListener('scroll', () => window.idleHeard++);
+      const host = document.createElement('div'); host.id = 'host'; document.body.append(host);
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<div id="spane" style="position:fixed;top:50px;bottom:60px;left:0;right:0;overflow:auto">'
+        + ${JSON.stringify(MESSAGE_RGB)}.map((c, i) => '<div id="s' + i + '" style="height:450px;background:rgb(' + c + ')">'
+        + '</div>').join('') + '</div>';
+      const sp = root.getElementById('spane'); window.sp = sp; let atBottom = true;
+      sp.addEventListener('scroll', () => { atBottom = sp.scrollTop + sp.clientHeight >= sp.scrollHeight - 2; });
+      const pin = () => { if (atBottom) sp.scrollTop = sp.scrollHeight; };
+      addEventListener('resize', pin); new ResizeObserver(pin).observe(sp); })(), 1`);
+    try {
+      for (const i of [3, 4]) {
+        await evaluate(3, 'sp.scrollTop = sp.scrollHeight; sp.dispatchEvent(new Event("scroll"))');
+        const r = await shot(3, { selector: `#s${i}` });
+        for (const y of [5, 225, 445]) assert.deepStrictEqual(pngPixel(r.data, 5, y), MESSAGE_RGB[i], `#s${i} at y=${y}`);
+      }
+      assert.strictEqual(await evaluate(3, 'window.idleHeard'), 0, 'a scroller off the target\'s path heard the crop');
+    } finally {
+      await evaluate(3, `document.getElementById('host').remove(); document.getElementById('idle').remove();
+        pane.style.display = ''; 1`);
+    }
   });
   await check('screenshot full page: 20000px in 8000px tiles, the last one shorter, a tile past the end an error', async () => {
     let r = await shot(2, { fullPage: true });
@@ -207,6 +301,12 @@ try {
     const late = await act(2, { action: 'type', selector: '#late2', text: 'ok' });
     assert.ok(!late.error && !late.warning, JSON.stringify(late));
     assert.strictEqual(await evaluate(2, 'document.getElementById("late2").value'), 'ok');
+  });
+  await check('[R6-C2] type into a focused read-only field fails (no silent ok), and the field keeps its value', async () => {
+    await evaluate(2, 'document.getElementById("ro").focus(), 1');
+    const r = await act(2, { action: 'type', text: 'x' });
+    assert.match(r.error ?? '', /no editable field has focus.*Nothing was typed/, JSON.stringify(r));
+    assert.strictEqual(await evaluate(2, 'document.getElementById("ro").value'), 'fixed');
   });
   await check('with no editable field focused, type refuses instead of pressing keys on the page (single-key site shortcuts)', async () => {
     await evaluate(2, 'window.pageKeys = 0; document.addEventListener("keydown", () => window.pageKeys++); document.activeElement.blur(), 1');

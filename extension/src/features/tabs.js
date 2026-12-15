@@ -5,7 +5,7 @@ import { LIMITS, MEMORY_SCAN_CONCURRENCY } from '../gen/contract.js';
 import { mapLimit } from '../core/async.js';
 import { fail, isDebuggerUnavailable, messageOf, noDebugger, toFailure, unavailableReason } from '../core/errors.js';
 import { hogReason } from '../core/classifier.js';
-import { clampTo } from '../core/numbers.js';
+import { MIB, clampTo } from '../core/numbers.js';
 import { currentUrl, isBrowserPage } from '../core/urls.js';
 import { HAS_DEBUGGER, withDebugger } from '../platform/cdp.js';
 import {
@@ -17,7 +17,6 @@ import {
 
 // A measured JS heap above this flags the tab as a hog, like a known memory-heavy URL (core/classifier.js) does
 const HIGH_MEMORY_MB = 100;
-const MIB = 1024 * 1024;
 // Results round MB to tenths and GB to hundredths
 const TENTHS = 10;
 const HUNDREDTHS = 100;

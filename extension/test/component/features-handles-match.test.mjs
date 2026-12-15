@@ -5,8 +5,10 @@
 // a bound tab the user navigated away is returned as it is, with a warning; tab events keep handles right (a navigation
 // updates the last URL, a replaced tab takes its handles along); a url that only changes the query string keeps the
 // tab; a page still loading at timeout_ms is a warning; a closed tab's handle is reopened by browser_tab (never by
-// resolving it); forgetting a handle twice says so the second time. Ported from BASE's handles.test.mjs.
+// resolving it); forgetting a handle twice says so the second time; a match with many stars over a long URL is matched
+// in linear time [R6-JS-8]. Ported from BASE's handles.test.mjs.
 import assert from 'node:assert';
+import { performance } from 'node:perf_hooks';
 import { startWorker, check, finish, sleep, text } from './dispatch-kit.mjs';
 
 const BOOT = 'boot-now';
@@ -166,6 +168,19 @@ await check('forget drops the handle and leaves its tab open; forgetting it agai
   assert.strictEqual(text(await call('tabHandle', { op: 'forget', name: 'docs2' })), text({ name: 'docs2', forgotten: false }));
   assert.ok(fake.tab(6), 'the tab was closed');
   assert.match((await call('resolveTab', { name: 'docs2' })).error, /^no tab handle 'docs2' in profile personal\. Handles: /);
+});
+
+await check('[R6-JS-8] a match is a glob in order, * any run (empty too); many stars over a long URL answer at once', async () => {
+  fake.addTab(tab(70, `https://slow.example/${'a'.repeat(300)}`, { lastAccessed: 1 }));
+  const cases = [['SLOW.example/*a*', 70], ['slow*example*aaa', 70], ['**slow**', 70], ['example*slow', null],
+    ['a*a*a*z', null]];
+  for (const [i, [match, want]] of cases.entries()) {
+    const t0 = performance.now();
+    const r = await get({ name: `glob${i}`, match });
+    const took = performance.now() - t0;
+    assert.ok(took < 250, `${match}: ${Math.round(took)}ms (a backtracking match)`);
+    assert.strictEqual(r.tab_id ?? null, want, `${match}: ${text(r)}`);
+  }
 });
 
 finish('features-handles-match.test');

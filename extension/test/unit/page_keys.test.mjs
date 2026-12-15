@@ -1,8 +1,8 @@
 // Run: node extension/test/unit/page_keys.test.mjs
-// The no-debugger channel's key tables (page-src/lib/input.js keyChord: in-page code can't import core/, so they are a
-// second copy) against the CDP channel's (src/core/keys.js keyEvent), over every key name, alias, printable ASCII
-// character and a few others, each bare and under 12 modifier prefixes (odd ones too): the same key, code, modifier
-// bits and bare-modifier bit wherever keyEvent takes the spec. A spec keyEvent refuses never reaches the DOM path
+// The no-debugger channel's key parsing (page-src/lib/input.js keyChord: in-page code can't import core/, so it is a
+// second parser, over the same tables, page-src/lib/input-keys.js) against the CDP channel's (src/core/keys.js
+// keyEvent), over every key name, alias, printable ASCII character and a few others, each bare and under 12 modifier
+// prefixes (odd ones too): the same key, code, modifier bits and bare-modifier bit wherever keyEvent takes the spec. A spec keyEvent refuses never reaches the DOM path
 // (browser_action refuses it before anything is sent), so there only keyEvent's verdict counts.
 import assert from 'node:assert';
 import console from 'node:console';

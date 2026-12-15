@@ -3,9 +3,10 @@
 // loaded since its restart, one tab at a time browser-wide (attaching to many unloaded tabs at once stalled the owner's
 // 150-tab browser), and answers BASE's note, or null when there was nothing to load. ensureLoadedFor(action, payload)
 // does it only for a call whose contract inPage trait holds (LD3; test/unit/layers.test.mjs pins that only dispatch.js
-// calls either). Invariants LD1–LD3.
+// calls either). Invariants LD1–LD3; a call whose turn in the queue came after LOAD_WAIT_MS (the one load the server
+// waits for) is refused, retryable, without loading or acting [R6-JS-3].
 import assert from 'node:assert';
-import { start, someTabs, check, finish, flush, sleep, calls } from './platform-kit.mjs';
+import { start, someTabs, check, finish, flush, sleep, calls, wire } from './platform-kit.mjs';
 
 const world = {
   tabs: [
@@ -93,6 +94,38 @@ await check('[LD1] the queue is browser-wide: three tabs, never two loads at onc
   }
   assert.strictEqual(most, 1, `${most} tabs loading at once`);
   assert.deepStrictEqual([8, 9, 10].map(reloads), [1, 1, 1]);
+});
+
+await check('[R6-JS-3] [LD1] a tab whose turn comes after LOAD_WAIT_MS of other loads is refused, retryable, not loaded', async () => {
+  // Each load takes 60% of LOAD_WAIT_MS: the second tab's turn comes in time (its own load gets the 40% left, and is
+  // still loading then), the third's after LOAD_WAIT_MS
+  world.loadMs = LOAD_WAIT_MS * 0.6;
+  for (const id of [40, 41, 42]) fake.addTab({ id, url: `https://site${id}.example/page`, title: `Tab ${id}`, discarded: true });
+  try {
+    const got = await Promise.all([40, 41, 42].map(id => ensureLoaded(id)));
+    assert.deepStrictEqual(got.slice(0, 2), [`${DISCARDED}, so it was reloaded first`,
+      `${DISCARDED}; it was reloaded but was still loading after ${LOAD_WAIT_MS / 1000}s`]);
+    assert.deepStrictEqual(wire(got[2]), { error: `${DISCARDED}, and other tabs were loading first (one at a time) for over `
+      + `${LOAD_WAIT_MS / 1000}s: nothing was done, call it again`, retryable: true });
+    assert.deepStrictEqual([40, 41, 42].map(reloads), [1, 1, 0]);
+    assert.strictEqual(fake.tab(42).discarded, true, 'the refused tab was loaded');
+  } finally {
+    world.loadMs = 500;
+  }
+});
+
+await check('[R6-JS-3] [LD1] a call admitted late gets only what is left of LOAD_WAIT_MS for its own load: it answers within '
+  + 'LOAD_WAIT_MS of the call, not one load later', async () => {
+  world.loadMs = LOAD_WAIT_MS * 0.95;
+  for (const id of [43, 44]) fake.addTab({ id, url: `https://site${id}.example/page`, title: `Tab ${id}`, discarded: true });
+  const t0 = Date.now();
+  try {
+    const at = [];
+    await Promise.all([43, 44].map(id => ensureLoaded(id).then(() => at.push(Date.now() - t0))));
+    assert.ok(at[1] <= LOAD_WAIT_MS + 500, `the second answered ${at[1]}ms after the call (budget ${LOAD_WAIT_MS})`);
+  } finally {
+    world.loadMs = 500;
+  }
 });
 
 await check('[LD2] two calls for one discarded tab reload it once; both say it was reloaded', async () => {

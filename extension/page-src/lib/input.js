@@ -1,5 +1,6 @@
 // domAction's units: the DOM-level (synthetic event) form of each input sub-action, one helper each
 import { DIALOG_SEL, pick } from './dom.js';
+import { KEYS } from './input-keys.js';
 
 // domAction's element: the selector's best match, else the element at x,y, else the focused one
 export const domTarget = p => {
@@ -7,9 +8,10 @@ export const domTarget = p => {
   return p.x != null ? document.elementFromPoint(p.x, p.y) : document.activeElement;
 };
 
-// scroll: the element (selector), else the window, else the page's largest scrollable box
+// scroll: the element (selector), else the window, else the page's largest scrollable box (deltaX/deltaY as the action
+// pipeline filled them in: SCROLL_DELTA_Y when not given)
 export const domScroll = (p, el) => {
-  const dx = p.deltaX || 0, dy = p.deltaY ?? 600;
+  const dx = p.deltaX || 0, dy = p.deltaY;
   if (p.selector && el) { el.scrollBy(dx, dy); return 'ok'; }
   const se = document.scrollingElement, before = se.scrollTop;
   se.scrollBy(dx, dy);
@@ -69,23 +71,10 @@ export const domType = (el, p) => {
   return document.execCommand('insertText', false, p.text) ? 'ok' : 'insertText failed';
 };
 
-// A key chord's modifier names (core/keys.js MODIFIER_BITS), as the KeyboardEvent flag each sets
-export const KEY_MODIFIERS = {
-  alt: 'altKey', option: 'altKey', control: 'ctrlKey', ctrl: 'ctrlKey', meta: 'metaKey', cmd: 'metaKey',
-  command: 'metaKey', shift: 'shiftKey',
-};
-// A bare modifier pressed on its own ("Shift"): the key and code of its left key, by its flag
-export const MODIFIER_KEYS = {
-  altKey: ['Alt', 'AltLeft'], ctrlKey: ['Control', 'ControlLeft'], metaKey: ['Meta', 'MetaLeft'],
-  shiftKey: ['Shift', 'ShiftLeft'],
-};
-// Common short names for keys, as the DOM key values events need
-export const KEY_ALIASES = { Esc: 'Escape', Space: ' ', Spacebar: ' ', Del: 'Delete', Return: 'Enter' };
-// US-layout punctuation: character -> [code, the character Shift gives on that key]
-export const PUNCT_KEYS = {
-  '-': ['Minus', '_'], '=': ['Equal', '+'], '[': ['BracketLeft', '{'], ']': ['BracketRight', '}'],
-  '\\': ['Backslash', '|'], ';': ['Semicolon', ':'], "'": ['Quote', '"'], ',': ['Comma', '<'], '.': ['Period', '>'],
-  '/': ['Slash', '?'], '`': ['Backquote', '~'],
+// A chord's modifier name as the KeyboardEvent flag it sets (KEYS.modifiers), or null
+export const modifierFlag = name => {
+  const n = name.toLowerCase();
+  return Object.hasOwn(KEYS.modifiers, n) ? KEYS.modifiers[n] : null;
 };
 
 // A printable character's US-layout code and whether it takes Shift ([code, shift]), as core/keys.js charKey; null for
@@ -93,10 +82,10 @@ export const PUNCT_KEYS = {
 export const charKeyCode = ch => {
   if (/^[a-z]$/i.test(ch)) return [`Key${ch.toUpperCase()}`, ch !== ch.toLowerCase()];
   if (/^[0-9]$/.test(ch)) return [`Digit${ch}`, false];
-  const shiftedDigit = ')!@#$%^&*('.indexOf(ch);
+  const shiftedDigit = KEYS.digitShifted.indexOf(ch);
   if (shiftedDigit >= 0) return [`Digit${shiftedDigit}`, true];
   if (ch === ' ') return ['Space', false];
-  for (const [base, [code, shifted]] of Object.entries(PUNCT_KEYS)) {
+  for (const [base, [code, , shifted]] of Object.entries(KEYS.punct)) {
     if (ch === base || ch === shifted) return [code, ch === shifted];
   }
   return null;
@@ -105,21 +94,20 @@ export const charKeyCode = ch => {
 // The modifier flags a chord's modifier names set ({ shiftKey: true, ... }), or { error } naming unknown ones in the
 // CDP path's words (core/keys.js keyEvent); empty names are the "+" key itself
 export const chordFlags = (parts, spec) => {
-  const flagOf = x => (Object.hasOwn(KEY_MODIFIERS, x.toLowerCase()) ? KEY_MODIFIERS[x.toLowerCase()] : null);
-  const bad = parts.filter(x => x && !flagOf(x));
+  const bad = parts.filter(x => x && !modifierFlag(x));
   if (bad.length) {
     return { error: `unknown modifier ${bad.map(x => `"${x}"`).join(', ')} in key "${spec}": `
       + 'use Shift, Control (Ctrl), Alt (Option) or Meta (Cmd)' };
   }
-  return { flags: Object.fromEntries(parts.filter(Boolean).map(x => [flagOf(x), true])) };
+  return { flags: Object.fromEntries(parts.filter(Boolean).map(x => [modifierFlag(x), true])) };
 };
 
 // A chord's key ({ key, code, own, shift }): a bare modifier's own key (own: its flag), a chord's capital letter as the
 // letter key, else the named key (short names resolved); shift: a printable character that takes Shift
 export const chordKey = (named, chord) => {
-  const own = Object.hasOwn(KEY_MODIFIERS, named.toLowerCase()) ? KEY_MODIFIERS[named.toLowerCase()] : null;
-  if (own) return { key: MODIFIER_KEYS[own][0], code: MODIFIER_KEYS[own][1], own, shift: false };
-  const alias = Object.hasOwn(KEY_ALIASES, named) ? KEY_ALIASES[named] : named;
+  const own = modifierFlag(named);
+  if (own) return { key: KEYS.flags[own][0], code: KEYS.flags[own][1], own, shift: false };
+  const alias = Object.hasOwn(KEYS.aliases, named) ? KEYS.aliases[named] : named;
   const key = chord && /^[A-Z]$/.test(named) ? named.toLowerCase() : alias;
   const ch = key.length === 1 ? charKeyCode(key) : null;
   return { key, code: ch ? ch[0] : key, own: null, shift: !!(ch && ch[1]) };

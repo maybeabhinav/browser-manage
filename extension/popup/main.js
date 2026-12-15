@@ -206,7 +206,7 @@ async function closeTab(tabId) {
 
 /** @param {number} tabId */
 async function activateTab(tabId) {
-  await api.activateTab(tabId, state.tabs.find(t => t.id === tabId)?.windowId);
+  await api.activateTab(tabId);
 }
 
 async function closeDuplicates() {

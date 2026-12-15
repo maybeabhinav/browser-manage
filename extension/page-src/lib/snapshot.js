@@ -192,9 +192,9 @@ export const snapshotLine = (n, indent, refOf) => {
   return [head, ...fieldBits(n, name), ...stateBits(n.el), ...targetBits(n)].join(' ');
 };
 
-// snapshotPage's options, defaults filled in
+// snapshotPage's options, defaults filled in (maxChars, which tree needs, is the caller's: READ_PAGE_MAX_CHARS)
 export const snapshotOptions = opts => {
-  const { mode = 'tree', filter = 'interactive', maxChars = 30000, ref = null, query = '' } = opts || {};
+  const { mode = 'tree', filter = 'interactive', maxChars, ref = null, query = '' } = opts || {};
   return { mode, filter, maxChars, ref, query };
 };
 

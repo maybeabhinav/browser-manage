@@ -4,8 +4,10 @@
 // timeout_ms (clamped into the contract's DOWNLOAD_TIMEOUT_MS range) is one budget for finding the element and both
 // modes, so a slow find leaves the fetch only what is left and the call ends within it. DL2: the size cap is the
 // contract's DOWNLOAD_MAX_BYTES in both modes (the page function is handed it, the worker applies it), and the
-// extension never fetches a blob: URL, however the URL was given (it exists only inside the page that made it).
+// extension never fetches a blob: URL, however the URL was given (it exists only inside the page that made it); a body
+// past the cap is read only up to it, whatever its Content-Length said [R6-JS-4].
 import assert from 'node:assert';
+import { Buffer } from 'node:buffer';
 import {
   DOWNLOAD_MAX_BYTES, DOWNLOAD_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS_MIN, DOWNLOAD_TIMEOUT_MS_MAX,
 } from '../../src/gen/contract.js';
@@ -113,6 +115,63 @@ await check('[DL2] extension mode: a Content-Length over the contract\'s cap is 
   } finally {
     delete world.page;
     delete world.fetch;
+  }
+});
+
+// The worker's fetch answers url with a streamed body of these chunks (a function: made as they are pulled); other
+// URLs go to FakeChrome's offline fetch. Returns the restore
+function streamFetch(url, chunks, headers = {}) {
+  const fakeFetch = globalThis.fetch;
+  globalThis.fetch = async u => {
+    if (String(u) !== url) return fakeFetch(u);
+    const next = typeof chunks === 'function' ? chunks : (list => () => list.shift())([...chunks]);
+    const body = new ReadableStream({ pull(c) { const v = next(); if (v) c.enqueue(v); else c.close(); } },
+      { highWaterMark: 0 });
+    return new Response(body, { status: 200, headers: { 'content-type': 'application/octet-stream', ...headers } });
+  };
+  return () => { globalThis.fetch = fakeFetch; };
+}
+const MIB_CHUNK = 1024 * 1024;
+const stoppedAt = n => `is at least ${n} bytes (the read stopped there), over the ${MB_CAP} MB limit; nothing written`;
+
+await check('[R6-JS-4] [DL2] extension mode: a body over the cap is read only up to the cap, with or without a '
+  + 'Content-Length (a compressed one passes the check)', async () => {
+  const total = DOWNLOAD_MAX_BYTES + 16 * MIB_CHUNK;
+  const read = Math.ceil((DOWNLOAD_MAX_BYTES + 1) / MIB_CHUNK) * MIB_CHUNK;
+  world.page = PAGE_FAILS;
+  try {
+    for (const headers of [{}, { 'content-length': '1000' }]) {
+      const url = `https://files.example/stream-${Object.keys(headers).length}.bin`;
+      let pulled = 0;
+      const restore = streamFetch(url, () => (pulled < total ? (pulled += MIB_CHUNK, new Uint8Array(MIB_CHUNK)) : null),
+        headers);
+      try {
+        const r = await call('download', { tabId: 9, url });
+        assert.strictEqual(text(r), text({ error: `${url} ${stoppedAt(read)}`, status: 200 }), text(headers));
+        assert.ok(pulled <= read + MIB_CHUNK, `read ${pulled} bytes of a ${total}-byte body`);
+      } finally {
+        restore();
+      }
+    }
+  } finally {
+    delete world.page;
+  }
+});
+
+await check('[R6-JS-4] [DL2] a body in chunks of odd sizes comes back as its bytes (base64 across the chunk edges)', async () => {
+  const url = 'https://files.example/odd.bin';
+  const sizes = [1, 2, 4, 5, 7, 3, 1, 1, 8];
+  let seed = 7;
+  const chunks = sizes.map(n => Uint8Array.from({ length: n }, () => (seed = (seed * 31 + 17) % 251)));
+  const want = Buffer.concat(chunks.map(c => Buffer.from(c)));
+  world.page = PAGE_FAILS;
+  const restore = streamFetch(url, chunks.map(c => c.slice()));
+  try {
+    const r = await call('download', { tabId: 9, url });
+    assert.deepStrictEqual([r.bytes, r.b64, r.mode], [want.length, want.toString('base64'), 'extension'], text(r));
+  } finally {
+    restore();
+    delete world.page;
   }
 });
 

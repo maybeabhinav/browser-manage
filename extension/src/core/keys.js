@@ -1,9 +1,16 @@
 // @ts-check
 // Keyboard tables and the key events real CDP input sends. Pure (no chrome.*), so node tests run it as it is.
+import { KEYS } from '../gen/keys.js';
 
 /** @typedef {{ key: string, code: string, vk: number, shift: boolean }} CharKey */
 /** @typedef {{ key: string, code: string, vk: number }} ModifierKey */
+/**
+ * @typedef {{ modifiers: Record<string, string>, flags: Record<string, [string, string, number, number]>,
+ *   aliases: Record<string, string>, punct: Record<string, [string, number, string]>, digitShifted: string }} KeyTables
+ */
 
+// Where a modifier's CDP bit is in its KEYS.flags entry ([key, code, key code, bit])
+const BIT = 3;
 const FUNCTION_KEYS = 12;
 const F1_VK = 112;
 export const KEY_CODES = Object.freeze({
@@ -11,19 +18,19 @@ export const KEY_CODES = Object.freeze({
   ArrowRight: 39, Home: 36, End: 35, PageUp: 33, PageDown: 34, ' ': 32,
   ...Object.fromEntries(Array.from({ length: FUNCTION_KEYS }, (_, i) => [`F${i + 1}`, F1_VK + i])),
 });
+// The tables page code has too (page-src/lib/input-keys.js, written once; extension/src/gen/keys.js is its copy)
+const TABLES = /** @type {KeyTables} */ (/** @type {unknown} */ (KEYS));
 // Common short names for keys, as the DOM key values events need (an unknown name would send a key nothing handles)
-const KEY_ALIASES = Object.freeze({ Esc: 'Escape', Space: ' ', Spacebar: ' ', Del: 'Delete', Return: 'Enter' });
-export const MODIFIER_BITS = Object.freeze({
-  alt: 1, option: 1, control: 2, ctrl: 2, meta: 4, cmd: 4, command: 4, shift: 8,
-});
+const KEY_ALIASES = Object.freeze({ ...TABLES.aliases });
+// A chord's modifier names, as the CDP modifier bit each sets
+export const MODIFIER_BITS = Object.freeze(Object.fromEntries(Object.entries(TABLES.modifiers)
+  .map(([name, flag]) => [name, TABLES.flags[flag][BIT]])));
 // A bare modifier pressed on its own (action=key "Shift"): the DOM key, code and key code of its left key, by any of
 // its names
-const ALT = { key: 'Alt', code: 'AltLeft', vk: 18 }, CONTROL = { key: 'Control', code: 'ControlLeft', vk: 17 };
-const META = { key: 'Meta', code: 'MetaLeft', vk: 91 };
-const MODIFIER_KEYS = Object.freeze({
-  alt: ALT, option: ALT, control: CONTROL, ctrl: CONTROL, meta: META, cmd: META, command: META,
-  shift: { key: 'Shift', code: 'ShiftLeft', vk: 16 },
-});
+const MODIFIER_KEYS = Object.freeze(Object.fromEntries(Object.entries(TABLES.modifiers).map(([name, flag]) => {
+  const [key, code, vk] = TABLES.flags[flag];
+  return [name, { key, code, vk }];
+})));
 export const IS_MAC = /Mac/.test(globalThis.navigator?.userAgent || '');
 
 /**
@@ -37,15 +44,9 @@ const lookup = (table, name) => (Object.hasOwn(table, name) ? table[name] : unde
 
 // US-layout keystroke for a printable character: apps that react to keydown (Google Sheets opens a cell's editor
 // on it) need key, code and keyCode like a real keyboard sends, not just text. Shifted chars carry Shift
-const PUNCT = Object.freeze({
-  '-': { code: 'Minus', vk: 189, shifted: '_' }, '=': { code: 'Equal', vk: 187, shifted: '+' },
-  '[': { code: 'BracketLeft', vk: 219, shifted: '{' }, ']': { code: 'BracketRight', vk: 221, shifted: '}' },
-  '\\': { code: 'Backslash', vk: 220, shifted: '|' }, ';': { code: 'Semicolon', vk: 186, shifted: ':' },
-  "'": { code: 'Quote', vk: 222, shifted: '"' }, ',': { code: 'Comma', vk: 188, shifted: '<' },
-  '.': { code: 'Period', vk: 190, shifted: '>' }, '/': { code: 'Slash', vk: 191, shifted: '?' },
-  '`': { code: 'Backquote', vk: 192, shifted: '~' },
-});
-const DIGIT_SHIFTED = ')!@#$%^&*(';
+const PUNCT = Object.freeze(Object.fromEntries(Object.entries(TABLES.punct)
+  .map(([ch, [code, vk, shifted]]) => [ch, { code, vk, shifted }])));
+const DIGIT_SHIFTED = TABLES.digitShifted;
 
 /**
  * The key a printable character is typed with, or null when no US-layout key types it.

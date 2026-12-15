@@ -4,7 +4,8 @@
 // new-tab page) still drops its mark, so a later tab with that id (ids come back after a browser restart) closed by the
 // user is 'manual'; a burst of closes is written as it comes (an eager flush), not after the debounce, with every close
 // counted in the domain stats and the log capped (TK4); a read while closes are still queued flushes them first, so it
-// sees every close made before it and none is lost. Ported from BASE's tracking.test.mjs.
+// sees every close made before it and none is lost; while writes keep failing, the queue keeps at most 2 ×
+// DECISION_LOG_CAP changes, dropping the oldest [R6-JS-11]. Ported from BASE's tracking.test.mjs.
 import assert from 'node:assert';
 import { DECISION_LOG_CAP } from '../../src/gen/contract.js';
 import { startWorker, check, finish, sleep, text } from './dispatch-kit.mjs';
@@ -12,7 +13,7 @@ import { startWorker, check, finish, sleep, text } from './dispatch-kit.mjs';
 // Decision writes wait this long after the last close (state.js FLUSH_DELAY_MS), unless many are queued
 const FLUSH_DELAY_MS = 250;
 const BURST = DECISION_LOG_CAP + 100;
-const { fake, call } = await startWorker({
+const { fake, call, world } = await startWorker({
   tabs: [{ id: 5, url: 'https://site5.example.com/', title: 'Tab 5', windowId: 1 }],
   storage: { session: { bootId: 'boot-now' } },
 });
@@ -76,6 +77,54 @@ await check('30 tabs closed at once, a read in flight between two halves: the re
   }
   // Each close counted its domain's tabs still open
   assert.deepStrictEqual(log.filter(e => e.domain === 'a.com').map(e => e.features.domainTabCount), [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]);
+});
+
+await check('[TB2] [R6-J6] a close that fails midway keeps the mark of the tab it closed (its onRemoved comes later), '
+  + 'and drops the one still open', async () => {
+  await opened(8100, 'https://midway-closed.com/');
+  await opened(8101, 'https://midway-open.com/');
+  const { remove } = fake.chrome.tabs;
+  // The browser closed 8100, then refused the rest; 8100's onRemoved is still on its way
+  fake.chrome.tabs.remove = async () => {
+    fake.state.tabs.delete(8100);
+    throw new Error('Tab strip not editable');
+  };
+  try {
+    assert.strictEqual(text(await call('closeTabs', { tabIds: [8100, 8101] })), text({ error: 'Tab strip not editable' }));
+  } finally {
+    fake.chrome.tabs.remove = remove;
+  }
+  await Promise.allSettled(fake.events.tabsRemoved.fire(8100, { windowId: 1, isWindowClosing: false }));
+  userCloses(8101);
+  await sleep(10);
+  const log = await decisions();
+  const sourceOf = d => log.filter(e => e.domain === d).map(e => e.source);
+  assert.deepStrictEqual([sourceOf('midway-closed.com'), sourceOf('midway-open.com')], [['extension'], ['manual']]);
+});
+
+await check(`[R6-JS-11] while writes keep failing, the queue keeps the newest ${2 * DECISION_LOG_CAP} decisions, each `
+  + 'whole (its log entry with its stats), and says how many it dropped', async () => {
+  const n = 2 * DECISION_LOG_CAP + 200;
+  for (let i = 0; i < n; i++) await opened(9000 + i, `https://quota.com/${i}`);
+  const errors = [];
+  const logError = console.error;
+  console.error = (...args) => errors.push(args.map(String).join(' '));
+  world.errors = { 'storage.local.set': 'QUOTA_BYTES quota exceeded' };
+  try {
+    for (let i = 0; i < n; i++) userCloses(9000 + i);
+    await sleep(FLUSH_DELAY_MS * 2);
+  } finally {
+    delete world.errors;
+    console.error = logError;
+  }
+  // The oldest 200 closes were dropped whole: every kept one counted in the stats, and the log ends with the newest
+  const stats = (await call('getDomainStats')).data;
+  assert.strictEqual(stats['quota.com'].totalClosed, 2 * DECISION_LOG_CAP, text(stats['quota.com']));
+  const log = (await decisions()).filter(d => d.domain === 'quota.com');
+  assert.strictEqual(log.length, DECISION_LOG_CAP);
+  assert.strictEqual(log.at(-1).features.domainTabCount, 1, 'the newest close is not the log\'s last');
+  const dropped = errors.filter(e => /dropped the \d+ oldest queued changes/.test(e));
+  assert.ok(dropped.length >= 1, `no count logged: ${errors.slice(-2).join(' | ')}`);
 });
 
 finish('features-tracking-marks.test');
