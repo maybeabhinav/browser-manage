@@ -632,6 +632,31 @@ def check_host_fallback() -> None:
     print("PASS [H11] a long socket path moves to the 0700 fallback dir (registry records it); a symlinked fallback dir: no listener, no entry")
 
 
+def check_host_reidentify_fails() -> None:
+    """[R7-PY-C4] an identify whose socket can't be opened after an earlier one worked: the old entry goes and no pong or ping brings it back."""
+    run = runtime.private_dir(os.path.join(TMP, "d" * 60, "f" * 60))
+    h, out, r, w = host(run)
+    os.makedirs("other2")
+    os.makedirs("bad2")
+    os.symlink(os.path.abspath("other2"), os.path.join("bad2", f"tab-manager-{os.getuid()}"))
+    try:
+        h.identify({"browser": "e", "profile": "u", "name": "w"})
+        assert "e-u" in json.load(open(runtime.registry_path(run))) and h.listener.sock is not None
+        # The fallback dir is someone else's now: the next identify can't listen anywhere
+        h.fallback_root = "bad2"
+        h.identify({"browser": "e", "profile": "u", "name": "w"})
+        assert "e-u" not in json.load(open(runtime.registry_path(run))), "an unreachable host kept its entry"
+        h.handle({"id": "ping", "result": "pong"})
+        h.heartbeat()
+        assert "e-u" not in json.load(open(runtime.registry_path(run))), "a pong wrote the unreachable host's entry again"
+        assert all(m.get("id") != "ping" for m in sent(out)), sent(out)
+    finally:
+        h.cleanup()
+    for fd in (r, w):
+        os.close(fd)
+    print("PASS [R7-PY-C4] a re-identify that can't listen drops the old entry; no pong re-registers it, no ping is sent")
+
+
 def check_host_late_and_heartbeat() -> None:
     """[H9] [H12] a reply nobody waits for is logged by id (not its result) and dropped; heartbeat pings once identified and expires
     requests past their TTL; last_seen moves only on a pong."""
@@ -730,7 +755,7 @@ def main() -> None:
     os.chdir(TMP)
     checks = (check_link_frames, check_link_deep_nesting, check_unrelayable_reply, check_link_corrupt_length, check_link_send_cap, check_link_epipe_eof, check_hub_bad_lines,
               check_hub_long_line, check_hub_slow_reader, check_hub_accept_failure, check_pending, check_registry, check_registry_deep,
-              check_registry_concurrent, check_listener, check_listener_device, check_log_no_forged_lines, check_host_identify, check_host_fallback, check_host_late_and_heartbeat,
+              check_registry_concurrent, check_listener, check_listener_device, check_log_no_forged_lines, check_host_identify, check_host_fallback, check_host_reidentify_fails, check_host_late_and_heartbeat,
               check_host_clocks,
               check_log)
     try:

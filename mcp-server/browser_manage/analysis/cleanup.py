@@ -6,7 +6,7 @@ from typing import Any
 
 from browser_manage.shared.contract import RULES
 
-from .prs import PrStatus
+from .prs import PrStatus, github_path
 
 # --- Personalized cleanup patterns ---
 # One-time tabs: usually opened, used once, forgotten
@@ -48,8 +48,10 @@ def find_duplicates(tabs: Sequence[Tab]) -> list[int]:
 
 
 def _is_pr(url: str) -> bool:
-    """A GitHub pull request page."""
-    return 'github.com' in url and '/pull/' in url
+    """A GitHub pull request page, or GitHub's page that opens one (/pull/new/...): a path on GitHub's own host."""
+    # A PR URL elsewhere in a URL (a CI page's ?pr=https://github.com/...) makes no PR tab; gh is asked only about a
+    # PR page with a number (prs.pr_slug)
+    return '/pull/' in (github_path(url) or '')
 
 
 def _pr_category(t: Tab, prs: PrStatus | None) -> tuple[str, Tab]:
@@ -81,7 +83,7 @@ def categorize_tabs(tabs: Sequence[Tab], prs: PrStatus | None = None) -> dict[st
     if prs is not None:
         # Ungrouped PR tabs are the ones the loop below checks; fetch them all up front
         prs.prefetch(t.get('url', '') for t in tabs if t.get('groupId', NO_GROUP) == NO_GROUP
-                     and '/pull/' in t.get('url', ''))
+                     and _is_pr(t.get('url', '')))
     seen_urls = set()
     for t in tabs:
         url = t.get('url', '')

@@ -748,15 +748,6 @@ export const SUB_ACTIONS = deepFreeze({
       "y": "a DOM scroll moves the page (or the element selector/ref names), not the box under a point",
     },
   },
-  "activate": {
-    "input": false,
-    "tabLevel": true,
-    "navigation": false,
-    "reported": false,
-    "focus": true,
-    "honors": {"cdp": [], "dom": []},
-    "domLimits": {},
-  },
   "navigate": {
     "input": false,
     "tabLevel": true,
@@ -795,6 +786,15 @@ export const SUB_ACTIONS = deepFreeze({
       "*": "reload runs through the debugger: without one it is refused with unsupported: true (D12)",
     },
   },
+  "dialog": {
+    "input": false,
+    "tabLevel": false,
+    "navigation": false,
+    "reported": true,
+    "focus": false,
+    "honors": {"cdp": ["accept", "text"], "dom": null},
+    "domLimits": {"*": "JS dialogs are only seen and answered through the debugger"},
+  },
   "paint": {
     "input": false,
     "tabLevel": false,
@@ -815,17 +815,17 @@ export const SUB_ACTIONS = deepFreeze({
       "*": "focus emulation, the visibility spoof and the screencast all need the debugger: refused without one",
     },
   },
-  "dialog": {
+  "activate": {
     "input": false,
-    "tabLevel": false,
+    "tabLevel": true,
     "navigation": false,
-    "reported": true,
-    "focus": false,
-    "honors": {"cdp": ["accept", "text"], "dom": null},
-    "domLimits": {"*": "JS dialogs are only seen and answered through the debugger"},
+    "reported": false,
+    "focus": true,
+    "honors": {"cdp": [], "dom": []},
+    "domLimits": {},
   },
 });
-export const SUB_ACTION_NAMES = deepFreeze(["click","type","key","scroll","activate","navigate","back","forward","reload","paint","visible","dialog"]);
+export const SUB_ACTION_NAMES = deepFreeze(["click","type","key","scroll","navigate","back","forward","reload","dialog","paint","visible","activate"]);
 export const LIMITS = deepFreeze({
   "CDP_MS": {"value": 8000},
   "SNAPSHOT_MS": {"value": 1500},

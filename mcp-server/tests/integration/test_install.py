@@ -42,6 +42,22 @@ def main():
             assert not os.path.exists(edge_dir), stdin
         print("PASS install.sh refuses a bad extension id and closed input without writing anything")
 
+        # A link planted at the manifest's name (to a file of the user's) is replaced, never written through
+        victim = os.path.join(home, "victim.txt")
+        with open(victim, "w") as f:
+            f.write("the user's own file\n")
+        manifest_path = os.path.join(chrome_dir, "com.tabmanager.host.json")
+        os.unlink(manifest_path)
+        os.symlink(victim, manifest_path)
+        r = install(home, EXT_ID + "\n")
+        assert r.returncode == 0, (r.stdout, r.stderr)
+        with open(victim) as f:
+            assert f.read() == "the user's own file\n", "install.sh wrote through a planted link"
+        assert not os.path.islink(manifest_path), manifest_path
+        with open(manifest_path) as f:
+            assert json.load(f)["allowed_origins"] == [f"chrome-extension://{EXT_ID}/"]
+        print("PASS [R7-PY-S5] install.sh replaces a link planted at the manifest's name instead of writing through it")
+
 
 if __name__ == "__main__":
     main()

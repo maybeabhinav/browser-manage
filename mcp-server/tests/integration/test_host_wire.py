@@ -7,7 +7,6 @@
 import atexit
 import json
 import os
-import random
 import re
 import shutil
 import socket
@@ -94,6 +93,8 @@ class Ext:
         self.lock = threading.Lock()
         self.frames: list[tuple[int, Any]] = []
         self.held: dict[str, dict[str, Any]] = {}
+        # gather > 0: getTabs requests are held until that many came, then answered last-come first
+        self.gather, self.gathered, self.gather_lock = 0, [], threading.Lock()
         if read:
             threading.Thread(target=self.loop, daemon=True).start()
         if identify:
@@ -146,9 +147,9 @@ class Ext:
         if action == "hold":
             self.held[rid] = msg
             return None
+        if action == "getTabs" and self.gather:
+            return self.answer_gathered(msg)
         if action == "getTabs":
-            # Out-of-order replies prove the host routes by id, not by arrival order
-            time.sleep(random.uniform(0, 0.05))
             return self.reply(rid, {"echo": payload, "by": self.tag} if self.tag else payload)
         if action == "split":
             data = frame({"id": rid, "result": payload})
@@ -159,6 +160,17 @@ class Ext:
         results = {"getTabsWithMemory": "x" * BIG, "secret": {"text": "SECRET-RESULT-8231"},
                    "runScript": {"len": len((payload or {}).get("code", ""))}}
         return self.reply(rid, results.get(action, payload))
+
+    def answer_gathered(self, msg: dict[str, Any]) -> None:
+        """Hold a getTabs until `gather` of them came, then answer them all in the reverse of the order they came in."""
+        with self.gather_lock:
+            self.gathered.append(msg)
+            batch = list(self.gathered) if len(self.gathered) >= self.gather else []
+            if batch:
+                self.gathered, self.gather = [], 0
+        # Out of order, every time: only routing by id gives each client its own reply
+        for m in reversed(batch):
+            self.reply(m.get("id"), m.get("payload"))
 
     def requests(self, action: str) -> list[tuple[int, Any]]:
         """The frames of one action the host sent."""
@@ -306,8 +318,9 @@ def check_names(w: World) -> None:
 
 
 def check_concurrent(w: World) -> None:
-    """[H8] 20 concurrent clients, answered out of order, each get their own reply."""
+    """[H8] [R7-T-5] 20 concurrent clients, answered in the reverse of the order their requests reached the extension, each get their own reply."""
     results: dict[int, Any] = {}
+    w.ext.gather = 20
 
     def worker(i: int) -> None:
         results[i] = w.call("getTabs", {"n": i})
@@ -317,7 +330,7 @@ def check_concurrent(w: World) -> None:
     for t in threads:
         t.join(SETTLE_S * 2)
     assert all(results.get(i) == Ok({"n": i}) for i in range(20)), results
-    print("PASS [H8] 20 concurrent clients, out-of-order answers: each got its own reply")
+    print("PASS [H8] [R7-T-5] 20 concurrent clients, answered last-come first once all had come: each got its own reply")
 
 
 def check_big_reply(w: World) -> None:

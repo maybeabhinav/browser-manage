@@ -740,6 +740,83 @@
    "tests": [
     "mcp-server/tests/component/test_tool_goldens.py"
    ]
+  },
+  {
+   "id": "M35a",
+   "row": "download: a server's code extension is kept in folder mode",
+   "file": "mcp-server/browser_manage/tools/download.py",
+   "find": "    if os.path.splitext(name)[1].casefold() in CODE_EXTS:",
+   "replace": "    if False:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M35b",
+   "row": "download: a folder download may replace an existing file",
+   "file": "mcp-server/browser_manage/tools/download.py",
+   "find": "        if os.path.lexists(path):",
+   "replace": "        if False:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M36",
+   "row": "context: a cancelled call's next extension call is still sent",
+   "file": "mcp-server/browser_manage/tools/context.py",
+   "find": "    if ctx.cancelled.is_set():",
+   "replace": "    if False:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M37",
+   "row": "prs: a PR URL on any host makes a PR tab",
+   "file": "mcp-server/browser_manage/analysis/prs.py",
+   "find": "    return parts.path if parts.hostname in GITHUB_HOSTS else None",
+   "replace": "    return parts.path",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_cleanup.py"
+   ]
+  },
+  {
+   "id": "M38",
+   "row": "policy: __pycache__ is no code folder",
+   "file": "mcp-server/browser_manage/files/policy.py",
+   "find": "CODE_DIRS = (\"site-packages\", \"dist-packages\", \"node_modules\", \"__pycache__\")",
+   "replace": "CODE_DIRS = (\"site-packages\", \"dist-packages\", \"node_modules\")",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_policy.py"
+   ]
+  },
+  {
+   "id": "M39",
+   "row": "args: a shell's '1' no longer coerces to true",
+   "file": "mcp-server/browser_manage/tools/args.py",
+   "find": "BOOLS = {\"true\": True, \"1\": True, \"false\": False, \"0\": False}",
+   "replace": "BOOLS = {\"true\": True, \"false\": False, \"0\": False}",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_pipeline.py"
+   ]
+  },
+  {
+   "id": "M40",
+   "row": "actions: the import-time guard lets a payload key no schema property sends through",
+   "file": "mcp-server/browser_manage/tools/actions.py",
+   "find": "    if (unsent := unsent_keys(props)):",
+   "replace": "    if False:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_contract_calls.py"
+   ]
   }
  ],
  "removed": [

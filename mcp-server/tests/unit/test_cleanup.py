@@ -13,7 +13,7 @@ import kit  # noqa: E402
 import fakes  # noqa: E402
 
 from browser_manage.analysis.cleanup import NEW_TAB_URLS, categorize_tabs, duplicate_key, find_duplicates  # noqa: E402
-from browser_manage.analysis.prs import PrStatus  # noqa: E402
+from browser_manage.analysis.prs import PrStatus, pr_slug  # noqa: E402
 from browser_manage.shared.contract import RULES  # noqa: E402
 
 # Pairs of URLs and whether the duplicate rule calls them the same page: the exact full URL, query and hash included
@@ -94,9 +94,28 @@ def check_categories() -> None:
           "not /signing-...), new tabs, PRs (all open without gh), grouped")
 
 
+def check_pr_pages_only() -> None:
+    """[R7-P-4] a PR tab is a page on github.com (gh asked about /<owner>/<repo>/pull/<n> only): a PR URL in another site's query or path is no PR, never asked about."""
+    asked: list[str] = []
+    prs = PrStatus(runner=lambda argv: asked.append(argv[3]) or "MERGED\n", clock=fakes.FakeClock())
+    pages = ["https://github.com/o/r/pull/7", "https://github.com/o/r/pull/7/files#diff-1", "https://www.github.com/o/r/pull/8?w=1"]
+    others = ["https://ci.example.com/build/42?pr=https://github.com/o/r/pull/9", "https://evil.example/github.com/o/r/pull/9",
+              "https://github.com.evil.example/o/r/pull/9", "https://gist.github.com/o/r/pull/9", "https://[github.com/o/r/pull/9"]
+    # GitHub's own pages under /pull/ without a PR number: PR tabs (counted open, as before), never asked about
+    unnumbered = ["https://github.com/o/r/pull/new/branch", "https://github.com/o/r/pull/9abc"]
+    tabs = [{"id": i, "url": u, "groupId": -1} for i, u in enumerate(pages + others + unnumbered)]
+    cats = categorize_tabs(tabs, prs)
+    assert ids(cats, "merged_prs") == [0, 1, 2] and ids(cats, "keep") == list(range(3, 3 + len(others))), cats
+    assert ids(cats, "open_prs") == [8, 9], cats
+    assert sorted(asked) == ["https://github.com/o/r/pull/7", "https://github.com/o/r/pull/8"], asked
+    assert [pr_slug(u) for u in others + unnumbered] == [None] * 7 and pr_slug(pages[1]) == "o/r/pull/7"
+    print("PASS [R7-P-4] PR tabs are pages on github.com: a PR URL in a CI page's query or on another host is kept, never asked about; gh is "
+          "asked only about /<owner>/<repo>/pull/<n>")
+
+
 def main() -> None:
     """Run every check."""
-    kit.checks(check_new_tab_urls, check_duplicate_rule, check_categories)
+    kit.checks(check_new_tab_urls, check_duplicate_rule, check_categories, check_pr_pages_only)
 
 
 if __name__ == "__main__":

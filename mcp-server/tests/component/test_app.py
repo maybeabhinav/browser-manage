@@ -186,6 +186,16 @@ def check_cancel_returns_slot() -> None:
     print("PASS [AP2] cancelled calls give their slots back (a waiting one at once, a running one when its thread ends); capacity restored")
 
 
+def check_closed_pool_keeps_slots() -> None:
+    """[R7-PY-E2] a call the closed pool can't take fails with its error and gives its slot back: the calls after it get the same error, never the capacity refusal."""
+    server = app.App(kit.make_ctx(kit.fake(("getTabs", [TAB]))), workers=1, queue=0)
+    server.close()
+    for _ in range(3):
+        content, failed = asyncio.run(call(server, "browser_get_tabs_ext", {"profile": "work"}))
+        assert failed and content == ["Error: RuntimeError: cannot schedule new futures after shutdown"], content
+    print("PASS [R7-PY-E2] after close(), each call fails with the pool's own error and returns its slot (no capacity refusal later)")
+
+
 def check_real_wiring() -> None:
     """[AP] [D11] app's own context: the real ExtensionClient on this run dir with the server's version (the skew hint on), the system clock."""
     ctx = app.make_context("9.9.9")
@@ -196,7 +206,7 @@ def check_real_wiring() -> None:
 
 def main() -> None:
     """Run every check."""
-    kit.checks(check_tools_list, check_is_error_from_failed, check_over_capacity, check_cancel_returns_slot, check_real_wiring)
+    kit.checks(check_tools_list, check_is_error_from_failed, check_over_capacity, check_cancel_returns_slot, check_closed_pool_keeps_slots, check_real_wiring)
 
 
 if __name__ == "__main__":

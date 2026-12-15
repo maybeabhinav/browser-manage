@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any, Final, Literal, Optional, TypedDict, Union
 
 ActionName = Literal["ping", "getTabs", "getTabsWithMemory", "closeTabs", "action", "screenshot", "runScript", "getScriptInfo", "openTabs", "createGroup", "addToGroup", "getTabActivity", "getStaleTabs", "getDecisionLog", "getDomainStats", "getTabTracking", "recordCleanupResult", "reloadExtension", "readPage", "findInPage", "getPageText", "waitFor", "uploadFiles", "debugCapture", "readConsole", "readNetwork", "setViewport", "tabHandle", "resolveTab", "download", "setProfileName"]
-SubActionName = Literal["click", "type", "key", "scroll", "activate", "navigate", "back", "forward", "reload", "paint", "visible", "dialog"]
+SubActionName = Literal["click", "type", "key", "scroll", "navigate", "back", "forward", "reload", "dialog", "paint", "visible", "activate"]
 
 # The shapes of ACTIONS and RULES (scripts/gen/lib/validate.mjs checks the JSON against them)
 class _BudgetTermRequired(TypedDict):
@@ -887,15 +887,6 @@ SUB_ACTIONS: Final[dict[str, dict[str, Any]]] = {
             "y": "a DOM scroll moves the page (or the element selector/ref names), not the box under a point",
         },
     },
-    "activate": {
-        "input": False,
-        "tabLevel": True,
-        "navigation": False,
-        "reported": False,
-        "focus": True,
-        "honors": {"cdp": [], "dom": []},
-        "domLimits": {},
-    },
     "navigate": {
         "input": False,
         "tabLevel": True,
@@ -934,6 +925,15 @@ SUB_ACTIONS: Final[dict[str, dict[str, Any]]] = {
             "*": "reload runs through the debugger: without one it is refused with unsupported: true (D12)",
         },
     },
+    "dialog": {
+        "input": False,
+        "tabLevel": False,
+        "navigation": False,
+        "reported": True,
+        "focus": False,
+        "honors": {"cdp": ["accept", "text"], "dom": None},
+        "domLimits": {"*": "JS dialogs are only seen and answered through the debugger"},
+    },
     "paint": {
         "input": False,
         "tabLevel": False,
@@ -954,14 +954,14 @@ SUB_ACTIONS: Final[dict[str, dict[str, Any]]] = {
             "*": "focus emulation, the visibility spoof and the screencast all need the debugger: refused without one",
         },
     },
-    "dialog": {
+    "activate": {
         "input": False,
-        "tabLevel": False,
+        "tabLevel": True,
         "navigation": False,
-        "reported": True,
-        "focus": False,
-        "honors": {"cdp": ["accept", "text"], "dom": None},
-        "domLimits": {"*": "JS dialogs are only seen and answered through the debugger"},
+        "reported": False,
+        "focus": True,
+        "honors": {"cdp": [], "dom": []},
+        "domLimits": {},
     },
 }
 LIMITS: Final[dict[str, dict[str, float]]] = {

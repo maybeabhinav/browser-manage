@@ -4,6 +4,7 @@
 # (D8): a name without an alias goes to the tools as given (popup names like `work` resolve there anyway)
 import json
 import os
+import re
 import sys
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -14,7 +15,7 @@ from browser_manage.analysis.classifier import COLD_START_DECISIONS, HIGH_CONFID
 from browser_manage.app import make_context, server_version
 from browser_manage.core.numbers import MS_PER_S
 from browser_manage.core.results import Failed, text_of
-from browser_manage.shared.contract import DECISION_LOG_CAP
+from browser_manage.shared.contract import DECISION_LOG_CAP, RULES
 from browser_manage.tools.context import ToolContext
 from browser_manage.tools.pipeline import run_tool
 
@@ -41,7 +42,9 @@ TITLE_CHARS = 45
 TAB_TITLE_CHARS = 38
 TAB_DOMAIN_CHARS = 33
 PERCENT = 100
-INTERNAL_PREFIXES = ('chrome://', 'edge://')
+# The browser's own pages and the web stores (the contract's rule, as the extension's core/urls.js isBrowserPage
+# applies it), and extension pages: never seeded as kept
+BROWSER_PAGE_RE = re.compile(RULES['browserPage']['pattern'])
 EXTENSION_PARTS = ('chrome-extension://', 'extension://')
 
 
@@ -148,13 +151,18 @@ def _domain(url: str) -> str:
     return (urlparse(url).hostname or '').removeprefix('www.')
 
 
+def internal_page(url: str) -> bool:
+    """Whether a URL is a browser page (rules.browserPage but its except list, e.g. about:blank) or an extension's."""
+    browser_page = url not in RULES['browserPage']['except'] and bool(BROWSER_PAGE_RE.search(url))
+    return browser_page or any(p in url for p in EXTENSION_PARTS)
+
+
 def cmd_seed_kept(ctx: ToolContext, profile: str) -> None:
     """Record current open tabs as 'kept' to seed the classifier."""
     tabs = call(ctx, 'browser_get_tabs_ext', {'profile': profile})
     # Internal pages are skipped
     kept_items = [{'tabId': t['id'], 'domain': _domain(t.get('url', ''))} for t in tabs
-                  if not t.get('url', '').startswith(INTERNAL_PREFIXES)
-                  and not any(p in t.get('url', '') for p in EXTENSION_PARTS)]
+                  if not internal_page(t.get('url', ''))]
     result = call(ctx, 'browser_record_cleanup', {'profile': profile, 'kept': kept_items, 'closed': []})
     print(f'Recorded {len(kept_items)} tabs as "kept"')
     print(json.dumps(result, indent=2))

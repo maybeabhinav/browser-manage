@@ -5,6 +5,7 @@ import subprocess
 import threading
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlsplit
 
 from browser_manage.core.clock import SYSTEM, Clock
 
@@ -19,7 +20,10 @@ GH_TIMEOUT_S = 10
 PREFETCH_WORKERS = 8
 FINAL_STATES = ("merged", "closed")
 UNKNOWN = "unknown"
-_PR_RE = re.compile(r"github\.com/([^/]+/[^/]+)/pull/(\d+)")
+# A PR page's path on GitHub's own host (/<owner>/<repo>/pull/<n>, then its tabs: /files, #discussion...); a PR URL
+# anywhere else in a URL (a CI page's ?pr=https://github.com/...) is no PR page
+GITHUB_HOSTS = ("github.com", "www.github.com")
+_PR_PATH_RE = re.compile(r"/([^/]+/[^/]+)/pull/(\d+)(?:/|$)")
 # runner(argv) -> gh's stdout; raises OSError (gh missing) or subprocess.SubprocessError (it timed out)
 Runner = Callable[[list[str]], str]
 
@@ -31,9 +35,19 @@ def gh_runner(argv: list[str]) -> str:
                           check=False).stdout
 
 
+def github_path(url: str) -> str | None:
+    """The path of a URL on GitHub's own host, else None (another host, or not a URL)."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        # Not a URL (an unclosed [ in its host)
+        return None
+    return parts.path if parts.hostname in GITHUB_HOSTS else None
+
+
 def pr_slug(url: str) -> str | None:
-    """'owner/repo/pull/N' for a GitHub PR URL, else None."""
-    match = _PR_RE.search(url)
+    """'owner/repo/pull/N' for a GitHub PR page's URL (github.com/<owner>/<repo>/pull/<n>), else None."""
+    match = _PR_PATH_RE.match(path) if (path := github_path(url)) is not None else None
     return f"{match.group(1)}/pull/{match.group(2)}" if match else None
 
 

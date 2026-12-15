@@ -16,7 +16,7 @@ from browser_manage.gen.page_fns import PageFnName, js_call
 from browser_manage.gen.contract_types import ActionPayload, RunScriptPayload
 from browser_manage.shared.contract import ACTION_S, ACTION_TIMEOUT_MS
 
-from .context import ToolContext, ask, ask_raw, checked
+from .context import ToolContext, ask, ask_raw, checked, cleanup_raw
 from .registry import tool
 from .schemas import TAB_ID, schema
 from .shapes import tab_list
@@ -70,6 +70,13 @@ def _act(sh: Sheet, action: str, *, selector: str | None = None, clear: bool = F
     if isinstance(r, Failed):
         return text_of(r), None
     return None, r.get("warning")
+
+
+def _escape(sh: Sheet) -> None:
+    """Escape out of an edit this call opened (the cell keeps what it had): sent even once the call was cancelled."""
+    payload: ActionPayload = {"tabId": sh.tab_id, "wait": STEP_SETTLE_MS, "report": False, "action": "key",
+                              "key": "Escape"}
+    cleanup_raw(sh.ctx, "action", payload, sh.args, extra_s=STEP_EXTRA_S)
 
 
 def _js(sh: Sheet, name: PageFnName, *fn_args: Any) -> tuple[Any, str | None]:
@@ -129,7 +136,7 @@ def _select(sh: Sheet, ref: str) -> dict[str, Any] | None:
     if err or box != _norm(ref):
         # The keys went somewhere else (an open cell editor took them), or where they went can't be read: cancel that
         # edit, write nothing
-        _act(sh, action="key", key="Escape")
+        _escape(sh)
         if err:
             return {"failed": f"reading the name box failed: {err}; nothing typed"}
         return {"aborted": f"the name box didn't take {ref} (keys went elsewhere); nothing typed"}
@@ -140,7 +147,7 @@ def _select(sh: Sheet, ref: str) -> dict[str, Any] | None:
 
 def _cancelled(sh: Sheet, stop: dict[str, Any]) -> dict[str, Any]:
     """Cancel the open cell edit (the cell keeps what it had) and return why."""
-    _act(sh, action="key", key="Escape")
+    _escape(sh)
     return stop
 
 
@@ -271,7 +278,9 @@ def _summary(cells: dict[str, str], progress: Progress, filter_on: bool) -> str:
     if failed := [ref for ref in pending if "failed" in stops.get(ref, {})]:
         summary += f"; a step failed for {failed}: {stops[failed[0]]['failed']}"
     if blocked := [ref for ref in pending if "dialog" in stops.get(ref, {})]:
-        summary += f"; Sheets refused {blocked} with a dialog: {stops[blocked[0]]['dialog']['text'][:DIALOG_SHOWN]}"
+        # The page function's answer: read, never indexed (X2)
+        said = stops[blocked[0]]["dialog"].get("text")
+        summary += f"; Sheets refused {blocked} with a dialog: {str(said or '')[:DIALOG_SHOWN]}"
     if filter_on:
         summary += ("; a filter is on in this sheet tab: rows it hides can't be selected (filtered rows are also "
                     "missing from the read-back)")

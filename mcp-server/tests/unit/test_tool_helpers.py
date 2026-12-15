@@ -6,12 +6,15 @@
 # and quoted CSV through the tool; these are the rest of BASE's cases.
 import os
 import sys
+import typing
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "component"))
 import kit  # noqa: E402
 
 from browser_manage.tools.download import disposition_name, pick_name, safe_name, url_name  # noqa: E402
+from browser_manage.tools import context  # noqa: E402
 from browser_manage.tools.sheets import _first_cell, _landed  # noqa: E402
+from browser_manage.tools.shapes import Tab, tab_list  # noqa: E402
 
 
 def check_disposition_name() -> None:
@@ -71,9 +74,23 @@ def check_landed() -> None:
     print("PASS sheets read-back: numbers compare as numbers (42 = 42.0), an empty read is no value nor formula result, ' is not stored")
 
 
+def check_tab_types_honest() -> None:
+    """[R7-PY-T2] each field Tab declares has that type in what tab_list returns, whatever the extension sent: a field tab_list passes through is typed object."""
+    odd = [None, "7", 7, True, 1.5, [], {}]
+    hints = typing.get_type_hints(Tab)
+    lies = []
+    for field, hint in hints.items():
+        for value in odd:
+            rows = tab_list([{"id": 1, "url": "u", "title": "t", "groupInfo": None, field: value}])
+            if rows and field in rows[0] and hint is not object and not context._is(rows[0][field], hint):
+                lies.append((field, value))
+    assert not lies, f"Tab claims a type tab_list doesn't check: {lies[:6]}"
+    print(f"PASS [R7-PY-T2] Tab's {len(hints)} fields hold their declared types in tab_list's rows for odd values (the unchecked ones are object)")
+
+
 def main() -> None:
     """Run every check."""
-    kit.checks(check_disposition_name, check_safe_name, check_url_and_pick_name, check_first_cell, check_landed)
+    kit.checks(check_disposition_name, check_safe_name, check_url_and_pick_name, check_first_cell, check_landed, check_tab_types_honest)
 
 
 if __name__ == "__main__":

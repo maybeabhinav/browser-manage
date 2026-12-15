@@ -118,6 +118,20 @@ def check_every_command() -> None:
     print("PASS [D8] every command once: status, domains, log, insights, tabs, predictions, seed-kept (browser pages not seeded)")
 
 
+def check_seed_kept_skips_browser_pages() -> None:
+    """[R7-S-4] seed-kept skips the pages rules.browserPage names (its except list kept, as the extension's isBrowserPage) and extension pages."""
+    skipped = ["chrome://settings/", "edge://newtab/", "devtools://devtools/bundled/inspector.html", "view-source:https://a.example/",
+               "about:newtab", "https://chromewebstore.google.com/detail/x", "https://microsoftedge.microsoft.com/addons/detail/y",
+               "chrome-extension://abcdefghijklmnopabcdefghijklmnop/popup/index.html"]
+    seeded = ["about:blank", "https://docs.example.com/chrome://", "https://chrome.google.com/search"]
+    tabs = [{"id": i, "url": u, "title": "t", "groupId": -1} for i, u in enumerate(skipped + seeded)]
+    ext = kit.fake(("getTabs", tabs), ("recordCleanupResult", lambda p: {"recorded": len(p.get("kept", []))}))
+    out, _ = bm(ext, "seed-kept", "edge-x")
+    kept = [c.payload for c in ext.calls if c.action == "recordCleanupResult"][0]["kept"]
+    assert [k["tabId"] for k in kept] == list(range(len(skipped), len(skipped) + len(seeded))), (kept, out)
+    print(f"PASS [R7-S-4] seed-kept skips {len(skipped)} browser and extension pages by the contract's rule, seeds about:blank and web pages")
+
+
 def check_tool_error_exits() -> None:
     """[D8] a failed tool call ends the command with the tool's message, not a traceback."""
     with aliases(ALIASES):
@@ -128,7 +142,7 @@ def check_tool_error_exits() -> None:
 
 def main() -> None:
     """Run every check."""
-    kit.checks(check_help_and_unknown, check_aliases_from_env, check_every_command, check_tool_error_exits)
+    kit.checks(check_help_and_unknown, check_aliases_from_env, check_every_command, check_seed_kept_skips_browser_pages, check_tool_error_exits)
 
 
 if __name__ == "__main__":

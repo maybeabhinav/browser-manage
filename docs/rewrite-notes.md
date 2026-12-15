@@ -1373,3 +1373,58 @@ Choices WS-C made where the v4.0.1 rescore's findings left one open; 4.0.1's beh
   block a release (test_release_gate.py checks the flag on every job it names report-only).
   Nits: §4.7 and ci.yml recommend the mutants checks as required (the owner decides) instead of saying they are;
   CP2's clip case keeps "open shadow roots included".
+# Round 7 WS-B: Python (4.0.2)
+
+The v4.0.1 rescore's Python items (quality/rescore6-python.md, P-1..P-5 and the per-axis lists; S-2, S-4, T-3, T-5's
+host-wire oracle). Each behaviour change is a CHANGES.md row; where an item left a choice open:
+
+- **P-1 (folder-mode download)**: a server-picked name with a code or script extension gets `.download` appended (as
+  Safari does) rather than being refused, so the download still lands; the list is the rescore's plus the same kinds
+  (`.pyo .pyw .pyd .node .pm .tool`) and, after the cross-review, the names Bun/tsx/Deno and Lua resolve by
+  themselves (`.ts .tsx .mts .cts .jsx .lua`), case-folded, checked after the MIME's extension is added; names tools
+  run without an extension (`Makefile`, `Rakefile`) are the limit. A download into a folder never replaces a file,
+  `overwrite` or not: refused with a text naming the remedy (`out_path=<path>` and `overwrite=true`), not uniquified
+  to `name (1).ext` (no silent pile of copies, and the result's path stays the one the server named); the path policy
+  judges the name first, as 4.0.1 did, so a refused name's existence isn't revealed. A full `out_path` keeps 4.0.1's
+  naming and `overwrite`. The two golden cases this changes have their new form in `test_tool_goldens.py` `NEW_FORM`.
+- **P-2 (cancel)**: the one funnel is `tools/context._ask_raw`: once the call's flag is set it answers `cancelled: the
+  call was cancelled or the session ended` (`retryable: true`) without sending. Sheets turns that into its usual
+  read-back failure text (the flag isn't carried there: the client is gone anyway). The one exception (cross-review
+  B1): Sheets' Escape out of the name box or a cell editor it typed into goes through `cleanup_raw`, which skips the
+  flag, so a cancelled call never leaves an editor open holding a keystroke that the user's next click would commit.
+- **P-4 (PR tabs)**: a PR tab is a page on github.com (or www.github.com) with `/pull/` in its path; gh is asked only
+  about `/<owner>/<repo>/pull/<n>`. GitHub's own `/pull/new/<branch>` stays an open PR tab gh isn't asked about, as in
+  4.0.1 (`[R6-PY-E2]` pins it), rather than becoming a `keep` tab that the duplicate rule could offer for closing.
+- **S-2**: `contract/sub_actions.json` is in the tools/list order (the coordinator's call), so the enum is
+  `list(SUB_ACTIONS)`; the extension goldens, tool goldens and the js target were unchanged by the reorder. The
+  reverse check: every action payload key must be sent, either a schema property passed through (the tool's own
+  arguments, NOT_PAYLOAD, never count) or a key the handler sets itself (`tabId`, `allowFocus`, the observe keys);
+  both checks are `check_schema`, run at import and tested (mutant M40).
+- **S-4**: `bm seed-kept` skips what `rules.browserPage` names (pattern and `except`, as `core/urls.js isBrowserPage`)
+  plus extension pages (the rule doesn't name `chrome-extension:`).
+- **Type safety 2**: `Tab`'s fields that `tab_list` doesn't check are typed `object` (a reader checks before relying
+  on one) instead of dropping wrong-typed fields from the rows, which would change what the listings print for odd
+  rows; `[R7-PY-T2]` checks every declared type against `tab_list`'s output for odd values, and found a bool `id`
+  passing as an int (now dropped). `transport/profiles.read_registry`'s cast stays: `decode_entry` checks every
+  `ProfileInfo` field's type (a bool `pid` passes `int`, and `host_running` refuses it).
+- **Kept as in 4.0.1**:
+  - Security 4 (`browser_upload` sends the path it checked, not `realpath`): sending the real path changes the
+    payload wherever the path holds a link (macOS's `/var` → `/private/var`, so the upload goldens differ on a
+    TMPDIR there) and the uploaded file's name when its last part is a link. The documented trade-off stays: the
+    in-page fallback reads through the held folder.
+  - Type safety 1 (per-tool argument TypedDicts) needs generated types from the input schemas: v5.0's tool cleanup.
+  - Type safety 3/4 (`Sent`, `Report`): typing `Sent` as `Reply | Literal[TIMED_OUT]` means `from_wire` inside
+    `_exchange` and `send_to`'s other answers (`host_down`, `host_gone`, the folder refusals, the recovery's resends)
+    built as `ExtFailure`, through `after_timeout` and `skew_hint` and the transport tests that read those dicts: a
+    rework of the client for a nit, not done in a fix round. `Report = JSON | Failed` with a JSON alias that still
+    holds `dict[str, Any]` (the reports' rows) would admit what it admits now.
+  - Type safety 5 (a mypy pass at Python 3.9): the pinned mypy 2.4.1 refuses `--python-version 3.9` ("must be 3.10 or
+    higher"); the py39 target (the host's modules and tests run under 3.9) stays the guard.
+- **install.sh**: the manifest's old file (or a link planted at its name) is removed, then the file is made anew
+  under noclobber; not a temp file moved over it (`mv` onto a link to a folder moves into that folder). Out of scope:
+  a link to a device or FIFO planted between the `rm` and the write is still written through (noclobber refuses only
+  regular files and missing targets), by whoever can already write in the browser's own NativeMessagingHosts folder,
+  and the manifest holds nothing secret.
+- **No CHANGES row** for a call the closed pool can't take (only after the session ended: no client sees it), the
+  folder-walk descriptor fix and prune's removal of an old overwrite temp file (the server's own run-dir files), and
+  install.sh's manifest write (an install step, not a tool's answer).

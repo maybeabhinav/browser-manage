@@ -17,12 +17,9 @@ from .shots import ShotRequest, screenshot
 # Arguments that are the tool's, not the extension's action payload (observe options go in camelCase)
 NOT_PAYLOAD = ("tab_id", "profile", "screenshot", "allow_focus", "wait_until", *OBSERVE_PROPS)
 LABEL_CHARS = 80
-# The schema's enum: the contract's sub-actions in BASE's listing order (a schema error names them in this order)
-SUB_ACTION_ENUM = ["click", "type", "key", "scroll", "navigate", "back", "forward", "reload", "dialog", "paint",
-                   "visible", "activate"]
-if sorted(SUB_ACTION_ENUM) != sorted(SUB_ACTIONS):
-    raise RuntimeError(f"browser_action's enum {SUB_ACTION_ENUM} differs from contract/sub_actions.json "
-                       f"{list(SUB_ACTIONS)}")
+# The schema's enum: the contract's sub-actions, in its order (contract/sub_actions.json keeps BASE's listing order: a
+# schema error names them in this order)
+SUB_ACTION_ENUM = list(SUB_ACTIONS)
 
 
 def is_action_payload(p: Mapping[str, Any]) -> TypeGuard[ActionPayload]:
@@ -35,6 +32,32 @@ def is_action_payload(p: Mapping[str, Any]) -> TypeGuard[ActionPayload]:
 def stray_props(props: Iterable[str]) -> list[str]:
     """The schema properties that would go into the action payload (not NOT_PAYLOAD) but aren't its contract keys."""
     return sorted(set(props) - set(NOT_PAYLOAD) - set(PAYLOAD_SCHEMAS["action"]["properties"]))
+
+
+# The payload keys the handler sets itself from the tool's own arguments, whatever they are: the tab, the focus gate and
+# the observe options (add_observe)
+HANDLER_KEYS = ("tabId", "allowFocus", *Observe.__annotations__)
+
+
+def sent_keys(props: Iterable[str]) -> set[str]:
+    """The action payload keys browser_action sends: the properties passed through as is, and the HANDLER_KEYS."""
+    return (set(props) - set(NOT_PAYLOAD)) | set(HANDLER_KEYS)
+
+
+def unsent_keys(props: Iterable[str]) -> list[str]:
+    """The contract's action payload keys browser_action never sends with these schema properties."""
+    return sorted(set(PAYLOAD_SCHEMAS["action"]["properties"]) - sent_keys(props))
+
+
+def check_schema(props: Iterable[str]) -> None:
+    """RuntimeError when the schema's properties and the contract's action payload disagree, either way (at import)."""
+    # Every property but the tool's own (NOT_PAYLOAD) goes into the action payload as is: each must be a payload key of
+    # the contract's `action` (contract/actions.json), so the hand-written schema can't drift from it
+    if (stray := stray_props(props)):
+        raise RuntimeError(f"browser_action's schema has properties the action payload doesn't: {stray}")
+    # And the other way: a payload key added to the contract with no schema property could never be sent by an agent
+    if (unsent := unsent_keys(props)):
+        raise RuntimeError(f"the action payload has keys browser_action's schema can't send: {unsent}")
 
 
 ACTION_SCHEMA = schema({
@@ -63,11 +86,7 @@ ACTION_SCHEMA = schema({
     "screenshot": {"type": "boolean", "default": False},
     "allow_focus": {"type": "boolean", "default": False},
 }, ["tab_id", "action"])
-# Every property but the tool's own (NOT_PAYLOAD) goes into the action payload as is: each must be a payload key of the
-# contract's `action` (contract/actions.json), so the hand-written schema can't drift from it
-if stray_props(ACTION_SCHEMA["properties"]):
-    raise RuntimeError(f"browser_action's schema has properties the action payload doesn't: "
-                       f"{stray_props(ACTION_SCHEMA['properties'])}")
+check_schema(ACTION_SCHEMA["properties"])
 
 
 @tool("browser_action", "Act in a tab (background tabs too, no focus change). click by ref, selector, text (any case) "

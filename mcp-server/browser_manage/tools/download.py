@@ -44,6 +44,15 @@ BODY_B64_CHARS = 600
 BODY_SHOWN = 300
 SHOWN = 200
 TARGETS: tuple[Literal["url", "selector", "ref", "text"], ...] = ("url", "selector", "ref", "text")
+# Extensions an interpreter or the OS runs or loads by name: a page's bytes saved under one in a folder beside other
+# code (json.py next to a script that does `import json`, conftest.py, a LaunchAgents .plist; utils.ts that Bun, tsx
+# or Deno resolve for an import without an extension; ./?.lua on Lua's default package.path) would run as code. In a
+# download into a folder the server picks the name, so such a name gets CODE_SUFFIX appended, as Safari does. Names
+# tools run with no extension (Makefile, Rakefile) are not covered
+CODE_EXTS = (".py", ".pyc", ".pyo", ".pyw", ".pyd", ".pth", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".mts",
+             ".cts", ".node", ".sh", ".bash", ".zsh", ".command", ".tool", ".rb", ".pl", ".pm", ".lua", ".so", ".dylib",
+             ".plist")
+CODE_SUFFIX = ".download"
 
 
 def disposition_name(header: str | None) -> str | None:
@@ -97,6 +106,9 @@ def pick_name(disposition: str | None, url: str | None, mime: str) -> tuple[str,
     kind = mime.split(";")[0].strip().lower()
     if not os.path.splitext(name)[1] and kind and kind != OCTET_STREAM and (ext := MIME_TYPES.guess_extension(kind)):
         name = safe_name(name + ext)
+    # After the MIME's extension (text/x-python gives .py); case-folded (macOS volumes are case-insensitive)
+    if os.path.splitext(name)[1].casefold() in CODE_EXTS:
+        name = safe_name(name + CODE_SUFFIX)
     return name, source
 
 
@@ -157,14 +169,19 @@ def _save(ctx: ToolContext, args: Args, r: DownloadReply, out_path: str, into_di
     data = _file_bytes(r)
     if isinstance(data, Failed):
         return data
-    overwrite = bool(args.get("overwrite"))
+    # Into a folder the server picks the name, so never over a file there: the caller replaces a file it names itself
+    overwrite = bool(args.get("overwrite")) and not into_dir
     mime = m if isinstance(m := r.get("mime"), str) else ""
     path, source = out_path, "out_path"
     if into_dir:
         name, source = pick_name(r.get("disposition"), r.get("url") or args.get("url"), mime)
         path = os.path.join(out_path, name)
-        if (err := ctx.files.out_path_error(path, overwrite)):
+        # The policy first (overwrite=True: it and the folder only), so a refused name's existence isn't revealed
+        if (err := ctx.files.out_path_error(path, True)):
             return fail(err)
+        if os.path.lexists(path):
+            return fail(f"Error: {path} already exists; a download into a folder never replaces a file: pass "
+                        f"out_path={path} and overwrite=true to replace it")
     if (err := ctx.files.write(path, data, overwrite=overwrite, quarantine=True)):
         return fail(err)
     result = {"path": path, "bytes": len(data), "mime": mime, "status": r.get("status"), "url": r.get("url"),

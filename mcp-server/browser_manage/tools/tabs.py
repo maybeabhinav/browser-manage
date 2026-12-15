@@ -49,9 +49,10 @@ def create_group(args: Args, ctx: ToolContext) -> Content:
     if isinstance(tabs, Failed):
         return tabs
     for t in tabs:
-        gi = t["groupInfo"]
-        if gi and gi.get("title") == group_name:
-            added = ask(ctx, "addToGroup", {"groupId": t["groupId"], "tabIds": tab_ids}, args, expect=object)
+        gi, gid = t["groupInfo"], t.get("groupId")
+        # groupId is optional in a getTabs row (contract `int?`): a row without an int one can't be joined
+        if gi and gi.get("title") == group_name and isinstance(gid, int) and not isinstance(gid, bool):
+            added = ask(ctx, "addToGroup", {"groupId": gid, "tabIds": tab_ids}, args, expect=object)
             if isinstance(added, Failed):
                 return added
             return [text(f"Added {len(tab_ids)} tabs to existing group '{group_name}'")]

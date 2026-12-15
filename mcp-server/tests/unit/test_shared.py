@@ -266,11 +266,20 @@ def check_decode_entry(runtime: Any, wire: Any, C: Any) -> None:
     print("PASS [TR1] [H10] decode_entry keeps well-formed entries (ext_version/protocol typed too), drops the rest")
 
 
+def check_decode_entry_finite(runtime: Any, wire: Any, C: Any) -> None:
+    """[R7-PY-C5] a last_seen json reads as true, Infinity or NaN (a hand-edited registry) makes no entry: it would never go stale."""
+    for seen in ("true", "false", "Infinity", "-Infinity", "NaN", "1e999"):
+        entry = json.loads('{"browser": "edge", "profile": "a1", "sock": "/r/s.sock", "pid": 12, "last_seen": %s}' % seen)
+        assert runtime.decode_entry(entry) is None, seen
+    assert runtime.decode_entry({"browser": "edge", "profile": "a1", "last_seen": 0}) is not None
+    print("PASS [R7-PY-C5] decode_entry drops a last_seen of true/false, Infinity or NaN; 0 is a time")
+
+
 def main() -> None:
     """Every check on both copies; list the failures at the end."""
     failed = []
     checks = (check_frames, check_frame_limit, check_lines, check_codecs, check_socket_path, check_private_dir, check_names,
-              check_runtime_dir_defaults, check_decode_entry)
+              check_runtime_dir_defaults, check_decode_entry, check_decode_entry_finite)
     try:
         for pkg, mods in COPIES.items():
             print(f"-- {pkg} (Python {sys.version.split()[0]})")

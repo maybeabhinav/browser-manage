@@ -31,11 +31,6 @@
       "x": "a DOM scroll moves the page (or the element selector/ref names), not the box under a point",
       "y": "a DOM scroll moves the page (or the element selector/ref names), not the box under a point"}
   },
-  "activate": {
-    "input": false, "tabLevel": true, "navigation": false, "reported": false, "focus": true,
-    "honors": {"cdp": [], "dom": []},
-    "domLimits": {}
-  },
   "navigate": {
     "input": false, "tabLevel": true, "navigation": true, "reported": true, "focus": false,
     "honors": {"cdp": ["url"], "dom": ["url"]},
@@ -56,6 +51,11 @@
     "honors": {"cdp": ["hard"], "dom": null},
     "domLimits": {"*": "reload runs through the debugger: without one it is refused with unsupported: true (D12)"}
   },
+  "dialog": {
+    "input": false, "tabLevel": false, "navigation": false, "reported": true, "focus": false,
+    "honors": {"cdp": ["accept", "text"], "dom": null},
+    "domLimits": {"*": "JS dialogs are only seen and answered through the debugger"}
+  },
   "paint": {
     "input": false, "tabLevel": false, "navigation": false, "reported": false, "focus": false,
     "honors": {"cdp": ["ms", "method"], "dom": null},
@@ -66,9 +66,9 @@
     "honors": {"cdp": ["ms"], "dom": null},
     "domLimits": {"*": "focus emulation, the visibility spoof and the screencast all need the debugger: refused without one"}
   },
-  "dialog": {
-    "input": false, "tabLevel": false, "navigation": false, "reported": true, "focus": false,
-    "honors": {"cdp": ["accept", "text"], "dom": null},
-    "domLimits": {"*": "JS dialogs are only seen and answered through the debugger"}
+  "activate": {
+    "input": false, "tabLevel": true, "navigation": false, "reported": false, "focus": true,
+    "honors": {"cdp": [], "dom": []},
+    "domLimits": {}
   }
 }

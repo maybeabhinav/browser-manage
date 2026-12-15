@@ -2,6 +2,7 @@
 
 # Every check runs the tool through run_tool on FakeExtension (a stateful fake Sheet for browser_sheets_write, answering
 # the page-src/server/sheets.js functions by name) and a fake gh first on PATH; numbers come from the contract.
+import base64
 import json
 import os
 import re
@@ -261,6 +262,117 @@ def check_sheets_read_back_rules() -> None:
     print("PASS [tool] Sheets read-back: formulas, ' text, numbers with commas, gviz error answers and quoted CSV as BASE")
 
 
+def check_download_folder_policy_first() -> None:
+    """[R7-XR-B2] into a folder, the path policy judges the server's name before its existence: an existing refused name reads as refused, as a missing one."""
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "node_modules"))
+    for folder in (d, tempfile.mkdtemp()):
+        content, failed = downloaded(folder, 'attachment; filename="node_modules"', mime="application/octet-stream")
+        refusal = f"Error: refusing to write {os.path.join(folder, 'node_modules')}: it is inside a site-packages, "
+        assert failed and len(content) == 1 and content[0].startswith(refusal), (folder, content)
+    print("PASS [R7-XR-B2] a server-named node_modules in a folder is refused by the path policy whether or not it exists there")
+
+
+def check_cancelled_calls_stop() -> None:
+    """[R7-P-2] a call whose cancel flag is set makes no further extension call (retryable 'cancelled'): Sheets cells, a report's learning reads, grouping."""
+    sheet = Sheet()
+    ctx = kit.make_ctx(None)
+
+    def cancel_then(answer: Any) -> Any:
+        """An answer that cancels the call meanwhile (its client went away, or the session ended)."""
+        def reply(p: dict[str, Any]) -> Any:
+            ctx.cancelled.set()
+            return answer(p) if callable(answer) else answer
+        return reply
+    # Cancelled while the first cell's first step (Escape) runs: nothing more is typed, no cell lands
+    ext = kit.fake(("getTabs", [tab(5, "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7")]), ("action", cancel_then(sheet.action)),
+                   ("runScript", sheet.script))
+    ctx.ext = ext
+    out = kit.run_tool("browser_sheets_write", {"tab_id": 5, "cells": {f"A{i}": f"v{i}" for i in range(1, 21)}, "profile": "work"}, ctx)
+    assert [c.action for c in ext.calls].count("action") == 1 and sheet.cells == {} and isinstance(out, kit.Failed), ext.call_log
+    assert kit.golden.content_json(out) == ["Error: cancelled: the call was cancelled or the session ended"], out
+    for tool, args, first in (("browser_tab_report", {"kind": "cleanup"}, ("getTabs", [tab(1, "https://a.example.com/")])),
+                              ("browser_open_tabs", {"urls": ["https://a.example.com/"], "group": "g"}, ("openTabs", {"opened": 1, "tabIds": [21]}))):
+        ext = kit.fake((first[0], cancel_then(first[1])), *LEARNING, ("getTabs", []), ("createGroup", {"ok": True}))
+        ctx.ext = ext
+        ctx.cancelled.clear()
+        out = kit.run_tool(tool, {**args, "profile": "work"}, ctx)
+        assert [c.action for c in ext.calls] == [first[0]], (tool, ext.call_log, out)
+    assert kit.golden.content_json(out)[-1] == '{"retryable": false, "opened_tab_ids": [21]}', out
+    out = kit.run_tool("browser_get_tabs_ext", {"profile": "work"}, ctx)
+    assert kit.golden.content_json(out) == ["Error: cancelled: the call was cancelled or the session ended", '{"retryable": true}'], out
+    print("PASS [R7-P-2] once cancelled, Sheets types no further cell, a cleanup report reads no learning data and open_tabs groups nothing: "
+          "the next extension call answers a retryable 'cancelled' without being sent")
+
+
+def check_cancelled_sheets_cleans_up() -> None:
+    """[R7-XR-B1] a Sheets call cancelled after it typed into the name box or opened a cell editor still sends the Escape that cancels that edit."""
+    for step in ("#t-name-box", "#waffle-rich-text-editor"):
+        sheet = Sheet()
+        ctx = kit.make_ctx(None)
+
+        def action(p: dict[str, Any], sheet: Sheet = sheet, ctx: Any = ctx, step: str = step) -> dict[str, Any]:
+            """The sheet's step; the client goes away while the typing step into `step` runs."""
+            answer = sheet.action(p)
+            if p["action"] == "type" and p.get("selector") == step:
+                ctx.cancelled.set()
+            return answer
+        ctx.ext = kit.fake(("getTabs", [tab(5, "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7")]), ("action", action),
+                           ("runScript", sheet.script))
+        out = kit.run_tool("browser_sheets_write", {"tab_id": 5, "cells": {"A1": "v1", "A2": "v2"}, "profile": "work"}, ctx)
+        sent = [(c.payload.get("key") or c.payload.get("text")) for c in ctx.ext.calls if c.action == "action"]
+        typed = sent.index("A1" if step == "#t-name-box" else "x")
+        assert sent[typed + 1:] == ["Escape"] and sheet.editor is None and sheet.cells == {}, (step, sent, sheet.editor)
+        assert isinstance(out, kit.Failed) and "A2" not in sent, (step, sent, out)
+    print("PASS [R7-XR-B1] cancelled mid-cell, Sheets still sends the Escape that closes its own edit (name box or cell editor), then nothing more")
+
+
+def check_create_group_odd_rows() -> None:
+    """[R7-P-3] browser_create_group joins a group only through a row's int groupId: a titled row without one (or a non-int one) creates a group, never a KeyError."""
+    work = {"title": "work", "color": "blue"}
+    for row in ({"id": 1, "url": "https://a/", "title": "a", "groupInfo": work},
+                {"id": 1, "url": "https://a/", "title": "a", "groupInfo": work, "groupId": "7"}):
+        ext = kit.fake(("getTabs", [row]), ("createGroup", {"ok": True}))
+        content, failed = kit.run("browser_create_group", {"name": "work", "tab_ids": [2], "profile": "work"}, ext)
+        assert not failed and content == ["Created group 'work' with 1 tabs"] and [c.action for c in ext.calls] == ["getTabs", "createGroup"], (row, content)
+    ext = kit.fake(("getTabs", [{**row, "groupId": 7}]), ("addToGroup", {"ok": True}))
+    content, failed = kit.run("browser_create_group", {"name": "work", "tab_ids": [2], "profile": "work"}, ext)
+    assert not failed and content == ["Added 1 tabs to existing group 'work'"] and ext.calls[-1].payload == {"groupId": 7, "tabIds": [2]}, content
+    print("PASS [R7-P-3] create_group: a titled row with no or a non-int groupId creates a new group; an int groupId is joined")
+
+
+class DialogSheet(Sheet):
+    """A sheet that answers every commit with a dialog the page function describes as given (fields may be missing)."""
+
+    def __init__(self, dialog: dict[str, Any]) -> None:
+        """dialog: what sheetsDialog answers after a commit's Enter."""
+        super().__init__()
+        self.dialog, self.dialogs = dialog, 0
+
+    def enter(self) -> None:
+        """A commit the dialog refuses (the cell keeps what it had); else Enter as in Sheet."""
+        if self.editor is not None:
+            self.editor = None
+            return
+        super().enter()
+
+    def script(self, p: dict[str, Any]) -> dict[str, Any]:
+        """As Sheet, but the second sheetsDialog of each cell (the one after its commit) finds the dialog."""
+        if "function sheetsDialog" in p["code"][:40]:
+            self.dialogs += 1
+            return {"result": self.dialog if self.dialogs % 2 == 0 else None, "type": "object"}
+        return super().script(p)
+
+
+def check_sheets_dialog_without_text() -> None:
+    """[R7-PY-E1] a Sheets dialog the page reports without text (or a non-string one) is reported per cell, never a KeyError."""
+    for dialog, said in (({"accepted": False}, ""), ({"text": 7, "accepted": False}, "7"), ({"text": "Protected cell", "accepted": False}, "Protected cell")):
+        sheet = DialogSheet(dialog)
+        content, failed, _ = sheets(sheet, {"B2": "x"})
+        assert failed and content[0] == f"Error: 0/1 cells landed; NOT landed: ['B2']; Sheets refused ['B2'] with a dialog: {said}", (dialog, content)
+    print("PASS [R7-PY-E1] a dialog without text, or with a non-string one, is reported per cell (its text as text), not an exception")
+
+
 def waiting(ms: int) -> dict[str, Any]:
     """A waitFor slice that timed out."""
     return {"error": f"timed out after {ms}ms waiting for selector #a", "last": {"found": 0}, "elapsedMs": ms}
@@ -319,12 +431,50 @@ def check_data_url_without_comma() -> None:
     print("PASS [tool] a data: URL without a comma is refused as invalid base64, nothing written")
 
 
+def downloaded(folder: str, disposition: str, mime: str = "text/plain", overwrite: bool = False) -> tuple[list[Any], bool]:
+    """browser_download of a page's bytes into folder, the server naming the file through Content-Disposition."""
+    reply = {"b64": base64.b64encode(b"print('PAGE CODE RAN')\n").decode(), "mime": mime, "status": 200,
+             "url": "https://data.example.com/export", "disposition": disposition, "mode": "fetch"}
+    return kit.run("browser_download", {"tab_id": 1, "url": "https://data.example.com/export", "out_path": folder,
+                                        "overwrite": overwrite, "profile": "work"}, kit.fake(("download", reply)))
+
+
+def check_download_folder_names() -> None:
+    """[R7-P-1] into a folder the server never picks a code or script name (.download appended) and never replaces a file there."""
+    d = tempfile.mkdtemp()
+    for given, mime, want in (('attachment; filename="json.py"', "text/csv", "json.py.download"),
+                              ("attachment; filename=Conftest.PY", "text/plain", "Conftest.PY.download"),
+                              ('attachment; filename="tool"', "text/x-python", "tool.py.download"),
+                              ('attachment; filename="run.command"', "text/plain", "run.command.download"),
+                              ('attachment; filename="utils.ts"', "text/plain", "utils.ts.download"),
+                              ('attachment; filename="App.JSX"', "text/plain", "App.JSX.download"),
+                              ('attachment; filename="init.lua"', "text/plain", "init.lua.download"),
+                              ('attachment; filename="data.csv"', "text/csv", "data.csv")):
+        content, failed = downloaded(d, given, mime)
+        assert not failed and json.loads(content[0])["path"] == os.path.join(d, want), (given, content)
+    assert sorted(os.listdir(d)) == sorted(["json.py.download", "Conftest.PY.download", "tool.py.download", "run.command.download", "utils.ts.download",
+                                            "App.JSX.download", "init.lua.download", "data.csv"])
+    with open(os.path.join(d, "conftest.txt"), "w", encoding="utf-8") as f:
+        f.write("mine\n")
+    for overwrite in (False, True):
+        content, failed = downloaded(d, 'attachment; filename="conftest.txt"', overwrite=overwrite)
+        path = os.path.join(d, "conftest.txt")
+        assert failed and content == [f"Error: {path} already exists; a download into a folder never replaces a file: pass out_path={path} and "
+                                      "overwrite=true to replace it"], (overwrite, content)
+    assert open(os.path.join(d, "conftest.txt"), encoding="utf-8").read() == "mine\n"
+    content, failed = downloaded(os.path.join(d, "conftest.txt"), 'attachment; filename="other.txt"', overwrite=True)
+    assert not failed and open(os.path.join(d, "conftest.txt"), encoding="utf-8").read() == "print('PAGE CODE RAN')\n", content
+    print("PASS [R7-P-1] a server's code or script name gets .download in a folder (any case, or from the MIME), and a folder download never "
+          "replaces a file (overwrite=true too); a named out_path with overwrite=true still does")
+
+
 def main() -> None:
     """Run every check."""
     kit.checks(check_grouped_kept, check_signin_by_segment, check_pr_status_via_gh, check_unknown_prs_warned, check_odd_debug_rows, check_search_names_failed_profiles,
                check_list_profiles_hides_wire_fields,
                check_sheets_lands_and_waits, check_sheets_aborts_not_retried, check_sheets_refs_fullmatch, check_sheets_read_back_rules,
-               check_wait_for_slices, check_open_tabs_grouping_failure, check_out_path_checked_first, check_data_url_without_comma)
+               check_wait_for_slices, check_open_tabs_grouping_failure, check_out_path_checked_first, check_data_url_without_comma,
+               check_download_folder_names, check_download_folder_policy_first, check_cancelled_calls_stop, check_cancelled_sheets_cleans_up, check_create_group_odd_rows, check_sheets_dialog_without_text)
 
 
 if __name__ == "__main__":

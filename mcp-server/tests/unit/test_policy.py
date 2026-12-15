@@ -88,6 +88,27 @@ def check_code_dirs() -> None:
     print("PASS [R6-PY-S1] site-packages/dist-packages/node_modules paths refused (any case), before any extension call; a .pth elsewhere passes")
 
 
+def check_pycache_dir() -> None:
+    """[R7-P-5] any path through a __pycache__ folder (any case) is refused, for writes and reads: a .pyc there runs on import; near names pass."""
+    d = tempfile.mkdtemp()
+    cache = os.path.join(d, "pkg", "__pycache__")
+    os.makedirs(cache)
+    with env(**no_xdg()):
+        for p in (os.path.join(cache, "json.cpython-313.pyc"), os.path.join(d, "__PyCache__", "m.pyc"), os.path.join(cache, "sub", "x.txt")):
+            assert why(p) == CODE_REFUSAL, (p, why(p))
+        for p in (os.path.join(d, "__pycache__.txt"), os.path.join(d, "pycache", "m.pyc"), os.path.join(d, "m.pyc")):
+            assert why(p) == "", (p, why(p))
+        out = os.path.join(cache, "json.cpython-313.pyc")
+        ext = kit.fake(("runScript", {"result": "AAAA", "type": "string"}))
+        content, failed = kit.run("browser_run_script", {"tab_id": 1, "code": "x", "out_path": out, "out_encoding": "base64", "profile": "work"}, ext)
+        assert failed and content == [f"Error: refusing to write {out}: {CODE_REFUSAL}"] and ext.calls == [] and not os.path.exists(out), content
+        with open(os.path.join(cache, "m.txt"), "w", encoding="utf-8") as f:
+            f.write("x")
+        content, failed = kit.run("browser_upload", {"tab_id": 1, "paths": [os.path.join(cache, "m.txt")], "selector": "#f", "profile": "work"}, kit.fake())
+        assert failed and content[0].endswith(CODE_REFUSAL) and "refusing to read" in content[0], content
+    print("PASS [R7-P-5] __pycache__ paths refused (any case), a write before any extension call and an upload's read; near names pass")
+
+
 def check_library_casefold() -> None:
     """[F2] ~/Library is guarded case-insensitively, for $HOME and for the account's real home when HOME points elsewhere."""
     d = tempfile.mkdtemp()
@@ -233,7 +254,7 @@ def check_upload_reads_too() -> None:
 
 def main() -> None:
     """Run every check."""
-    kit.checks(check_hidden_parts, check_code_dirs, check_no_passwd_entry, check_library_casefold, check_xdg_dirs, check_run_dir, check_given_and_real_path, check_inode_walk,
+    kit.checks(check_hidden_parts, check_code_dirs, check_pycache_dir, check_no_passwd_entry, check_library_casefold, check_xdg_dirs, check_run_dir, check_given_and_real_path, check_inode_walk,
                check_out_path_error, check_upload_reads_too)
 
 

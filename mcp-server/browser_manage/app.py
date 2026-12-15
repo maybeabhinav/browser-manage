@@ -77,12 +77,17 @@ class App:
         with self._lock:
             self._running.add(ctx.cancelled)
 
-        def ended(_: Future[Content]) -> None:
+        def ended(_: Future[Content] | None = None) -> None:
             """Give the slot back (a call cancelled before its thread started ends here too, so none leaks)."""
             self._slots.release()
             with self._lock:
                 self._running.discard(ctx.cancelled)
-        future = self._pool.submit(pipeline.run_checked, call, ctx)
+        try:
+            future = self._pool.submit(pipeline.run_checked, call, ctx)
+        except BaseException:
+            # Not taken (the pool shut down by close()): no future will end it, so its slot goes back here
+            ended()
+            raise
         future.add_done_callback(ended)
         try:
             return await asyncio.wrap_future(future)

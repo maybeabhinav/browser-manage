@@ -8,7 +8,9 @@
 # as strings, the rewrite calls page-src/server/sheets.js functions through js_call (D7), so a BASE snippet in an expected
 # runScript call is rewritten to the js_call(...) of the function and arguments it stands for before comparing. A case may
 # differ only when tests/golden/CHANGES.md names it, and then only as its new form (NEW_FORM) says.
+import base64
 import copy
+import hashlib
 import json
 import os
 import re
@@ -95,9 +97,32 @@ def changed_cases() -> set[str]:
 # The approved new form of each tool golden case CHANGES.md names: case name -> a check of its replay (the case, what came
 # back) answering how the replay differs from that form ([] when it has it). A named case is held to its form, never let
 # differ in any way; a named case without one, or a form CHANGES.md doesn't name, fails the replay (the extension side
-# does the same: dispatch-goldens.test.mjs NEW_FORM). No CHANGES.md row names a tool golden case today
+# does the same: dispatch-goldens.test.mjs NEW_FORM)
 Form = Callable[[dict[str, Any], dict[str, Any]], list[str]]
-NEW_FORM: dict[str, Form] = {}
+# The file test_download.py's folder cases name (the server's Content-Disposition)
+FOLDER_FILE = "stmt-2026-11.pdf"
+
+
+def as_after(files: dict[str, Any]) -> dict[str, Any]:
+    """A case's files as given before its call, in the form a replay reports them after it (bytes as their sha256)."""
+    out = copy.deepcopy(files)
+    for snap in out.values():
+        for entry in snap.get("entries", {}).values():
+            if "b64" in entry:
+                entry["sha256"] = hashlib.sha256(base64.b64decode(entry.pop("b64"))).hexdigest()
+    return out
+
+
+def folder_never_replaces(case: dict[str, Any], got: dict[str, Any]) -> list[str]:
+    """R7 P-1: a download into a folder over an existing file is refused, naming the full-path remedy; the file stays."""
+    path = f"{case['args']['out_path']}/{FOLDER_FILE}"
+    text = (f"Error: {path} already exists; a download into a folder never replaces a file: pass out_path={path} and "
+            "overwrite=true to replace it")
+    want = {**case["expect"], "content": [text], "is_error": True, "files": as_after(case["files"])}
+    return diffs_of({**case, "expect": want}, got)
+
+
+NEW_FORM: dict[str, Form] = {"test_download.py#2": folder_never_replaces, "test_download.py#3": folder_never_replaces}
 
 
 def form_problems(allowed: set[str], names: set[str], forms: Mapping[str, Form] = NEW_FORM) -> list[str]:

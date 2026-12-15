@@ -22,13 +22,16 @@ class _TabFields(TypedDict):
 class Tab(_TabFields, total=False):
     """A getTabs row, as tab_list returns it."""
 
-    windowId: int
-    groupId: int
-    active: bool
-    pinned: bool
-    discarded: bool
-    status: str
-    handle: str | None
+    # As the extension sent them: tab_list checks only the four fields above, so a reader checks a value's type before
+    # it relies on it (the contract's types: windowId/groupId int, active/pinned/discarded bool, status str, handle
+    # str or null)
+    windowId: object
+    groupId: object
+    active: object
+    pinned: object
+    discarded: object
+    status: object
+    handle: object
 
 
 def as_list(value: Any) -> list[Any]:
@@ -41,12 +44,17 @@ def _str(value: Any) -> str:
     return value if isinstance(value, str) else ""
 
 
+def _int(value: Any) -> bool:
+    """Whether value is an int (a bool is not one)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def tab_list(result: Any) -> list[Tab]:
     """A getTabs answer as tab dicts with an int id, string url and title, groupInfo a dict or None (others dropped)."""
     # cast: the four fields Tab requires are set here; the rest pass through as the extension sent them
     return [cast(Tab, {**t, "url": _str(t.get("url")), "title": _str(t.get("title")),
                        "groupInfo": t.get("groupInfo") if isinstance(t.get("groupInfo"), dict) else None})
-            for t in as_list(result) if isinstance(t, dict) and isinstance(t.get("id"), int)]
+            for t in as_list(result) if isinstance(t, dict) and _int(t.get("id"))]
 
 
 def tab_row(t: Tab) -> dict[str, Any]:

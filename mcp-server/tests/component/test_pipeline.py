@@ -151,6 +151,16 @@ def check_coercion_table() -> None:
           "numbers and bools to text, a URL with commas stays one item")
 
 
+def check_coercion_true_strings() -> None:
+    """[R7-T-3] [AR1] a shell's 'true' and '1' (any case, spaced) coerce to true for a boolean, as 'false' and '0' to false."""
+    ext = kit.fake(("openTabs", OPENED))
+    for given in ("1", "true", " TRUE ", " 1 "):
+        content, failed = kit.run("browser_open_tabs", {"urls": ["https://a.example.com/"], "active": given, "allow_focus": given, "profile": "work"}, ext)
+        p = payloads(ext, "openTabs")[-1]
+        assert not failed and p["active"] is True and p["allowFocus"] is True, (given, content, p)
+    print("PASS [R7-T-3] [AR1] '1' and 'true' (any case, spaced) coerce to true")
+
+
 def check_coercion_refusals() -> None:
     """[AR1] what can't be coerced unambiguously stays as given, for the schema to name: '1.5' or 'yes' or 4301 digits for an integer/boolean."""
     ext = kit.fake()
@@ -264,7 +274,7 @@ def main() -> None:
     """Run every check."""
     kit.checks(check_unknown_tool_first, check_unknown_args_before_coercion, check_coerce_before_schema, check_schema_before_handles,
                check_handles_before_handler, check_handle_failures, check_exception_boundary, check_batch_same_pipeline, check_coercion_table,
-               check_coercion_refusals, check_handler_gets_raw_value_for_any, check_cancelled_handlers_stop, check_app_cancel_and_close)
+               check_coercion_true_strings, check_coercion_refusals, check_handler_gets_raw_value_for_any, check_cancelled_handlers_stop, check_app_cancel_and_close)
 
 
 if __name__ == "__main__":

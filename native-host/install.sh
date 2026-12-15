@@ -1,7 +1,7 @@
 #!/bin/bash
 # Install native messaging host for Tab Manager extension
 
-set -e
+set -eu
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOST_NAME="com.tabmanager.host"
@@ -67,7 +67,10 @@ install_for_browser() {
 
     if [ -d "$(dirname "$dir")" ]; then
         mkdir -p "$dir"
-        echo "$MANIFEST" > "$dir/$HOST_NAME.json"
+        # A link planted at the manifest's name must not redirect the write: remove it (never what it points to), then
+        # create the file anew (noclobber: anything there again by then is refused, not followed)
+        rm -f "$dir/$HOST_NAME.json"
+        (set -C; echo "$MANIFEST" > "$dir/$HOST_NAME.json")
         echo "Installed for $name at: $dir/$HOST_NAME.json"
     else
         echo "Skipping $name (not installed)"

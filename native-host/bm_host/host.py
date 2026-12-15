@@ -101,8 +101,12 @@ class Host:
         try:
             self.listen(path)
         except OSError as e:
-            # e.g. the fallback dir belongs to someone else: nobody could reach this host, so it isn't registered
+            # e.g. the fallback dir belongs to someone else: nobody could reach this host, so it isn't registered. On
+            # an identify after the first, listen() already closed the old socket: its entry goes too, and no pong
+            # writes it again (clients get "not found" at once, not a socket that is gone)
             self.log.line(f"Can't listen on {path}: {e}")
+            self.unregister()
+            self.identity = None
             return
         self.identity = (browser, profile)
         self.log.line(f"Identity set: {browser}/{profile}")

@@ -16,7 +16,7 @@ import kit
 
 import fakes  # noqa: E402
 
-from browser_manage.shared.contract import ACTIONS, ActionName  # noqa: E402
+from browser_manage.shared.contract import ACTIONS, SUB_ACTIONS, ActionName  # noqa: E402
 from browser_manage.tools import actions, context  # noqa: E402
 
 MARK = "SECRET-7f3a"
@@ -178,10 +178,41 @@ def check_action_schema_props() -> None:
     print(f"PASS [R6-ST-E3] browser_action's {len(props)} schema properties: each is the tool's own or an action payload key")
 
 
+def check_action_schema_from_contract() -> None:
+    """[R7-S-2] browser_action's enum is the contract's sub-actions in its order, and every action payload key has a schema property that sends it."""
+    schema = kit.input_schema("browser_action")
+    assert schema["properties"]["action"]["enum"] == list(SUB_ACTIONS), (schema["properties"]["action"]["enum"], list(SUB_ACTIONS))
+    props = list(schema["properties"])
+    assert actions.unsent_keys(props) == [], actions.unsent_keys(props)
+    # A payload key added to contract/actions.json without a schema property: agents could never send it
+    assert actions.unsent_keys([p for p in props if p != "deltaX"]) == ["deltaX"]
+    # Only what is sent counts: the tool's own arguments never go in as is (a contract key named screenshot or profile
+    # would be unsent), and the keys the handler sets itself go in whatever the schema says (tabId, allowFocus, observe)
+    sent = actions.sent_keys(props)
+    assert not {"screenshot", "profile", "tab_id", "allow_focus", "timeout_ms"} & sent, sent
+    assert {"tabId", "allowFocus", "timeoutMs", "waitUntil", "expectText"} <= actions.sent_keys(["action"]), actions.sent_keys(["action"])
+    print(f"PASS [R7-S-2] browser_action's enum is contract/sub_actions.json's {len(SUB_ACTIONS)} names in order; each action payload key is "
+          "a property passed through or a key the handler sets (never the tool's own arguments)")
+
+
+def check_action_schema_guard() -> None:
+    """[R7-XR-N2] the import-time guard (check_schema) refuses a schema missing a property for a payload key, or one with a property the payload lacks."""
+    props = list(kit.input_schema("browser_action")["properties"])
+    actions.check_schema(props)
+    for bad, says in (([p for p in props if p != "deltaX"], "can't send: ['deltaX']"), ([*props, "deltaZ"], "payload doesn't: ['deltaZ']")):
+        try:
+            actions.check_schema(bad)
+        except RuntimeError as e:
+            assert says in str(e), (says, e)
+        else:
+            raise AssertionError(f"check_schema let through {says}")
+    print("PASS [R7-XR-N2] browser_action's import-time guard passes its own schema, refuses an unsent payload key and a stray property")
+
+
 def main() -> None:
     """Run every check."""
     kit.checks(check_ask_takes_action_names, check_named_actions_in_contract, check_fake_refuses_undeclared, check_odd_answers_sweep,
-               check_action_schema_props)
+               check_action_schema_props, check_action_schema_from_contract, check_action_schema_guard)
 
 
 if __name__ == "__main__":
