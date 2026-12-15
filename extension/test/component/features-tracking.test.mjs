@@ -7,7 +7,8 @@
 // The worker here starts with storage.local reads held (fake.hold), so events can arrive "before the load"; the
 // other-session case starts a worker of its own in a child (features-tracking-child.mjs), and so do the loads that fail
 // or are slow (features-tracking-load-child.mjs): a failed load is tried again and never followed by a write that
-// would replace the stored history [R6-JS-1], and a report asked for while the load runs waits for it [R6-JS-2].
+// would replace the stored history [R6-JS-1] (a tab activated meanwhile keeps its stored domain [R7-J-1]), and a report
+// asked for while the load runs waits for it [R6-JS-2].
 import assert from 'node:assert';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
@@ -207,6 +208,26 @@ await check('[R6-JS-1] [TK2] tabs activated while the load keeps failing keep th
   assert.strictEqual(stored[2].createdAt, HISTORY[2].createdAt, 'the stored entry was replaced');
 });
 
+await check('[R7-J-1] [TK2] tabs activated while the load kept failing keep their stored domain once it loads, so a '
+  + 'close is logged on it', async () => {
+  const { stored, decisions, statsDomains } = loadScenario({ mode: 'activate', activate: 2, after: [3], recover: true,
+    close: [2], world: historyWorld({ 'storage.local.get': 'IO error: storage busy' }) });
+  assert.deepStrictEqual([1, 2, 3].map(id => stored?.[id]?.domain), ['a.com', 'b.com', 'c.com'], text(stored));
+  assert.deepStrictEqual(decisions, ['b.com'], 'the close logged no decision (an empty domain is not trackable)');
+  assert.deepStrictEqual(statsDomains, ['b.com']);
+});
+
+await check('[R7-J-1] [TK2] once the load succeeds a merged entry takes its tab\'s domain then: none for a tab that '
+  + 'moved to about:blank meanwhile (as a navigation there gives it); a tab with no URL yet keeps the stored one', async () => {
+  const world = historyWorld({ 'storage.local.get': 'IO error: storage busy' });
+  world.tabs.push(tab(4, ''));
+  world.storage.local.tabTracking = { ...HISTORY, 4: entry('d.com', { activationCount: 9 }) };
+  const { stored } = loadScenario({ mode: 'activate', activate: [2, 4], navigate: [[2, 'about:blank']], after: [3],
+    recover: true, world });
+  assert.deepStrictEqual([1, 2, 3, 4].map(id => stored?.[id]?.domain), ['a.com', '', 'c.com', 'd.com'], text(stored));
+  assert.deepStrictEqual([stored[2].createdAt, stored[4].activationCount], [HISTORY[2].createdAt, 10], text(stored));
+});
+
 await check('[R6-JS-1] while storage keeps failing, tab events don\'t start a load each: the retries back off', async () => {
   const { loads } = loadScenario({ mode: 'activate', activate: 2, updates: 30,
     world: historyWorld({ 'storage.local.get': 'IO error: storage busy' }) });
@@ -240,6 +261,35 @@ await check('[R6-JS-2] [TK1] the reports asked for while the stored state loads 
   assert.deepStrictEqual(recorded.data, { recorded: true, kept: 1, closed: 0 }, text(recorded));
   const kept = later[0].data.filter(d => d.outcome === 'kept');
   assert.deepStrictEqual(kept.map(d => [d.domain, d.source]), [['a.com', 'cleanup']], 'the kept decision was dropped');
+});
+
+await check('[R7-J-3] [TK1] while the stored state can\'t be loaded, the reports refuse (retryable) instead of answering '
+  + 'from what events recorded since the worker started; once it loads they answer', async () => {
+  const idle = { 1: entry('a.com', { createdAt: CLOCK_START - 5 * HOUR, lastVisitedAt: CLOCK_START - 3 * HOUR }) };
+  const { answers, later } = loadScenario({ mode: 'heldLoad', recover: true,
+    world: { tabs: [tab(1, 'https://a.com/x')], errors: { 'storage.local.get': 'IO error: storage busy' },
+      storage: { session: { bootId: BOOT }, local: { tabTracking: idle, trackingBoot: BOOT } } },
+    calls: [['getStaleTabs', {}], ['getTabActivity', {}], ['getTabTracking', {}],
+      ['recordCleanupResult', { kept: [{ tabId: 1, domain: 'a.com' }] }]],
+    after: [['getStaleTabs', {}], ['getDecisionLog', {}]] });
+  const refusal = { error: 'tab tracking history not loaded yet (a storage error; it is tried again in the background): '
+    + 'call it again', retryable: true };
+  for (const a of answers) assert.deepStrictEqual(a, refusal);
+  const [stale, log] = later;
+  assert.deepStrictEqual(stale.map(t => [t.id, t.idle_duration_mins]), [[1, 180]], text(stale));
+  assert.deepStrictEqual(log.data, [], 'a refused cleanup record logged a decision');
+});
+
+await check('[R7-J-3] [TK1] a report after storage recovered answers at once, even while a long back-off waits: it '
+  + 'loads the history itself, and refuses only when that load fails too', async () => {
+  const idle = { 1: entry('a.com', { createdAt: CLOCK_START - 5 * HOUR, lastVisitedAt: CLOCK_START - 3 * HOUR }) };
+  // Two minutes of failing loads put the back-off at its most (60 s); storage then recovers and a report comes at once
+  const { answers, later } = loadScenario({ mode: 'heldLoad', recover: true, outageMs: 120_000, settleMs: 0,
+    world: { tabs: [tab(1, 'https://a.com/x')], errors: { 'storage.local.get': 'IO error: storage busy' },
+      storage: { session: { bootId: BOOT }, local: { tabTracking: idle, trackingBoot: BOOT } } },
+    calls: [['getStaleTabs', {}]], after: [['getStaleTabs', {}]] });
+  assert.strictEqual(answers[0]?.retryable, true, text(answers));
+  assert.deepStrictEqual(later[0].map?.(t => [t.id, t.idle_duration_mins]), [[1, 182]], text(later));
 });
 
 finish('features-tracking.test');

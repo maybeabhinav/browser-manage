@@ -1,11 +1,21 @@
 // @ts-check
 // URL rules: which pages the browser keeps extensions out of, a URL's domain, and the one place a tab's url and
-// pendingUrl are weighed against each other. Pure.
+// pendingUrl are weighed against each other; and which browser this is (the worker's identify and the popup's badge
+// both read it here). Pure.
 import { RULES } from '../gen/contract.js';
 
 /** @typedef {{ url?: string, pendingUrl?: string }} TabUrls */
 
 const BROWSER_PAGE_RE = new RegExp(RULES.browserPage.pattern);
+// User-agent tokens that name a browser other than Chrome (PF1); anything else is chrome
+const BROWSER_TOKENS = Object.freeze([['Edg/', 'edge']]);
+const DEFAULT_BROWSER = 'chrome';
+
+/**
+ * The browser's name from a user-agent string (PF1).
+ * @param {string} ua
+ */
+export const browserName = ua => BROWSER_TOKENS.find(([token]) => ua.includes(token))?.[1] ?? DEFAULT_BROWSER;
 
 /**
  * A page the browser keeps every extension out of (no debugger, no scripts): its own pages and the web stores.

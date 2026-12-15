@@ -3,13 +3,13 @@
 // (features, centroids, the cold-start rule and the probability), all from contract/rules.json so the popup and the
 // MCP server (analysis) apply the same rule and threshold. Pure: no chrome.*, nothing runs at import.
 import { RULES } from '../gen/contract.js';
+import { MS_PER_MINUTE } from './numbers.js';
 
 export { SCRIPT_ALLOWLIST_DEFAULT } from './allowlist.js';
 
 /** @typedef {Record<string, number>} FeatureVector */
 /** @typedef {{ outcome?: string, features?: Record<string, unknown> }} Decision */
 
-const MS_PER_MINUTE = 60000;
 // The probability when a tab is as far from both centroids (both distances 0)
 const UNDECIDED = 0.5;
 

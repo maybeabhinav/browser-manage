@@ -88,6 +88,14 @@ await check('api.js: a failure reply ({error}) throws with its text; a good repl
   }
 });
 
+await check('[PF1] [R7-S-4] the profile badge names the browser by core/urls.js browserName (Edg/ → Edge, else Chrome)',
+  () => {
+  const { profileBadge } = modules['views.js'] ?? {};
+  assert.strictEqual(typeof profileBadge, 'function', 'views.js exports no profileBadge');
+  assert.deepStrictEqual([profileBadge('Mozilla/5.0 Chrome/131.0 Safari/537.36 Edg/131.0', 'p1'),
+    profileBadge('Mozilla/5.0 Chrome/131.0 Safari/537.36', null)], ['Edge · p1', 'Chrome · unknown']);
+});
+
 await check('[PU1] views.js\'s html tag (the renderers\' one way to markup) escapes every interpolated string (&, <, >, ", \')', async () => {
   const tags = Object.entries(modules).flatMap(([f, m]) => (typeof m.html === 'function' ? [[f, m.html]] : []));
   assert(tags.some(([f]) => f === 'views.js'), 'views.js exports no html tag (spec §2.1: pure renderers through an escaping html tag)');

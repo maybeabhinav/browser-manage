@@ -1,7 +1,8 @@
 // Run: node extension/test/component/features-debug.test.mjs
 // features/debug/ (spec §2.1 L3: debugCapture, readConsole, readNetwork) through dispatch on FakeChrome. A capture
 // pins the tab's debugger session and folds CDP events into per-tab buffers (DEBUG_BUFFER_CAP each, the overflow
-// counted as dropped). DB1 a one-shot capture's timer stops only its own capture, never a newer one (M14); DB2 `clear`
+// counted as dropped). DB1 a one-shot capture's timer stops only its own capture, never a newer one (M14), and a tab
+// that closed meanwhile is said so, not taken for a newer capture [R7-J-md10]; DB2 `clear`
 // empties a buffer and resets its dropped count (M14); DB3 `limit` clamps into the contract's READ_LIMIT range: ≤ 0
 // returns nothing, missing the default, huge the most a buffer holds.
 import assert from 'node:assert';
@@ -49,6 +50,16 @@ await check('[DB1] a one-shot\'s timer stops only its own capture: one started a
   const read = await call('readConsole', { tabId: 6 });
   assert.deepStrictEqual(read.messages.map(m => m.text), ['after the old timer'], text(read));
   await call('debugCapture', { tabId: 6, mode: 'stop' });
+});
+
+await check('[DB1] [R7-J-md10] a one-shot whose tab closed during the capture says the tab closed (not superseded)',
+  async () => {
+  fake.addTab({ id: 20, url: 'https://site20.example/', title: 'Tab 20', windowId: 1 });
+  const oneShot = call('debugCapture', { tabId: 20, mode: 'start', durationMs: 2000 });
+  await sleep(200);
+  fake.removeTab(20);
+  assert.deepStrictEqual(await oneShot,
+    { error: 'tab 20 closed during the 2000ms capture: what it recorded went with it' });
 });
 
 await check('[DB2] the buffers keep DEBUG_BUFFER_CAP entries and count the overflow as dropped', async () => {

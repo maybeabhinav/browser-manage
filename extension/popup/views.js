@@ -2,6 +2,8 @@
 // The popup's renderers: pure functions from the state to HTML. Every value interpolated into a template goes through
 // the html tag, which escapes it unless it is HTML another html`` built (spec PU1): a hostile tab title, URL or group
 // name stays text.
+import { MS_PER_MINUTE } from '../src/core/numbers.js';
+import { browserName } from '../src/core/urls.js';
 import { temperature, viewTabs } from './state.js';
 
 /**
@@ -10,7 +12,6 @@ import { temperature, viewTabs } from './state.js';
  * @typedef {{ now: number, faviconBase: string }} Env  the time to render at; api.faviconBase()
  */
 
-const MINUTE_MS = 60000;
 const MINS_PER_HOUR = 60;
 const PERCENT = 100;
 // Dispose badges: over this many percent likely to be closed is red, over the second amber, else green
@@ -100,7 +101,7 @@ function learnedBadges(t, state, env) {
   const badges = [];
   const tr = state.tracking[t.id];
   if (tr && tr.lastVisitedAt) {
-    const temp = temperature((env.now - tr.lastVisitedAt) / MINUTE_MS);
+    const temp = temperature((env.now - tr.lastVisitedAt) / MS_PER_MINUTE);
     badges.push(html`<span class="badge badge-${temp}">${temp}</span>`);
   }
   const disposable = state.disposable.find(d => d.id === t.id);
@@ -170,6 +171,17 @@ export function tabList(state, env) {
  * @param {number} count
  */
 export const countLabel = (label, count) => html`${label} <span class="count">${count}</span>`;
+
+/**
+ * The profile badge's text: the browser (core/urls.js browserName, as identify names it to the host, capitalized) and
+ * this profile's id.
+ * @param {string} ua the user agent
+ * @param {string | null} profileId
+ */
+export function profileBadge(ua, profileId) {
+  const browser = browserName(ua);
+  return `${browser.charAt(0).toUpperCase()}${browser.slice(1)} · ${profileId || 'unknown'}`;
+}
 
 /**
  * An allowlist row's remove button.

@@ -2,10 +2,10 @@
 // Page reading (read_page, find, page text) and wait_for. Reading runs through chrome.scripting in the isolated world:
 // no debugger needed, so it works on hidden tabs, on tabs where another extension's frame blocks the debugger, and
 // never flashes the infobar.
-import { CDP_MS, LIMITS, READ_PAGE_MAX_CHARS } from '../gen/contract.js';
+import { LIMITS, READ_PAGE_MAX_CHARS } from '../gen/contract.js';
 import { NOT_SCRIPTABLE, fail, isTimeout, toFailure } from '../core/errors.js';
 import { clampNumber, clampTo } from '../core/numbers.js';
-import { runInPageMaybe } from '../platform/scripting.js';
+import { ISOLATED, runInPageMaybe } from '../platform/scripting.js';
 import { notFound, targetSelector } from '../services/targets.js';
 import { waitFor as waitUntil } from '../services/wait.js';
 import { pageText, snapshotPage } from '../gen/page.js';
@@ -14,8 +14,6 @@ import { pageText, snapshotPage } from '../gen/page.js';
 /** @typedef {import('../gen/contract.js').FindInPagePayload} FindInPagePayload */
 /** @typedef {import('../gen/contract.js').GetPageTextPayload} GetPageTextPayload */
 /** @typedef {import('../gen/contract.js').WaitForPayload} WaitForPayload */
-
-const ISOLATED = Object.freeze({ ms: CDP_MS, world: /** @type {const} */ ('ISOLATED') });
 
 /**
  * A page function's answer as the action's: nothing at all is the not-scriptable failure, an answer with an error is

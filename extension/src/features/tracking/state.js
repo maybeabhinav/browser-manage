@@ -5,6 +5,7 @@
 import { DECISION_LOG_CAP } from '../../gen/contract.js';
 import { serialQueue } from '../../core/async.js';
 import { tabFeatures } from '../../core/classifier.js';
+import { TENTHS } from '../../core/numbers.js';
 import { STORAGE_KEYS } from '../../core/storage-keys.js';
 import { domainOf, targetUrl } from '../../core/urls.js';
 import { keys } from '../../platform/store.js';
@@ -24,7 +25,6 @@ const FLUSH_EAGER_AT = 200;
 // entry and its domain's stats together, so a dropped decision leaves no half behind; one per survived count); past it
 // the oldest are dropped, with a logged count
 const PENDING_OPS_CAP = 2 * DECISION_LOG_CAP;
-const TENTHS = 10;
 
 // All of tracking's mutable state
 export const state = {

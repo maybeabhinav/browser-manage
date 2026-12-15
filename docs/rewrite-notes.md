@@ -1232,3 +1232,57 @@ Types only: every tool and extension golden replays as before. Choices where the
   contract, but screenshot's `format`/`fullPage` and readConsole's `pageOnly` use destructuring defaults, which replace
   only a missing key (a null format is refused, a null fullPage answered as null, a null pageOnly reads as false).
   The tools read `tab_id` with `args.get` in four handlers (`args["tab_id"]` now, as the pipeline guarantees it).
+
+# Round 7 WS-A: extension JS (4.0.2)
+
+Items from quality/rescore6-js.md (J-1…J-5 as round7-spec.md names them, the rest by that file's item number, `md<n>`),
+rescore6-structure.md S-4/S-5 and rescore6-tests.md T-3/T-4. Choices where an item left one open:
+
+- **J-2** (download page mode): the script's own timeout is told apart by class (`ScriptTimeoutError`, a
+  `TimeoutError` so the session is still dropped) and, since a Failure holds only its wire keys, by identity
+  (`services/evaluate.js` `isScriptTimeout`), on both paths: the debugger's `script timed out ...` and the no-debugger
+  `pageEval`'s own `executeScript` timeout. Any other timeout on the way (the 8 s attach, a host check) falls back to
+  extension mode with what is left of the budget. run_script's own answers are unchanged.
+- **J-1**: a merged entry takes its tab's domain at the load (about:blank's `''`, as a navigation there gives it);
+  only a tab with no URL yet keeps the domain the events knew, else the stored one.
+- **J-3** (tracking reports while the load keeps failing): `getTabTracking`, `getTabActivity`, `getStaleTabs` and
+  `recordCleanupResult` first try the load themselves when the last one failed (its retry may be waiting out up to
+  60 s of back-off while storage is back: cross-review risk 1), and refuse (`retryable: true`) only when that fails; `getDecisionLog`/`getDomainStats` read their own storage keys and
+  answer as before; the checkpoint alarm still counts survivals from the provisional entries (it answers nobody, and
+  skipping it would lose those counts too).
+- **J-4/md9**: page mode reads through `page-src/lib/body.js` (`readCapped`, `textStart`), the same rule as the worker's
+  reader; the page answer marks a stopped read `stopped` (not `cut`: a lib helper has that name, and the line grammar
+  would copy it into pageDownload). An HTTP error's quoted text reads at most 4 bytes per quoted character. The
+  reader is written twice, `src/features/download.js` `readCapped` and `page-src/lib/body.js` (page code must be
+  self-contained); after the cross-review they agree on a body-less answer too (read whole), pinned by a component
+  test that runs the page's on the worker's fake answer.
+- **md3** (checkpoint alarm): kept in worker.js (the entry may use chrome.alarms, layers.test.mjs); made only when
+  `chrome.alarms.get('checkpoint')` finds none with its period. A lookup that throws makes it again (as every start did
+  before). FakeChrome has no `alarms.get`: the test (dispatch-alarms-child.mjs) gives its fake one.
+- **md6**: the offscreen path (save scroll … restore) runs one at a time per tab; the on-screen path doesn't touch the
+  saved slot and isn't queued. A capture that waited `OFFSCREEN_SHOT_MS` (one capture's budget) for its turn is
+  refused (retryable) without touching the page (cross-review risk 2): its own capture after that wait could outlive
+  the server's IPC wait (SHOT_S + LOAD_WAIT_S), whose resend would queue a third.
+- **md11**: runtime messages run as the popup only when `sender.url` is under `chrome.runtime.getURL('/')` (the popup,
+  also opened in a tab as the smoke test does); anything else gets no reply, like an unknown action.
+- **md18**: a write caches a key only when no change to it was reported while storage took it; in Chrome (and
+  FakeChrome) a write's own change event usually lands before its promise, so a write now mostly leaves the next read to
+  storage. Correct over fast: no key has a hot read path.
+- **S-5**: `page.mjs` refuses a shared helper named only on a line starting with `//` inside an item (helpers too),
+  where a use in a multi-line template string would be missed. No page-src source had one; the generator's fixture
+  comments were reworded.
+- **T-4**: popup.test waits for the tracking-derived views (a numeric stale count, or the error the list or a toast
+  shows) and for each view's button to be active (Hogs: its memory read in); the render wait now fails instead of being
+  swallowed. parity's children wait until the worker posted identify and its chrome.* calls stopped for 150 ms.
+- **Kept as they are (4.0.1's behaviour):**
+  - md7 (`getTabsWithMemory`: budget `DEFAULT_S`, `resend: "safe"`): a contract change (contract/actions.json), BASE's,
+    and its worst-case note documents it.
+  - md14 (the popup's `{ action, ...payload }` envelope): latent only (the popup never sends `action`); changing it
+    changes what every extension page sends, the smoke test's included. `action` stays unsendable from the popup.
+  - md16 (`PY_SHAPES` in scripts/gen/lib/render.mjs): WS-C's generator.
+  - md17 (worker-lifetime module state, tests in child processes): a `reset()` would be test-only API in production
+    modules; the children work.
+  - md19 (`domainStats` unpruned): pruning by recency needs a per-domain time in the stored stats, which
+    `getDomainStats` answers (a reply change); not done.
+  - The `worker.js` use of `chrome.runtime.onMessage`/`chrome.alarms` (§1.4's "only platform/") stays as the layers
+    test allows it; page-src's unnamed literals stay (page-src is outside `no-magic-numbers`).

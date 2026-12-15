@@ -12,7 +12,7 @@ import { SCRIPT_RESULT_CAP } from '../gen/contract.js';
 import { sleep, withTimeout } from '../core/async.js';
 import { SCRIPT_ALLOWLIST_DEFAULT, hostAllowed } from '../core/allowlist.js';
 import {
-  NOT_SCRIPTABLE, TimeoutError, fail, isDebuggerUnavailable, isFailure, isTimeout, messageOf,
+  NOT_SCRIPTABLE, ScriptTimeoutError, fail, isDebuggerUnavailable, isFailure, isTimeout, messageOf,
 } from '../core/errors.js';
 import { STORAGE_KEYS } from '../core/storage-keys.js';
 import { currentUrl } from '../core/urls.js';
@@ -61,6 +61,28 @@ const THROTTLE_HINT = ' Pass timeout_ms (up to 60000) for slow work such as fetc
 // Fresh: a domain the user just removed in the popup is refused at once, as BASE read storage on every run
 export const allowlist = key(STORAGE_KEYS.scriptAllowlist, { fallback: SCRIPT_ALLOWLIST_DEFAULT, fresh: true });
 export const scriptLog = key('scriptLog', { fallback: [] });
+
+// The runs' Failures that are their script's own timeout, known by identity (a Failure holds only its wire keys)
+/** @type {WeakSet<object>} */
+const ownTimeouts = new WeakSet();
+
+/**
+ * Whether a run's answer is its script running out of its own time, not another timeout on its way (an attach that
+ * never answered, a host check): download's page mode then timed out as a whole, else it falls back.
+ * @param {unknown} out
+ */
+export const isScriptTimeout = out => typeof out === 'object' && out !== null && ownTimeouts.has(out);
+
+/**
+ * What a run answers for an error it caught: its Failure, marked when it is the script's own timeout.
+ * @param {unknown} e
+ * @param {Record<string, unknown>} [fields]
+ */
+function failed(e, fields) {
+  const f = fail(messageOf(e), fields);
+  if (e instanceof ScriptTimeoutError) ownTimeouts.add(f);
+  return f;
+}
 
 /**
  * Code with a top-level `return` is illegal as a script: run it as an async function body instead.
@@ -169,7 +191,7 @@ async function evaluateIn(tabId, code, run) {
   try {
     return await evalWithDebugger(tabId, code, run);
   } catch (e) {
-    return isDebuggerUnavailable(e) ? evalInPage(tabId, code, run) : fail(messageOf(e));
+    return isDebuggerUnavailable(e) ? evalInPage(tabId, code, run) : failed(e);
   }
 }
 
@@ -187,13 +209,15 @@ async function evalInPage(tabId, code, { timeoutMs, allowed, cap, away }) {
     if (!allowed((await runInPageMaybe(tabId, () => location.hostname)) || '') || away()) {
       return fail(NAVIGATED, { mode });
     }
-    const r = await runInPageMaybe(tabId, pageEval, [code], { ms: timeoutMs });
+    const r = await runInPageMaybe(tabId, pageEval, [code], { ms: timeoutMs }).catch(e => {
+      throw isTimeout(e) ? new ScriptTimeoutError(messageOf(e)) : e;
+    });
     if (!r) return fail(NOT_SCRIPTABLE, { mode });
     if (!r.ok) return fail(r.err, { mode });
     if (r.s.length > cap) return { result: r.s.slice(0, cap), truncated: true, length: r.s.length, type: r.t, mode };
     return { result: r.s === 'undefined' ? undefined : JSON.parse(r.s), type: r.t, mode };
   } catch (e) {
-    return fail(messageOf(e), { mode });
+    return failed(e, { mode });
   }
 }
 
@@ -275,7 +299,8 @@ async function scriptOutcome(tabId, cmd, code, { timeoutMs, cap }) {
   // (and a pinned session isn't dropped at all), so a script that is still running is stopped first
   const timedOut = async (/** @type {unknown} */ e) => {
     if (!isTimeout(e)) throw e;
-    throw new TimeoutError(`script timed out after ${timeoutMs}ms; ${await stopScript(tabId, cmd)}.${THROTTLE_HINT}`);
+    const why = await stopScript(tabId, cmd);
+    throw new ScriptTimeoutError(`script timed out after ${timeoutMs}ms; ${why}.${THROTTLE_HINT}`);
   };
   const evaluate = (/** @type {string} */ expression) => cmd('Runtime.evaluate',
     { expression, objectGroup: OBJECT_GROUP, awaitPromise: true, replMode: true }, left(), 'script').catch(timedOut);

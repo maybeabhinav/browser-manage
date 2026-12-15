@@ -7,6 +7,10 @@ import { NOT_SCRIPTABLE, PageScriptError } from '../core/errors.js';
 
 /** @typedef {{ ms?: number, world?: 'MAIN' | 'ISOLATED' }} RunOpts */
 
+// A page function that only reads the page, run in the extension's isolated world (the page's own globals can't
+// change what it sees) within the CDP budget
+export const ISOLATED = Object.freeze({ ms: CDP_MS, world: /** @type {const} */ ('ISOLATED') });
+
 /**
  * fn(...args) in the tab's top frame: the page's answer as it came (undefined or null when nothing came back: a page
  * that takes no scripts, or a function that returned nothing). Rejects with a TimeoutError after ms (default CDP_MS).

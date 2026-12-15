@@ -156,4 +156,20 @@ await check('[HD4] ... the handles are written to storage (one tabHandles write 
   assert.ok(!('fresh2' in fake.state.storage.local.tabHandles));
 });
 
+await check('[R7-J-5] a handle named like an Object.prototype key (`constructor`, a valid name) is no handle until made',
+  async () => {
+  const resolved = await call('resolveTab', { name: 'constructor' });
+  assert.match(String(resolved.error), /^no tab handle 'constructor' in profile /, text(resolved));
+  assert.strictEqual(resolved.handle, null, text(resolved));
+  assert.deepStrictEqual(await call('tabHandle', { op: 'forget', name: 'constructor' }),
+    { name: 'constructor', forgotten: false });
+  const got = await call('tabHandle', { op: 'get', name: 'constructor' });
+  assert.match(String(got.error), /^no tab handle 'constructor' yet: give url/, text(got));
+  const named = await call('tabHandle', { op: 'get', name: 'constructor', tabId: 9 });
+  assert.deepStrictEqual([named.tab_id, named.how], [9, 'named'], text(named));
+  assert.deepStrictEqual(await call('resolveTab', { name: 'constructor' }), { tabId: 9, how: 'bound' });
+  assert.deepStrictEqual(await call('tabHandle', { op: 'forget', name: 'constructor' }),
+    { name: 'constructor', forgotten: true });
+});
+
 finish('features-handles.test');

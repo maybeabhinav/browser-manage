@@ -5,9 +5,7 @@
 import { RULES } from '../src/gen/contract.js';
 import { DISPOSE_THRESHOLD, NEW_TAB_URLS, centroid, coldStart, disposeProbability } from '../src/core/classifier.js';
 import { duplicateKey, hogReason, tabFeatures } from '../src/core/classifier.js';
-
-const MINUTE_MS = 60000;
-const HOUR_MS = 60 * MINUTE_MS;
+import { MS_PER_HOUR, MS_PER_MINUTE } from '../src/core/numbers.js';
 // Idle minutes up to which a tab is hot (2 h), warm (a day), cold (a week); frozen beyond
 const HOT_MINS = 120;
 const WARM_MINS = 1440;
@@ -48,8 +46,8 @@ export function createState() {
  */
 export function findStale(tabs, tracking, now, hours = RULES.staleHours) {
   const idle = /** @param {Tab} t */ t => now - Number(tracking[t.id]?.lastVisitedAt);
-  return tabs.filter(t => tracking[t.id] && idle(t) > hours * HOUR_MS)
-    .map(t => ({ ...t, idle_mins: Math.round(idle(t) / MINUTE_MS) }));
+  return tabs.filter(t => tracking[t.id] && idle(t) > hours * MS_PER_HOUR)
+    .map(t => ({ ...t, idle_mins: Math.round(idle(t) / MS_PER_MINUTE) }));
 }
 
 /**

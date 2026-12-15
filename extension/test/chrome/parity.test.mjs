@@ -31,8 +31,9 @@ const CHANNELS = ['cdpVisible', 'cdpHidden', 'dom'];
 const VARIANT = { cdpVisible: 'present', cdpHidden: 'present', dom: 'none' };
 // Markers that must never reach a log line (PV3): one typed into a field, one only on the page
 const TYPED_MARK = 'pv3-typed-7f3a', PAGE_MARK = 'pv3-page-5e1c', CAPTURE_PROBE = 'pv3-console-capture-probe';
-// Ceilings (a busy runner is slow): an effect shows up within EFFECT_MS; a channel's run ends within CHILD_MS
-const EFFECT_MS = 3000, STABLE_MS = 150, CHILD_MS = 150000, WORKER_START_MS = 300, WAIT = 600;
+// Ceilings (a busy runner is slow): an effect shows up within EFFECT_MS; a channel's run ends within CHILD_MS; the
+// worker's start within WORKER_START_MS
+const EFFECT_MS = 3000, STABLE_MS = 150, CHILD_MS = 150000, WORKER_START_MS = 15000, WAIT = 600;
 
 // The fixture: nothing at the default wheel point (400,300) but the page itself
 const FIXTURE = `<!doctype html><html><head><title>Parity</title><style>
@@ -174,6 +175,18 @@ async function readEffect(page, c, expectIt) {
   }
 }
 
+// Worker start (debugger reconcile, tracking load, native identify) is over once identify reached the native port and
+// the worker's chrome.* calls stopped (none for STABLE_MS) [T-4: a condition, not a fixed wait]
+async function workerStarted(fake) {
+  const end = performance.now() + WORKER_START_MS;
+  const identified = () => fake.port.messages.some(m => m?.action === 'identify');
+  for (let seen = -1; !identified() || fake.log.length !== seen;) {
+    if (performance.now() > end) throw new Error(`the worker's start wasn't over after ${WORKER_START_MS}ms`);
+    seen = fake.log.length;
+    await sleep(STABLE_MS);
+  }
+}
+
 async function child(channel) {
   const cdp = await Cdp.connect(process.env.BM_CDP_WS);
   const page = await openPage(cdp, process.env.BM_FIXTURE_URL, { background: true });
@@ -182,7 +195,7 @@ async function child(channel) {
   const logLines = captureConsole();
   console.log(CAPTURE_PROBE); // proves the capture sees the worker's console
   const { dispatch, module } = await loadDispatch();
-  await sleep(WORKER_START_MS); // worker start: debugger reconcile, tracking load, native identify
+  await workerStarted(bridge.fake);
   const native = { source: 'native' };
   const out = { channel, module, visibility, cases: [] };
   if (channel === 'cdpVisible') out.setup = await dispatch('action', { tabId: 1, action: 'visible', ms: VISIBLE_MS_MAX }, native);

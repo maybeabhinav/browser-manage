@@ -20,9 +20,11 @@
 // ends at its last line ending with `;` before the next column-0 line. A helper is used where its name appears as an
 // identifier (not a property after `.` or `?.`; a spread `...name` is a use) on a line that isn't a `//` comment.
 // That is text, not a parse: the name in a string literal or a trailing `//` comment counts as a use too (the helper is
-// copied in for nothing, harmless), while a use on a line that starts with `//` (one inside a multi-line template
-// string, say) is missed, and fails in the page with a ReferenceError. Keep such a line from starting with `//`.
-// The grammar and its errors are 3.5.0's generator's (it wrote extension/src/page.js from the same sources).
+// copied in for nothing, harmless). A line inside an item that starts with `//` can't be told from a use inside a
+// multi-line template string, which would be missed (a ReferenceError in the page only), so a shared helper the item
+// doesn't use elsewhere may not be named on one: the build fails naming the line (reword the comment, or keep the
+// line from starting with `//`). The rest of the grammar and its errors are 3.5.0's generator's (it wrote
+// extension/src/page.js from the same sources).
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
@@ -230,7 +232,8 @@ function index(parsed) {
 }
 
 /**
- * The names of `names` that item uses, each with the line it is first used on
+ * The names of `names` that item uses, each with the line it is first used on; a name it doesn't use but names on a
+ * line starting with `//` fails (that may be a use inside a multi-line string, which would be missed)
  * @param {Item} item
  * @param {string[]} names
  */
@@ -240,7 +243,15 @@ function usesIn(item, names) {
   for (const name of names) {
     const re = useOf(name);
     const k = item.lines.findIndex(l => !isComment(l) && re.test(l));
-    if (k >= 0) found.push({ name, line: item.line + k });
+    if (k >= 0) {
+      found.push({ name, line: item.line + k });
+      continue;
+    }
+    const c = item.lines.findIndex(l => isComment(l) && re.test(l));
+    if (c >= 0) {
+      fail(item.file, item.line + c, `${item.name} names ${name} only on a line starting with //: reword the comment, `
+        + 'or keep a use inside a multi-line string from starting a line with // (the build would miss it)');
+    }
   }
   return found;
 }

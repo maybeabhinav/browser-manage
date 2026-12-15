@@ -214,7 +214,7 @@ const DOM = file('lib/dom.js',
   '',
   '// the first match inside a dialog, else the first',
   'export function pick(sel) {',
-  '  // unlike deepQuery, prefers a dialog',
+  '  // unlike the one-match query, prefers a dialog',
   '  const all = deepAll(sel);',
   '  return all.find(e => e.closest(DIALOG_SEL)) || all[0];',
   '}',
@@ -259,13 +259,13 @@ const INPUT = file('input.js',
   'export async function clickIt(sel) {',
   '  const el = pick(sel);',
   '',
-  '  // deepQuery is only named in this comment',
+  '  // a comment line in the body, kept',
   '  el?.click();',
   '  return el ? labelOf(sel) : null;',
   '}',
   '',
   'export function noted() {',
-  '  // deepAll, pick and deepQuery appear only in comments',
+  '  // a comment naming no shared helper',
   '  return 1;',
   '}',
   '',
@@ -292,7 +292,7 @@ const DEEP_ALL_COPY = [
 const PICK_COPY = [
   '  // the first match inside a dialog, else the first',
   '  function pick(sel) {',
-  '    // unlike deepQuery, prefers a dialog',
+  '    // unlike the one-match query, prefers a dialog',
   '    const all = deepAll(sel);',
   '    return all.find(e => e.closest(DIALOG_SEL)) || all[0];',
   '  }',
@@ -329,13 +329,13 @@ const EXPECTED = [
   END,
   '  const el = pick(sel);',
   '',
-  '  // deepQuery is only named in this comment',
+  '  // a comment line in the body, kept',
   '  el?.click();',
   '  return el ? labelOf(sel) : null;',
   '}',
   '',
   'export function noted() {',
-  '  // deepAll, pick and deepQuery appear only in comments',
+  '  // a comment naming no shared helper',
   '  return 1;',
   '}',
   '',
@@ -381,9 +381,9 @@ await check('§1.3: entry uses pick → DIALOG_SEL, deepAll, pick copied, in lib
 await check('§1.3: the closure spans lib files, in lib order (files by name, then file order)', () => {
   assert.deepStrictEqual(helpersIn('clickIt'), ['DIALOG_SEL', 'deepAll', 'pick', 'cut', 'labelOf']);
 });
-await check('§1.3: a helper named only on comment-only lines is not copied', () => {
+await check('§1.3: comment lines in a body are kept and copy nothing; a helper named only in the comment above an item '
+  + 'is not copied', () => {
   assert.strictEqual(helpersIn('noted'), null);
-  assert(!helpersIn('clickIt').includes('deepQuery'));
   assert(!helpersIn('boxOf').includes('pick'));
 });
 await check('§1.3: a use is the name as a whole identifier, not a property or a longer name', () => assert.strictEqual(helpersIn('lookalikes'), null));
@@ -442,6 +442,15 @@ await check('§1.3 error: an entry declaration line not ending in {', () => {
 await check('§1.3 error: a helper uses one defined later in lib order', () => {
   errors([file('lib/a.js', 'export const first = sel => later(sel);'), file('lib/b.js', 'export const later = sel => sel;')],
     [file('e.js', 'export function e(sel) {', '  return first(sel);', '}')], /^page-src\/lib\/a\.js:\d+: first uses later, which is defined later$/);
+});
+await check('[R7-S-5] §1.3 error: a shared helper named only on a line starting with // (a comment, or a use inside a '
+  + 'multi-line string the line grammar would miss) fails, naming the line', () => {
+  errors(LIB, [file('a.js', 'export function a() {', '  const s = `', '  // ${pick("x")}', '  `;', '  return s;', '}')],
+    /^page-src\/a\.js:3: a names pick only on a line starting with \/\/: /);
+  errors(LIB, [file('a.js', 'export function a(sel) {', '  // like pick, but plain', '  return sel;', '}')],
+    /^page-src\/a\.js:2: a names pick only on a line starting with \/\/: /);
+  errors([...LIB, file('lib/zz.js', 'export const last = sel => {', '  // not deepAll', '  return sel;', '};')], [fnA],
+    /^page-src\/lib\/zz\.js:2: last names deepAll only on a line starting with \/\/: /);
 });
 await check('§1.3 error: an entry declares a shared helper it also uses', () => {
   errors(LIB, [file('a.js', 'export function own(sel) {', '  const pick = s => s;', '  return pick(sel);', '}')],

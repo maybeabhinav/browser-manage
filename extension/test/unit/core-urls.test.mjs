@@ -1,10 +1,10 @@
 // Run: node extension/test/unit/core-urls.test.mjs
 // core/urls.js and core/numbers.js (spec §2.1 L0): which pages the browser keeps extensions out of (rules.browserPage
 // in the contract), a URL's domain, the two url/pendingUrl precedences (the only place that reads pendingUrl), and the
-// one clamp. Invariants U1–U2.
+// one clamp. Invariants U1–U2; PF1, the browser's name from its user agent (one rule for the worker and the popup).
 import assert from 'node:assert';
 import { RULES } from '../../src/gen/contract.js';
-import { isBrowserPage, domainOf, currentUrl, targetUrl } from '../../src/core/urls.js';
+import { browserName, isBrowserPage, domainOf, currentUrl, targetUrl } from '../../src/core/urls.js';
 import { clampNumber } from '../../src/core/numbers.js';
 import { check, finish } from './core-kit.mjs';
 
@@ -16,6 +16,12 @@ const SAMPLES = [
   'https://microsoftedge.microsoft.com/addons/detail/x', 'https://microsoftedge.microsoft.com/other', 'https://example.com/',
   'http://localhost:8080/', 'file:///tmp/x.html', 'data:text/html,hi', 'https://google.com/chrome://x', 'https://about.com/',
 ];
+
+await check('[PF1] [R7-S-4] browserName: an Edg/ token is edge, any other user agent (or none) chrome', () => {
+  const EDGE = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.70';
+  const CHROME = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  assert.deepStrictEqual([EDGE, CHROME, ''].map(browserName), ['edge', 'chrome', 'chrome']);
+});
 
 await check('[U1] about:blank is not a browser page; the web stores are', () => {
   assert.strictEqual(isBrowserPage('about:blank'), false);

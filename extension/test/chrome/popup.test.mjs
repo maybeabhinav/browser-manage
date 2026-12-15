@@ -14,7 +14,6 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
 import process from 'node:process';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { URL, fileURLToPath } from 'node:url';
 import { Cdp, launchChrome, openPage, requireChrome, tempDir, until } from './chrome-bridge.mjs';
 import { ACTIONS, RULES } from '../../src/gen/contract.js';
@@ -165,8 +164,13 @@ async function openPopup(data) {
   await until(() => page.eval(`document.readyState === 'complete' && !!window.__bm`).catch(() => false), RENDER_MS, 'the popup never loaded');
   // Rendered: tab rows, or a message in place of the list
   await until(() => page.eval(`document.querySelectorAll('[data-tab-id]').length > 0 || /error|no tabs/i.test(document.getElementById('tab-list')?.textContent || '')`)
-    .catch(() => false), RENDER_MS, 'the popup never rendered its tab list').catch(() => {});
-  await sleep(300); // the tracking-derived views load in the background
+    .catch(() => false), RENDER_MS, 'the popup never rendered its tab list');
+  // The tracking-derived views load in the background: in once the stale count is a number, or the listing or that
+  // load failed (the list or a toast says so) [T-4: a condition, not a fixed wait]
+  await until(() => page.eval(`/^\\d+$/.test(document.getElementById('stat-stale')?.textContent || '')
+    || /^Error/.test((document.getElementById('tab-list')?.textContent || '').trim())
+    || /Error loading tracking/.test(document.getElementById('toast')?.textContent || '')`).catch(() => false),
+  RENDER_MS, 'the tracking-derived views never loaded');
   return { page, requests, rec: () => page.eval('window.__bm') };
 }
 // Click every view button and open every <details>, so each renderer runs
@@ -175,7 +179,9 @@ const visitViews = async page => {
   const views = await page.eval(`[...document.querySelectorAll('[data-view]')].map(b => b.dataset.view)`);
   for (const v of views) {
     await page.eval(`document.querySelector('[data-view="${v}"]').click(), 1`);
-    await sleep(200);
+    // Shown: its button active, and the memory a Hogs view measures in (not '...')
+    await until(() => page.eval(`document.querySelector('[data-view="${v}"]').classList.contains('active')
+      && document.getElementById('stat-memory')?.textContent !== '...'`), RENDER_MS, `the ${v} view never showed`);
   }
   return views;
 };
@@ -288,7 +294,8 @@ try {
     const ok = await p.page.eval(`!!document.querySelector('[data-view="disposable"]')`);
     assert(ok, 'no Dispose view ([data-view="disposable"])');
     await p.page.eval(`document.querySelector('[data-view="disposable"]').click(), 1`);
-    await sleep(300);
+    await until(() => p.page.eval(`document.querySelector('[data-view="disposable"]').classList.contains('active')`),
+      RENDER_MS, 'the Dispose view never showed');
     // A row's buttons may carry its id too: each id once, in row order
     return p.page.eval(`[...new Set([...document.querySelectorAll('#tab-list [data-tab-id]')].map(e => +e.dataset.tabId))]`);
   };

@@ -2,11 +2,11 @@
 // wait_for (and browser_action's expect_*): polls from the worker rather than in-page, since hidden tabs throttle page
 // timers (down to once a minute) and a navigation mid-wait would kill an in-page loop. The text test is the page's
 // one matcher (the same as click text=), through waitProbe.
-import { CDP_MS, LIMITS } from '../gen/contract.js';
+import { LIMITS } from '../gen/contract.js';
 import { sleep } from '../core/async.js';
 import { fail, messageOf } from '../core/errors.js';
 import { clampTo } from '../core/numbers.js';
-import { runInPageMaybe } from '../platform/scripting.js';
+import { ISOLATED, runInPageMaybe } from '../platform/scripting.js';
 import { requireTab } from '../platform/tabs.js';
 import { waitProbe } from '../gen/page.js';
 import { needsFrames, pumpOnce } from './paint.js';
@@ -19,7 +19,6 @@ import { badRef, targetSelector } from './targets.js';
  */
 
 const WAIT_POLL_MS = 200;
-const ISOLATED = Object.freeze({ ms: CDP_MS, world: /** @type {const} */ ('ISOLATED') });
 // Pumps in a row that failed (the debugger is refused here): stop asking
 const PUMP_MAX_FAILURES = 3;
 

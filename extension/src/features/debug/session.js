@@ -85,13 +85,18 @@ async function start(tabId, reload, durationMs) {
 
 /**
  * One-shot: record for durationMs, then release the session so the infobar goes away; buffers stay readable. Only
- * this call's capture is stopped: if it was stopped and a newer one started meanwhile, that one keeps running (DB1).
+ * this call's capture is stopped: if it was stopped and a newer one started meanwhile, that one keeps running (DB1). A
+ * tab closed meanwhile took its capture with it: said so.
  * @param {number} tabId
  * @param {Capture | undefined} mine
  * @param {{ reload: unknown, loading: Record<string, unknown>, durationMs: number }} o
  */
 async function oneShot(tabId, mine, { reload, loading, durationMs }) {
   await sleep(durationMs);
+  // Only the tab's close drops its capture (a newer start replaces it; a failed one puts this one back)
+  if (!captures.has(tabId)) {
+    return fail(`tab ${tabId} closed during the ${durationMs}ms capture: what it recorded went with it`);
+  }
   const superseded = await serial(tabId, () => (captures.get(tabId) === mine ? end(tabId).then(() => false) : true));
   return {
     ...status(tabId), started: true, reloaded: !!reload, ...loading, stopped: !superseded, durationMs,

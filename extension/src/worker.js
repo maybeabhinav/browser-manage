@@ -16,16 +16,32 @@ const SECONDS_PER_MINUTE = 60;
 const CHECKPOINT_MINUTES = 30;
 
 // Messages from the popup and other extension pages, through the same dispatch as native calls (same guards; a failing
-// action replies { error }, so the popup can tell a failure from an empty result). Unknown actions get no reply
+// action replies { error }, so the popup can tell a failure from an empty result). Unknown actions get no reply, nor
+// does a sender that isn't one of this extension's own pages (a script in a web page's tab): only the human at the
+// popup runs as the popup
+const OWN_PAGES = chrome.runtime.getURL('/');
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (!isAction(message?.action)) return undefined;
+  if (!isAction(message?.action) || !String(sender?.url ?? '').startsWith(OWN_PAGES)) return undefined;
   const { action, ...payload } = message;
   dispatch(action, payload, { source: 'popup', sender }).then(sendResponse);
   return true;
 });
 
 chrome.alarms.create('keepalive', { periodInMinutes: KEEPALIVE_S / SECONDS_PER_MINUTE });
-chrome.alarms.create('checkpoint', { periodInMinutes: CHECKPOINT_MINUTES });
+
+/**
+ * The checkpoint alarm, made only when there is none with its period: create replaces an alarm of that name and
+ * restarts its period, so a worker started more often than that (no host, frequent wakes) would never reach one.
+ */
+async function checkpointAlarm() {
+  try {
+    if ((await chrome.alarms.get('checkpoint'))?.periodInMinutes === CHECKPOINT_MINUTES) return;
+  } catch {
+    // swallow: an alarm that can't be looked up is made again (its period restarts, as on every start before)
+  }
+  chrome.alarms.create('checkpoint', { periodInMinutes: CHECKPOINT_MINUTES });
+}
+checkpointAlarm();
 chrome.alarms.onAlarm.addListener(async alarm => {
   // Reconnect the native port if it dropped (the alarm itself is what keeps the worker awake)
   if (alarm.name === 'keepalive') startNative(dispatch, identify);

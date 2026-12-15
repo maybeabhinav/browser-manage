@@ -6,37 +6,33 @@
 // page can't run it (no debugger and its CSP refuses eval, a frozen tab): the service worker fetches with credentials
 // (host permission <all_urls>), only from a host the script allowlist allows. Downloads a navigation starts (no
 // downloads permission) and POST forms are not covered.
-import { CDP_MS, DOWNLOAD_MAX_BYTES, FIELDS_ROOM_BYTES, LIMITS } from '../gen/contract.js';
+import { DOWNLOAD_MAX_BYTES, FIELDS_ROOM_BYTES, LIMITS } from '../gen/contract.js';
 import { hostAllowed } from '../core/allowlist.js';
 import { NOT_SCRIPTABLE, fail, isFailure } from '../core/errors.js';
-import { MIB, clampTo } from '../core/numbers.js';
+import { HTTP_ERROR, MIB, TENTHS, clampTo } from '../core/numbers.js';
 import { pageCall } from '../platform/cdp.js';
-import { runInPageMaybe } from '../platform/scripting.js';
+import { ISOLATED, runInPageMaybe } from '../platform/scripting.js';
 import { requireTab } from '../platform/tabs.js';
-import { allowlist, runScriptCapped } from '../services/evaluate.js';
-import { notFound, targetSelector } from '../services/targets.js';
-import { linkTarget, markByText, pageDownload, unmarkText } from '../gen/page.js';
+import { allowlist, isScriptTimeout, runScriptCapped } from '../services/evaluate.js';
+import { notFound, targetSelector, textMark } from '../services/targets.js';
+import { linkTarget, markByText, pageDownload } from '../gen/page.js';
 
 /** @typedef {import('../core/errors.js').Failure} Failure */
 /** @typedef {import('../gen/contract.js').DownloadPayload} DownloadPayload */
 /** @typedef {{ fallback: string }} Fallback */
 
 const TARGETS = /** @type {const} */ (['url', 'selector', 'ref', 'text']);
-// An HTTP answer with this status or above is an error: nothing is written
-const HTTP_ERROR = 400;
-const TENTHS = 10;
 // base64 turns every 3 bytes into 4 characters
 const B64_IN = 3, B64_OUT = 4;
 // The page's answer: the file's base64 plus a few short fields
 const PAGE_ANSWER_CAP = Math.ceil(DOWNLOAD_MAX_BYTES / B64_IN) * B64_OUT + FIELDS_ROOM_BYTES;
-// The random part of a text mark's attribute name; how much of an error a fallback quotes; how much of a text body an
-// HTTP error quotes
-const MARK_ID_CHARS = 8;
+// How much of an error a fallback quotes; how much of a text body an HTTP error quotes
 const FALLBACK_QUOTE = 200;
 const BODY_START_CHARS = 300;
+// The most bytes those characters take in UTF-8 (a character is at most 4 bytes, and one of them is 2 UTF-16 units)
+const UTF8_MAX_BYTES = 4;
 // btoa's input is built this many bytes at a time
 const B64_CHUNK = 0x8000;
-const ISOLATED = Object.freeze({ ms: CDP_MS, world: /** @type {const} */ ('ISOLATED') });
 
 /**
  * The URL of the element given by selector, ref or text (click's text rule: the clickable element a user means).
@@ -46,13 +42,13 @@ const ISOLATED = Object.freeze({ ms: CDP_MS, world: /** @type {const} */ ('ISOLA
  */
 async function elementUrl(tabId, p) {
   if (p.text != null) {
-    const mark = `data-bm-text-${crypto.randomUUID().slice(0, MARK_ID_CHARS)}`;
+    const { mark, release } = textMark(tabId);
     const m = await runInPageMaybe(tabId, markByText, [String(p.text), mark]);
     if (!m || m.error) return fail(m?.error || `no element with text "${p.text}"`);
     try {
       return await linkOf(tabId, m.selector, p, `the element with text "${p.text}"`);
     } finally {
-      runInPageMaybe(tabId, unmarkText, [mark]).catch(() => {}); // swallow: best effort, the page may be gone
+      release();
     }
   }
   const sel = targetSelector(p);
@@ -92,7 +88,7 @@ function finish(v, mode, url) {
   }
   if (v.tooBig) {
     const cap = Math.floor(DOWNLOAD_MAX_BYTES / (MIB / TENTHS)) / TENTHS;
-    const size = v.cut ? `at least ${v.tooBig} bytes (the read stopped there)` : `${v.tooBig} bytes`;
+    const size = v.stopped ? `at least ${v.tooBig} bytes (the read stopped there)` : `${v.tooBig} bytes`;
     return fail(`${url} is ${size}, over the ${cap} MB limit; nothing written`, { status: v.status });
   }
   return {
@@ -110,8 +106,9 @@ const timedOut = (url, ms) => fail(`fetching ${url} timed out after ${ms}ms; not
   + `(timeout_ms goes up to ${LIMITS.DOWNLOAD_TIMEOUT_MS.max})`);
 
 /**
- * page mode: download's result, a failure to stop at (allowlist, a timeout, HTTP 400+), or { fallback: why } for
- * extension mode to try. ms: what is left of the caller's budget.
+ * page mode: download's result, a failure to stop at (allowlist, the page script's own timeout, HTTP 400+), or
+ * { fallback: why } for extension mode to try (any other timeout on its way: an attach, a host check). ms: what is left
+ * of the caller's budget.
  * @param {number} tabId
  * @param {string} url
  * @param {number} ms
@@ -122,7 +119,7 @@ async function pageMode(tabId, url, ms, budgetMs) {
   const r = await runScriptCapped(tabId, pageCall(pageDownload, url, DOWNLOAD_MAX_BYTES), ms, PAGE_ANSWER_CAP);
   if (isFailure(r)) {
     if (r.allowlist) return r;
-    if (/timed out/.test(r.error)) return timedOut(url, budgetMs);
+    if (isScriptTimeout(r)) return timedOut(url, budgetMs);
     return { fallback: r.error.split('\n')[0].slice(0, FALLBACK_QUOTE) };
   }
   const v = r.result;
@@ -192,28 +189,29 @@ async function fetchBytes(url, ms) {
   const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
   const head = { status: r.status, mime, url: r.url || url, disposition: r.headers.get('content-disposition') };
   if (r.status >= HTTP_ERROR) {
-    const bodyStart = /^text\/|json|xml/.test(mime) ? (await r.text()).slice(0, BODY_START_CHARS) : '';
+    const bodyStart = /^text\/|json|xml/.test(mime) ? await textStart(r) : '';
     return finish({ ...head, bodyStart }, 'extension', url);
   }
   const len = Number(r.headers.get('content-length'));
   if (len > DOWNLOAD_MAX_BYTES) return finish({ ...head, tooBig: len }, 'extension', url);
-  const body = await readCapped(r);
-  if (typeof body === 'number') return finish({ ...head, tooBig: body, cut: true }, 'extension', url);
+  const body = await readCapped(r, DOWNLOAD_MAX_BYTES);
+  if (body.stopped) return finish({ ...head, tooBig: body.n, stopped: true }, 'extension', url);
   if (body.n > DOWNLOAD_MAX_BYTES) return finish({ ...head, tooBig: body.n }, 'extension', url);
   return finish({ ...head, bytes: body.n, b64: base64Of(body.chunks) }, 'extension', url);
 }
 
 /**
- * A response's body, read as it arrives: its chunks and their length, or how many bytes were read when they passed
- * DOWNLOAD_MAX_BYTES (the read stops there, so a big body is never held whole in the worker, whatever its
- * Content-Length said: none, a wrong one, or the compressed size).
+ * A response's body, read as it arrives: its chunks and their length, the read stopped once more than max bytes
+ * came, so a big body is never held whole in the worker, whatever its Content-Length said (none, a wrong one, or the
+ * compressed size). Page mode's reader (page-src/lib/body.js) follows the same rule.
  * @param {Response} r
- * @returns {Promise<{ chunks: Uint8Array[], n: number } | number>}
+ * @param {number} max
+ * @returns {Promise<{ chunks: Uint8Array[], n: number, stopped: boolean }>}
  */
-async function readCapped(r) {
+async function readCapped(r, max) {
   if (!r.body) { // a body-less answer (204, 304)
     const bytes = new Uint8Array(await r.arrayBuffer());
-    return { chunks: [bytes], n: bytes.length };
+    return { chunks: [bytes], n: bytes.length, stopped: false };
   }
   const reader = r.body.getReader();
   /** @type {Uint8Array[]} */
@@ -221,13 +219,23 @@ async function readCapped(r) {
   let n = 0;
   for (let next = await reader.read(); !next.done; next = await reader.read()) {
     n += next.value.length;
-    if (n > DOWNLOAD_MAX_BYTES) {
-      reader.cancel().catch(() => {}); // swallow: the answer is already decided; the connection just closes
-      return n;
-    }
     chunks.push(next.value);
+    if (n > max) {
+      reader.cancel().catch(() => {}); // swallow: the answer is already decided; the connection just closes
+      return { chunks, n, stopped: true };
+    }
   }
-  return { chunks, n };
+  return { chunks, n, stopped: false };
+}
+
+/**
+ * The start of a text body (an HTTP error's, quoted): its first BODY_START_CHARS characters, read no further.
+ * @param {Response} r
+ */
+async function textStart(r) {
+  const { chunks } = await readCapped(r, BODY_START_CHARS * UTF8_MAX_BYTES);
+  const utf8 = new TextDecoder();
+  return (chunks.map(c => utf8.decode(c, { stream: true })).join('') + utf8.decode()).slice(0, BODY_START_CHARS);
 }
 
 /**

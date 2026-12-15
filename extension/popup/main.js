@@ -6,7 +6,7 @@
 import * as api from './api.js';
 import { allowlistDomain, createState, dropTabs, findDuplicates, groupCount } from './state.js';
 import { setTracking, viewCounts } from './state.js';
-import { allowlistRows, countLabel, listMessage, loadingMessage, tabList } from './views.js';
+import { allowlistRows, countLabel, listMessage, loadingMessage, profileBadge, tabList } from './views.js';
 
 const TOAST_MS = 2000;
 // Memory card colours: amber over this many GB in all, red over the second
@@ -164,8 +164,7 @@ async function init() {
   try {
     // The profile badge first: it still shows when the tab listing fails
     const { profileId, profileName } = await api.profileInfo();
-    const browser = navigator.userAgent.includes('Edg/') ? 'Edge' : 'Chrome';
-    $('profile-badge').textContent = `${browser} · ${profileId || 'unknown'}`;
+    $('profile-badge').textContent = profileBadge(navigator.userAgent, profileId);
     $('profile-name').value = profileName || '';
     await loadTabs();
     renderStats();

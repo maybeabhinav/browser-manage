@@ -1202,20 +1202,51 @@ export async function pageEval(c) {
 }
 
 // download, page mode (run_script's path, so it runs in the page's main world): fetch url with the page's cookies and
-// answer its status, MIME type, final URL, Content-Disposition and the body as base64; max: the byte limit; an HTTP
-// error answers the start of a text body instead; a fetch that throws (CORS, network) answers fetchError
+// answer its status, MIME type, final URL, Content-Disposition and the body as base64; max: the byte limit (a body
+// past it is read only that far: tooBig with stopped); an HTTP error answers the start of a text body instead; a fetch
+// that throws (CORS, network) answers fetchError
 export async function pageDownload(url, max) {
+  // shared helpers (generated from page-src/lib)
+  // The body's chunks and their length, the read stopped once more than max bytes came: a big body is never held
+  // whole in the page, whatever its Content-Length said (none, a wrong one, or the compressed size)
+  const readCapped = async (r, max) => {
+    if (!r.body) { // a body-less answer (204, 304): read whole, as the worker's reader does
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      return { chunks: [bytes], n: bytes.length, stopped: false };
+    }
+    const reader = r.body.getReader();
+    const chunks = [];
+    let n = 0;
+    for (let next = await reader.read(); !next.done; next = await reader.read()) {
+      n += next.value.length;
+      chunks.push(next.value);
+      if (n > max) {
+        reader.cancel().catch(() => {});
+        return { chunks, n, stopped: true };
+      }
+    }
+    return { chunks, n, stopped: false };
+  };
+  // The start of a text body (an HTTP error's, quoted): its first chars characters, read no further (a character takes
+  // at most 4 bytes in UTF-8)
+  const textStart = async (r, chars) => {
+    const { chunks } = await readCapped(r, chars * 4);
+    const utf8 = new TextDecoder();
+    return (chunks.map(c => utf8.decode(c, { stream: true })).join('') + utf8.decode()).slice(0, chars);
+  };
+  // end of shared helpers
   try {
     const r = await fetch(url, { credentials: 'include' });
     const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
     const head = { status: r.status, mime, url: r.url || url, disposition: r.headers.get('content-disposition') };
     if (r.status >= 400) {
-      return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? (await r.text()).slice(0, 300) : '' };
+      return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? await textStart(r, 300) : '' };
     }
     const len = Number(r.headers.get('content-length'));
     if (len > max) return { ...head, tooBig: len };
-    const blob = await r.blob();
-    if (blob.size > max) return { ...head, tooBig: blob.size };
+    const body = await readCapped(r, max);
+    if (body.stopped) return { ...head, tooBig: body.n, stopped: true };
+    const blob = new Blob(body.chunks);
     const data = await new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => res(String(fr.result));

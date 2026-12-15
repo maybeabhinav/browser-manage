@@ -4,17 +4,19 @@
 // §4.4's PS fixtures): PS1 which element click text= marks, PS2 DOM type with clear, PS3 pageEval running code once,
 // W1 one matcher (lib/text.js): click text= and wait_for agree on lower-case needles and keep v3.5.0's case split on
 // capitals, every server function parsing in a page and the five Sheets functions behaving as BASE's snippets (D7,
-// called through page_fns.js_call), and PV3 (no page function writes to the page's console).
+// called through page_fns.js_call), and PV3 (no page function writes to the page's console). Also: download's page
+// fetch reads a body only up to its cap [R7-J-4], and a modified Enter never submits a form on the DOM path [R7-T-3].
 // Never the user's browser: a throwaway headless Chrome.
 import assert from 'node:assert';
 import console from 'node:console';
 import { spawnSync } from 'node:child_process';
+import { Buffer } from 'node:buffer';
 import { existsSync } from 'node:fs';
 import http from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { URL, fileURLToPath, pathToFileURL } from 'node:url';
-import { Cdp, launchChrome, openPage, requireChrome, tempDir } from './chrome-bridge.mjs';
+import { Cdp, launchChrome, openPage, requireChrome, tempDir, until } from './chrome-bridge.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
@@ -59,6 +61,29 @@ const PAGES = {
 </script>`),
 };
 
+// R7-J-4: bodies sent in chunks without a Content-Length, each STREAM_TOTAL bytes of 'x' ({ status, type } by path);
+// streamed[path]: what the server sent of it before the page stopped reading (the socket closed) or it ended
+const STREAM_TOTAL = 16 * 1024 * 1024;
+const STREAM_CHUNK = 64 * 1024;
+const STREAMS = { '/stream/big': [200, 'application/octet-stream'], '/stream/err': [404, 'text/plain'] };
+const streamed = {}, streamDone = {};
+function stream(res, path) {
+  const [status, type] = STREAMS[path];
+  res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+  const chunk = Buffer.alloc(STREAM_CHUNK, 'x');
+  streamed[path] = 0;
+  streamDone[path] = false;
+  res.on('close', () => { streamDone[path] = true; });
+  const pump = () => {
+    while (!res.destroyed && streamed[path] < STREAM_TOTAL) {
+      streamed[path] += STREAM_CHUNK;
+      if (!res.write(chunk)) { res.once('drain', pump); return; }
+    }
+    res.end();
+  };
+  pump();
+}
+
 const failures = [];
 async function check(title, fn) {
   try {
@@ -84,6 +109,7 @@ const server = http.createServer((req, res) => {
     res.end(`"csv:${q.get('range')}:${q.get('gid') ?? '-'}"`);
     return;
   }
+  if (path in STREAMS) { stream(res, path); return; }
   if (!(path in PAGES)) { res.writeHead(404); res.end('not found'); return; }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end(PAGES[path]);
@@ -355,6 +381,34 @@ try {
     assert.strictEqual(await call('unspoof'), 'off');
     assert.deepStrictEqual(await page.eval(`[${own}, !!window.__bmVisible]`), [false, false]);
     assert.strictEqual(await call('unspoof'), 'none');
+  });
+  await check('[R7-J-4] [DL2] download\'s page fetch reads a body without Content-Length only up to the cap, and an HTTP '
+    + 'error\'s text only as far as the start it quotes', async () => {
+    await page.goto(`${base}/`);
+    const big = await call('pageDownload', `${base}/stream/big`, 1000);
+    assert.deepStrictEqual([big?.status, big?.stopped, big?.tooBig > 1000 && big?.tooBig < STREAM_TOTAL], [200, true, true],
+      JSON.stringify(big)?.slice(0, 300));
+    const err = await call('pageDownload', `${base}/stream/err`, 1000);
+    assert.deepStrictEqual([err?.status, err?.bodyStart], [404, 'x'.repeat(300)], JSON.stringify(err)?.slice(0, 300));
+    await until(() => streamDone['/stream/big'] && streamDone['/stream/err'], 10_000, 'both streams closed');
+    for (const path of Object.keys(STREAMS)) {
+      assert.ok(streamed[path] < STREAM_TOTAL / 2, `${path}: the page read ${streamed[path]} of ${STREAM_TOTAL} bytes`);
+    }
+  });
+  await check('[R7-T-3] DOM key: a modified Enter (Shift+Enter, Control+Enter) never submits the form; a plain one does',
+    async () => {
+    await page.goto(`${base}/`);
+    await page.eval(`(() => { window.__t3 = { submits: 0, keys: [] }; const f = document.getElementById("f"); `
+      + `f.addEventListener("submit", e => { e.preventDefault(); __t3.submits++; }); `
+      + `document.getElementById("in").addEventListener("keydown", e => __t3.keys.push([e.key, e.shiftKey, e.ctrlKey])); `
+      + 'return 1; })()');
+    for (const key of ['Shift+Enter', 'Control+Enter']) {
+      assert.strictEqual(await call('domAction', { action: 'key', selector: '#in', key }), 'ok', key);
+    }
+    assert.deepStrictEqual(await page.eval('window.__t3'), { submits: 0,
+      keys: [['Enter', true, false], ['Enter', false, true]] }, 'a modified Enter submitted the form');
+    assert.strictEqual(await call('domAction', { action: 'key', selector: '#in', key: 'Enter' }), 'ok');
+    assert.strictEqual(await page.eval('window.__t3.submits'), 1, 'a plain Enter did not submit the form');
   });
   await check('[PV3] no page function wrote to the page\'s console', () => {
     assert.deepStrictEqual(consoleCalls, []);

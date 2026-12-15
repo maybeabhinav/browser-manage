@@ -107,16 +107,18 @@ const own = (names, values) =>
 
 /**
  * Write items (own()'s copy) in one storage write, then cache them: only once storage took them, so a failed write
- * leaves the cached values as they were.
+ * leaves the cached values as they were, and only a key no change was reported for meanwhile (another page may have
+ * written it after this write landed: the next read asks storage, as load does).
  * @param {Area} area
  * @param {string[]} names
  * @param {Slot[]} held
  * @param {Record<string, unknown>} items
  */
 async function write(area, names, held, items) {
+  const gens = held.map(s => s.gen);
   await chrome.storage[area].set(items);
   for (const [i, n] of names.entries()) {
-    if (Object.hasOwn(items, n)) Object.assign(held[i], { loaded: true, value: items[n] });
+    if (Object.hasOwn(items, n) && held[i].gen === gens[i]) Object.assign(held[i], { loaded: true, value: items[n] });
   }
 }
 

@@ -2,7 +2,8 @@
 // platform/store.js (spec §2.1 L1, §3.3) on FakeChrome: the one owner of chrome.storage. key(name, { area, fallback,
 // validate }) → { get, update(fn), set }: one queue per storage key, so read-modify-writes never lose each other's work;
 // a failed write leaves the value as it was; a stored value that fails validate reads as the fallback. bootId(): this
-// browser session's id, kept in storage.session. Invariants ST1–ST3.
+// browser session's id, kept in storage.session. Invariants ST1–ST3. A change another page makes while a write is on
+// its way is never hidden by caching that write [R7-J-md18].
 import assert from 'node:assert';
 import { start, check, finish, outcome, flush, calls } from './platform-kit.mjs';
 
@@ -193,6 +194,24 @@ await check('[R6-JS-5] a group read whose cached key changes while storage answe
   }
   assert.deepStrictEqual(await read, { raceA: 'A2', raceB: 'B1' });
   assert.deepStrictEqual(await group.get(), { raceA: 'A2', raceB: 'B1' });
+});
+
+await check('[ST2] [R7-J-md18] a write whose key another page changed while storage took it doesn\'t cache over that '
+  + 'change: the next read is what storage holds', async () => {
+  const k = store.key('raceW', { fallback: 'FALLBACK' });
+  const { set } = fake.chrome.storage.local;
+  // Another extension page writes raceW right after ours landed, its change event in before our write resolves
+  fake.chrome.storage.local.set = async items => {
+    await set(items);
+    if (Object.hasOwn(items, 'raceW')) await set({ raceW: 'theirs' });
+  };
+  try {
+    await k.set('mine');
+  } finally {
+    fake.chrome.storage.local.set = set;
+  }
+  assert.strictEqual(fake.state.storage.local.raceW, 'theirs');
+  assert.strictEqual(await k.get(), 'theirs', 'the cache kept our write over the newer one in storage');
 });
 
 await check('store: area session keeps its values in storage.session', async () => {

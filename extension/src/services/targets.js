@@ -48,6 +48,19 @@ export const notFound = p => (p.ref != null ? `ref ${p.ref} not found (page chan
 const noop = () => {};
 
 /**
+ * A text mark of a call's own (concurrent text targets never touch each other's marks, even on one element): its
+ * attribute name, and release() removing it wherever it is (not awaited, best effort: the page may be gone).
+ * @param {number} tabId
+ */
+export function textMark(tabId) {
+  const mark = `data-bm-text-${crypto.randomUUID().slice(0, MARK_ID_CHARS)}`;
+  const release = () => {
+    runInPageMaybe(tabId, unmarkText, [mark]).catch(() => {}); // swallow: best effort, the page may be gone
+  };
+  return { mark, release };
+}
+
+/**
  * click text=... (no selector, ref or x/y): mark the element with an attribute of this call's own, so the input
  * clicks it through the selector path; release() removes the mark (not awaited: the click may have started a
  * navigation, and the answer doesn't depend on it). Any other action goes on as it is. { q, release }, or a Failure
@@ -59,7 +72,7 @@ const noop = () => {};
  */
 export async function resolveTextTarget(tabId, q) {
   if (q.action !== 'click' || q.selector != null || q.x != null) return { q, release: noop };
-  const mark = `data-bm-text-${crypto.randomUUID().slice(0, MARK_ID_CHARS)}`;
+  const { mark, release } = textMark(tabId);
   let m;
   try {
     m = await runInPageMaybe(tabId, markByText, [q.text, mark]);
@@ -67,12 +80,7 @@ export async function resolveTextTarget(tabId, q) {
     return fail(messageOf(e));
   }
   if (!m || m.error) return fail(m?.error || `no element with text "${q.text}"`);
-  return {
-    q: { ...q, selector: m.selector, textMatches: m.matches, byText: true },
-    release: () => {
-      runInPageMaybe(tabId, unmarkText, [mark]).catch(() => {}); // swallow: best effort, the page may be gone
-    },
-  };
+  return { q: { ...q, selector: m.selector, textMatches: m.matches, byText: true }, release };
 }
 
 /**

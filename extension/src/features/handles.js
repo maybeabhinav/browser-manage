@@ -107,6 +107,14 @@ async function update(fn) {
 const readAll = () => store.get();
 
 /**
+ * The handle named name, or undefined: an own key only (a valid name like `constructor` is no Object.prototype member)
+ * @param {Handles} all
+ * @param {string} name
+ * @returns {Handle | undefined}
+ */
+const handleOf = (all, name) => (Object.hasOwn(all, name) ? all[name] : undefined);
+
+/**
  * Point name at tab (fields: url, match, group, color), dropping the least recently updated past MAX_HANDLES.
  * @param {string} name
  * @param {TabLike} tab
@@ -115,8 +123,9 @@ const readAll = () => store.get();
  */
 function bind(name, tab, boot, fields) {
   return update(all => {
-    const lastUrl = urlOf(tab) || all[name]?.lastUrl || fields.url || null;
-    all[name] = { ...all[name], ...fields, name, tabId: tab.id, boot, lastUrl, updated: Date.now() };
+    const h = handleOf(all, name);
+    const lastUrl = urlOf(tab) || h?.lastUrl || fields.url || null;
+    all[name] = { ...h, ...fields, name, tabId: tab.id, boot, lastUrl, updated: Date.now() };
     const names = Object.keys(all);
     if (names.length > MAX_HANDLES) {
       names.sort((a, b) => all[a].updated - all[b].updated);
@@ -204,7 +213,7 @@ export async function tabHandle(p) {
   if (!NAME_RE.test(name)) return fail(badName(p.name));
   if (op === 'forget') {
     const forgotten = await update(all => {
-      const had = name in all;
+      const had = Object.hasOwn(all, name);
       delete all[name];
       return had;
     });
@@ -249,7 +258,7 @@ function fieldsFor(h, p, repointed) {
 async function getHandle(name, p) {
   if (p.url != null && !defaultMatch(p.url)) return fail(`bad url ${JSON.stringify(p.url)}: give an absolute URL`);
   const [boot, all] = await Promise.all([bootId(), readAll()]);
-  const h = all[name];
+  const h = handleOf(all, name);
   const repointed = isRepointed(h, p);
   const fields = fieldsFor(h ?? {}, p, repointed);
   if (p.tabId != null) return nameTab(name, p.tabId, p, h, boot, fields);
@@ -364,7 +373,10 @@ async function openHandle(name, p, boot, fields) {
   const extra = p.waitUntil !== 'none' ? await loadOpened(tabId, p) : {};
   const tab = await getTab(tabId);
   if (!tab) return fail(`the tab opened for handle '${name}' closed right away`);
-  await update(all => { if (all[name]?.tabId === tabId && urlOf(tab)) all[name].lastUrl = urlOf(tab); });
+  await update(all => {
+    const h = handleOf(all, name);
+    if (h?.tabId === tabId && urlOf(tab)) h.lastUrl = urlOf(tab);
+  });
   return answer(name, tab, 'opened', extra);
 }
 
@@ -403,7 +415,7 @@ export async function resolveTab(p) {
   const name = normName(p.name);
   if (!NAME_RE.test(name)) return fail(badName(p.name), { handle: null });
   const [boot, all] = await Promise.all([bootId(), readAll()]);
-  const h = all[name];
+  const h = handleOf(all, name);
   if (!h) return unknownHandle(name, all);
   const found = await locate(h, boot, await queryTabs({}));
   if (!found) return closedHandle(name, h);

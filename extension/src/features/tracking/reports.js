@@ -2,27 +2,39 @@
 // What tracking answers: the raw entries, the decision log and domain stats, the cleanup feedback, each open tab's
 // activity and the stale ones, the periodic checkpoint; and the marks for closes the extension itself makes. Each one
 // that reads the entries waits for their load first, as the listeners do (TK1): a report asked for while it runs (the
-// first one after a browser start or an extension reload) would answer from an empty state.
+// first one after a browser start or an extension reload) would answer from an empty state. While that load keeps
+// failing (a storage error), they refuse (retryable) rather than answer from the events since the worker started.
 import { RULES } from '../../gen/contract.js';
+import { fail } from '../../core/errors.js';
+import { MS_PER_HOUR, MS_PER_MINUTE } from '../../core/numbers.js';
 import { STORAGE_KEYS } from '../../core/storage-keys.js';
 import { key } from '../../platform/store.js';
 import { queryTabs } from '../../platform/tabs.js';
 import { extractFeatures, flushDecisions, recordDecision, recordSurvived, state } from './state.js';
-import { ready } from './listeners.js';
+import { loadAgain, ready } from './listeners.js';
 
 /** @typedef {Record<string, any>} Row */
 /** @typedef {import('../../gen/contract.js').RecordCleanupResultPayload} RecordCleanupResultPayload */
 
-const MS_PER_MINUTE = 60000;
-const MS_PER_HOUR = 3600000;
-
 const decisionLog = key(STORAGE_KEYS.decisionLog);
 const domainStats = key('domainStats');
 
+/**
+ * The stored entries' load: null once one succeeded, else a retryable refusal (every load so far failed: the entries
+ * hold only what events recorded since the worker started, so every tab would read as opened then and never idle).
+ * After a failed load the report tries one itself, rather than wait for the retry's back-off: storage may be back.
+ */
+async function notLoaded() {
+  await ready();
+  if (!state.loaded) await loadAgain();
+  if (state.loaded) return null;
+  return fail('tab tracking history not loaded yet (a storage error; it is tried again in the background): '
+    + 'call it again', { retryable: true });
+}
+
 /** getTabTracking: every tab's entry. */
 export async function getTabTracking() {
-  await ready();
-  return { data: state.tabTracking };
+  return await notLoaded() ?? { data: state.tabTracking };
 }
 
 // Closes the extension makes (closeTabs): their onRemoved logs them as 'extension', not as the user's 'manual' ones
@@ -50,7 +62,8 @@ export async function getDomainStats() {
  * @param {RecordCleanupResultPayload} p
  */
 export async function recordCleanupResult(p) {
-  await ready();
+  const refused = await notLoaded();
+  if (refused) return refused;
   const kept = p.kept || [], closed = p.closed || [];
   for (const item of kept) {
     const features = extractFeatures(item.tabId);
@@ -65,8 +78,7 @@ export async function recordCleanupResult(p) {
  * @param {Row[]} tabs
  */
 export async function tabActivity(tabs) {
-  await ready();
-  return activityRows(tabs, Date.now());
+  return await notLoaded() ?? activityRows(tabs, Date.now());
 }
 
 /**
@@ -94,7 +106,8 @@ function activityRows(tabs, now) {
  * @param {unknown} thresholdHours
  */
 export async function staleTabs(tabs, thresholdHours) {
-  await ready();
+  const refused = await notLoaded();
+  if (refused) return refused;
   const thresholdMs = Number(thresholdHours || RULES.staleHours) * MS_PER_HOUR;
   const now = Date.now();
   return activityRows(tabs, now).filter(t => now - (state.tabTracking[t.id]?.lastVisitedAt || now) > thresholdMs);

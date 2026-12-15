@@ -564,6 +564,138 @@
    "tests": [
     "extension/test/chrome/page_fns.test.mjs"
    ]
+  },
+  {
+   "id": "R7J1",
+   "row": "tracking: an activation during a failed load empties the tab's stored domain",
+   "file": "extension/src/features/tracking/listeners.js",
+   "find": "domain: live.domain || stored.domain",
+   "replace": "domain: live.domain",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-tracking.test.mjs"
+   ]
+  },
+  {
+   "id": "R7J2",
+   "row": "download: any timed-out text ends a page-mode download",
+   "file": "extension/src/features/download.js",
+   "find": "    if (isScriptTimeout(r)) return timedOut(url, budgetMs);",
+   "replace": "    if (/timed out/.test(r.error)) return timedOut(url, budgetMs);",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-download.test.mjs"
+   ]
+  },
+  {
+   "id": "R7J3",
+   "row": "tracking: reports answer from partial state while the load fails",
+   "file": "extension/src/features/tracking/reports.js",
+   "find": "  if (state.loaded) return null;",
+   "replace": "  return null;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-tracking.test.mjs"
+   ]
+  },
+  {
+   "id": "R7J5",
+   "row": "handles: a name reads Object.prototype members",
+   "file": "extension/src/features/handles.js",
+   "find": "(Object.hasOwn(all, name) ? all[name] : undefined)",
+   "replace": "all[name]",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-handles.test.mjs"
+   ]
+  },
+  {
+   "id": "R7M3",
+   "row": "worker: every start re-creates the checkpoint alarm",
+   "file": "extension/src/worker.js",
+   "find": "    if ((await chrome.alarms.get('checkpoint'))?.periodInMinutes === CHECKPOINT_MINUTES) return;",
+   "replace": "    await chrome.alarms.get('checkpoint');",
+   "target": "js",
+   "tests": [
+    "extension/test/component/dispatch-worker.test.mjs"
+   ]
+  },
+  {
+   "id": "R7M6",
+   "row": "capture: two offscreen captures of a tab interleave their scroll save",
+   "file": "extension/src/features/capture.js",
+   "find": "await offscreenOf(tabId, () => captureOffscreen(cmd, shot, tileY))",
+   "replace": "await captureOffscreen(cmd, shot, tileY)",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-capture.test.mjs"
+   ]
+  },
+  {
+   "id": "R7M9",
+   "row": "download: an HTTP error body is read whole to quote it",
+   "file": "extension/src/features/download.js",
+   "find": "await readCapped(r, BODY_START_CHARS * UTF8_MAX_BYTES)",
+   "replace": "await readCapped(r, Infinity)",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-download.test.mjs"
+   ]
+  },
+  {
+   "id": "R7M10",
+   "row": "debug: a one-shot whose tab closed answers superseded",
+   "file": "extension/src/features/debug/session.js",
+   "find": "  if (!captures.has(tabId)) {",
+   "replace": "  if (false) {",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-debug.test.mjs"
+   ]
+  },
+  {
+   "id": "R7M11",
+   "row": "worker: any sender's runtime message runs as the popup",
+   "file": "extension/src/worker.js",
+   "find": " || !String(sender?.url ?? '').startsWith(OWN_PAGES)",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/component/dispatch-worker.test.mjs"
+   ]
+  },
+  {
+   "id": "R7M18",
+   "row": "store: a write caches over a change made meanwhile",
+   "file": "extension/src/platform/store.js",
+   "find": " && held[i].gen === gens[i]",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-store.test.mjs"
+   ]
+  },
+  {
+   "id": "R7S5",
+   "row": "page.mjs: a helper named only on a // line passes silently",
+   "file": "scripts/gen/page.mjs",
+   "find": "    if (c >= 0) {",
+   "replace": "    if (false) {",
+   "target": "js",
+   "tests": [
+    "extension/test/unit/page_gen.test.mjs"
+   ]
+  },
+  {
+   "id": "R7T3",
+   "row": "page: a modified Enter submits the form on the DOM path",
+   "file": "extension/page-src/lib/input.js",
+   "find": "!Object.keys(k.flags).length && ",
+   "replace": "",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
   }
  ],
  "removed": [

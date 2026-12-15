@@ -5,12 +5,14 @@
 // modes, so a slow find leaves the fetch only what is left and the call ends within it. DL2: the size cap is the
 // contract's DOWNLOAD_MAX_BYTES in both modes (the page function is handed it, the worker applies it), and the
 // extension never fetches a blob: URL, however the URL was given (it exists only inside the page that made it); a body
-// past the cap is read only up to it, whatever its Content-Length said [R6-JS-4].
+// past the cap is read only up to it, whatever its Content-Length said [R6-JS-4]. Only the script's own timeout is the
+// download's: another timeout on its way (a debugger attach) falls back to extension mode [R7-J-2].
 import assert from 'node:assert';
 import { Buffer } from 'node:buffer';
 import {
   DOWNLOAD_MAX_BYTES, DOWNLOAD_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS_MIN, DOWNLOAD_TIMEOUT_MS_MAX,
 } from '../../src/gen/contract.js';
+import { FOREIGN_FRAME } from '../harness/fake-chrome.mjs';
 import { startWorker, check, finish, sleep, text, someTabs } from './dispatch-kit.mjs';
 
 const world = { tabs: someTabs(5, 12) };
@@ -73,6 +75,34 @@ await check('[DL1] timeout_ms clamps into the contract\'s range (missing: defaul
   }
 });
 
+await check('[R7-J-2] [DL1] page mode: only the script\'s own timeout is the download\'s; an attach that never answers '
+  + 'falls back to the extension\'s fetch', async () => {
+  const url = page(11, '/file.txt');
+  world.fetch = { [url]: { status: 200, headers: { 'content-type': 'text/plain' }, b64: 'aGVsbG8=' } };
+  fake.hold('debugger.attach');
+  const t0 = Date.now();
+  try {
+    const r = await call('download', { tabId: 11, url, timeoutMs: DOWNLOAD_TIMEOUT_MS_MAX });
+    assert.strictEqual(text(r), text({ status: 200, mime: 'text/plain', url, disposition: null, bytes: 5,
+      b64: 'aGVsbG8=', mode: 'extension' }));
+    assert.ok(Date.now() - t0 < DOWNLOAD_TIMEOUT_MS_MAX / 2, `took ${Date.now() - t0}ms`);
+  } finally {
+    fake.release('debugger.attach');
+    delete world.fetch;
+  }
+  // Without the debugger (another extension's frame), the page script's own timeout is still the download's
+  world.errors = { 'debugger.attach': FOREIGN_FRAME };
+  world.page = { pageEval: { $hang: true } };
+  try {
+    const budget = 2000;
+    const r = await call('download', { tabId: 12, url: '/slow.bin', timeoutMs: budget });
+    assert.strictEqual(text(r), text({ error: timedOut(page(12, '/slow.bin'), budget) }));
+  } finally {
+    delete world.errors;
+    delete world.page;
+  }
+});
+
 await check('[DL2] page mode: the page\'s fetch gets the contract\'s cap; a file over it is refused', async () => {
   const url = page(7, '/big.bin');
   let i = fake.log.length;
@@ -120,14 +150,14 @@ await check('[DL2] extension mode: a Content-Length over the contract\'s cap is 
 
 // The worker's fetch answers url with a streamed body of these chunks (a function: made as they are pulled); other
 // URLs go to FakeChrome's offline fetch. Returns the restore
-function streamFetch(url, chunks, headers = {}) {
+function streamFetch(url, chunks, headers = {}, status = 200) {
   const fakeFetch = globalThis.fetch;
   globalThis.fetch = async u => {
     if (String(u) !== url) return fakeFetch(u);
     const next = typeof chunks === 'function' ? chunks : (list => () => list.shift())([...chunks]);
     const body = new ReadableStream({ pull(c) { const v = next(); if (v) c.enqueue(v); else c.close(); } },
       { highWaterMark: 0 });
-    return new Response(body, { status: 200, headers: { 'content-type': 'application/octet-stream', ...headers } });
+    return new Response(body, { status, headers: { 'content-type': 'application/octet-stream', ...headers } });
   };
   return () => { globalThis.fetch = fakeFetch; };
 }
@@ -172,6 +202,43 @@ await check('[R6-JS-4] [DL2] a body in chunks of odd sizes comes back as its byt
   } finally {
     restore();
     delete world.page;
+  }
+});
+
+await check('[R7-J-md9] extension mode: an HTTP error\'s text body is read only as far as the start it quotes',
+  async () => {
+  const url = 'https://files.example/missing.html';
+  const total = 16 * MIB_CHUNK;
+  const page404 = new TextEncoder().encode(`<p>${'é'.repeat(MIB_CHUNK)}`).slice(0, MIB_CHUNK);
+  let pulled = 0;
+  world.page = PAGE_FAILS;
+  const restore = streamFetch(url, () => (pulled < total ? (pulled += MIB_CHUNK, page404) : null),
+    { 'content-type': 'text/html; charset=utf-8' }, 404);
+  try {
+    const r = await call('download', { tabId: 9, url });
+    assert.strictEqual(text(r), text({ error: `GET ${url} returned 404; nothing written`, status: 404,
+      bodyStart: `<p>${'é'.repeat(297)}` }));
+    assert.ok(pulled <= MIB_CHUNK, `read ${pulled} bytes of a ${total}-byte error page to quote 300 characters`);
+  } finally {
+    restore();
+    delete world.page;
+  }
+});
+
+await check('[R7-J-4] [DL2] the page\'s capped reader (page-src/lib/body.js) reads an answer with no body stream as the '
+  + 'worker\'s does: its bytes, whole', async () => {
+  const { readCapped } = await import('../../page-src/lib/body.js');
+  const url = 'https://files.example/bodyless.txt';
+  world.page = PAGE_FAILS;
+  world.fetch = { [url]: { status: 200, headers: { 'content-type': 'text/plain' }, b64: 'aGVsbG8=' } };
+  try {
+    const worker = await call('download', { tabId: 8, url });
+    const page = await readCapped(await fetch(url), DOWNLOAD_MAX_BYTES);
+    const b64 = Buffer.concat(page.chunks.map(c => Buffer.from(c))).toString('base64');
+    assert.deepStrictEqual([page.n, page.stopped, b64], [worker.bytes, false, worker.b64], text(worker));
+  } finally {
+    delete world.page;
+    delete world.fetch;
   }
 });
 

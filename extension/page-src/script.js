@@ -1,5 +1,6 @@
 // In-page functions run in the page's main world: run_script's fallback (script.js) and download's page fetch
 // (download.js)
+import { readCapped, textStart } from './lib/body.js';
 
 // runScript fallback body: indirect eval in the page's main world (subject to the page's own CSP).
 // Top-level await/return are SyntaxErrors for eval: retry as an awaited expression, then as an async
@@ -29,20 +30,22 @@ export async function pageEval(c) {
 }
 
 // download, page mode (run_script's path, so it runs in the page's main world): fetch url with the page's cookies and
-// answer its status, MIME type, final URL, Content-Disposition and the body as base64; max: the byte limit; an HTTP
-// error answers the start of a text body instead; a fetch that throws (CORS, network) answers fetchError
+// answer its status, MIME type, final URL, Content-Disposition and the body as base64; max: the byte limit (a body
+// past it is read only that far: tooBig with stopped); an HTTP error answers the start of a text body instead; a fetch
+// that throws (CORS, network) answers fetchError
 export async function pageDownload(url, max) {
   try {
     const r = await fetch(url, { credentials: 'include' });
     const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
     const head = { status: r.status, mime, url: r.url || url, disposition: r.headers.get('content-disposition') };
     if (r.status >= 400) {
-      return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? (await r.text()).slice(0, 300) : '' };
+      return { ...head, bodyStart: /^text\/|json|xml/.test(mime) ? await textStart(r, 300) : '' };
     }
     const len = Number(r.headers.get('content-length'));
     if (len > max) return { ...head, tooBig: len };
-    const blob = await r.blob();
-    if (blob.size > max) return { ...head, tooBig: blob.size };
+    const body = await readCapped(r, max);
+    if (body.stopped) return { ...head, tooBig: body.n, stopped: true };
+    const blob = new Blob(body.chunks);
     const data = await new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => res(String(fr.result));

@@ -3,7 +3,8 @@
 // The listeners are registered synchronously at import (MV3 delivers the event that woke the worker before any async
 // init), and each waits for the load first (TK1): a tab event is often what wakes the worker, and handled before the
 // load it made a fresh entry that replaced the stored one (history lost).
-import { domainOf } from '../../core/urls.js';
+import { MS_PER_MINUTE } from '../../core/numbers.js';
+import { domainOf, targetUrl } from '../../core/urls.js';
 import { bootId } from '../../platform/store.js';
 import { onTabEvent, queryTabs } from '../../platform/tabs.js';
 import {
@@ -15,7 +16,6 @@ import {
 // Activations kept per entry, and the gap between two that starts a new session
 const ACTIVATIONS_KEPT = 20;
 const SESSION_GAP_MINUTES = 30;
-const MS_PER_MINUTE = 60000;
 const SESSION_GAP_MS = SESSION_GAP_MINUTES * MS_PER_MINUTE;
 
 // A failed load is tried again after this long, doubling up to the max while storage keeps failing (not on every tab
@@ -28,6 +28,8 @@ const ADDED_UP = ['activationCount', 'totalFocusMs', 'redirectCount'];
 /** @type {Promise<void> | null} the load running now, or done (a failed one until its retry); null before the retry */
 let loading = null;
 let retryMs = LOAD_RETRY_MIN_MS;
+/** @type {ReturnType<typeof setTimeout> | undefined} a failed load's retry, while it waits out its back-off */
+let retryTimer;
 
 /**
  * Skip internal/noise pages from decision logging.
@@ -60,9 +62,13 @@ async function initTracking() {
   const domains = new Map(tabs.map(t => [String(t.id), trackedDomain(t)]));
   const theirs = (/** @type {string} */ id, /** @type {Entry} */ e) =>
     domains.has(id) && (sameSession || domains.get(id) === e?.domain);
+  // A tab's domain now, when it has a URL (about:blank's is '', as a navigation there gives it)
+  const hasUrl = new Set(tabs.filter(t => targetUrl(t)).map(t => String(t.id)));
   state.storedAtStart = sameSession ? stored : {};
   for (const [id, e] of Object.entries(stored)) {
-    if (theirs(id, e)) state.tabTracking[id] = state.tabTracking[id] ? merged(e, state.tabTracking[id]) : e;
+    if (!theirs(id, e)) continue;
+    const live = state.tabTracking[id];
+    state.tabTracking[id] = live ? merged(e, live, hasUrl.has(id) ? domains.get(id) : undefined) : e;
   }
   restoreFocus(stored, sameSession ? storedActive : null);
   addLiveTabs(tabs);
@@ -72,14 +78,18 @@ async function initTracking() {
 
 /**
  * A stored entry with what events recorded while the load kept failing (live: the entry they made then): the stored
- * history, their activations, focus and redirects added on top, their running focus and domain (the tab's now).
+ * history, their activations, focus and redirects added on top, their running focus, and the tab's domain at the load
+ * (current); for a tab with no URL yet, the domain they knew (a navigation's), else the stored one (an activation's
+ * fresh entry has none).
  * @param {Entry} stored
  * @param {Entry} live
+ * @param {string | undefined} current
  * @returns {Entry}
  */
-function merged(stored, live) {
+function merged(stored, live, current) {
   /** @type {Entry} */
-  const out = { ...stored, focusStartedAt: live.focusStartedAt, domain: live.domain };
+  const out = { ...stored, focusStartedAt: live.focusStartedAt, domain: live.domain || stored.domain };
+  if (current !== undefined) out.domain = current;
   for (const k of ADDED_UP) out[k] = count(stored[k]) + count(live[k]);
   out.lastVisitedAt = Math.max(count(stored.lastVisitedAt), count(live.lastVisitedAt));
   out.activationTimestamps = [...(stored.activationTimestamps || []), ...(live.activationTimestamps || [])]
@@ -138,12 +148,27 @@ export function ready() {
   loading ??= initTracking().then(() => { retryMs = LOAD_RETRY_MIN_MS; }, e => {
     // swallow: logged; callers go on with the live events until the retry
     console.error('tab tracking init failed', e);
-    setTimeout(() => { loading = null; ready(); }, retryMs);
+    retryTimer = setTimeout(retryNow, retryMs);
     retryMs = Math.min(retryMs * 2, LOAD_RETRY_MAX_MS);
   });
   return loading;
 }
 ready();
+
+/** A failed load's retry, now: a new load (its own failure schedules the next retry, further off). */
+function retryNow() {
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
+  loading = null;
+  return ready();
+}
+
+/**
+ * The load once more for a caller that needs it (a report): the one running, or, while a failed one's retry waits out
+ * its back-off (up to LOAD_RETRY_MAX_MS, though storage may be back by now), a new one at once.
+ * @returns {Promise<void>}
+ */
+export const loadAgain = () => (retryTimer === undefined ? ready() : retryNow());
 
 onTabEvent('created', async (/** @type {chrome.tabs.Tab} */ tab) => {
   if (!state.loaded) await ready();
