@@ -1,5 +1,5 @@
 // Run: node extension/test/component/dispatch-registry.test.mjs
-// src/registry.js (spec §2.1 L4, §4.3 CT3, JS side): ACTIONS = the contract's actions joined with the features'
+// src/registry.js (architecture.md §2.1 L4, §4.3 CT3, JS side): ACTIONS = the contract's actions joined with the features'
 // handlers, checked at import both ways: a contract action without a handler, or a handler the contract doesn't name,
 // throws naming it, so the worker fails at start (the smoke and unit tests see it) instead of answering "Unknown
 // action" in the field. Each case imports the modules in a fresh process (dispatch-registry-child.mjs) under a contract

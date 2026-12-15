@@ -1,5 +1,5 @@
 // Run: node extension/test/chrome/popup.test.mjs   (headless Chrome at process.env.CHROME, else Google Chrome's path)
-// The popup (extension/popup/popup.html, spec §2.1 popup/) in a real page: the extension directory served from
+// The popup (extension/popup/popup.html, architecture.md §2.1 popup/) in a real page: the extension directory served from
 // 127.0.0.1 (module scripts don't load from file://), a chrome.* stub injected before its scripts run that answers
 // the worker's actions and keeps storage, and every request the page makes watched over CDP. Checked: PU1 hostile tab
 // titles, URLs, group names, profile ids and allowlist entries stay text in every view; PU2/PV2 opening and using

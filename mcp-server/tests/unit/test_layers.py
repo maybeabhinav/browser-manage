@@ -1,4 +1,4 @@
-"""The server package's layers (spec §1.5) and its layout rules (X1, X2, the one clamp), from each module's AST. Run: cd mcp-server && uv run python3 tests/unit/test_layers.py"""
+"""The server package's layers (architecture.md §1.5) and its layout rules (X1, X2, the one clamp), from each module's AST. Run: cd mcp-server && uv run python3 tests/unit/test_layers.py"""
 
 # Imports are read from the syntax tree (ast), the only source reading the spec asks for (§1.5: "AST test"), never by
 # regex. Layers, lowest first: shared/gen, core, transport, files, analysis, tools, app/cli; a module imports its own
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PACKAGE = os.path.join(os.path.dirname(os.path.dirname(HERE)), "browser_manage")
 ROOT_NAME = "browser_manage"
 RANK = {"shared": 0, "gen": 0, "core": 1, "transport": 2, "files": 3, "analysis": 4, "tools": 5, "app": 6, "cli": 6}
-# The tools/ modules that are one tool area each (spec §2.3); the rest of tools/ is shared machinery any area may use
+# The tools/ modules that are one tool area each (architecture.md §2.3); the rest of tools/ is shared machinery any area may use
 AREAS = {"tabs", "profiles", "reports", "learning", "page", "script", "capture", "record", "download", "actions", "debug", "sheets", "batch"}
 WRITE_MODES = set("wax+")
 

@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/ct6-invariants.test.mjs
-// [CT6] (spec §4.3, §4.5): every invariant ID in docs/architecture.md appears in some test title
+// [CT6] (architecture.md §4.3, §4.5): every invariant ID in docs/architecture.md appears in some test title
 // ("[ID] <behaviour>"); scripts/lint/invariants.mjs is the checker. It is driven as a black box (its exit status and
 // the IDs it names), on a throwaway copy of the tree for every edit, so the checkout is never touched: it passes on the
 // tree; an ID taken out of every test title fails, naming that ID, also when a longer ID with the same start stays (H1

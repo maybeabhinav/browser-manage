@@ -1,5 +1,5 @@
 // Run: node extension/test/component/platform-cdp-start.test.mjs
-// platform/cdp.js at worker start (spec §2.1 C9): Chrome may have kept this extension's attachments across a worker
+// platform/cdp.js at worker start (architecture.md §2.1 C9): Chrome may have kept this extension's attachments across a worker
 // restart, with their infobar, emulation and screencast, which nothing in the new worker owns. Before the first session
 // is acquired, every attached target gets the leftover cleanups modules registered (onLeftoverCleanup: visible mode's
 // unspoof), then a detach. The world (tabs 1 and 2 attached) is installed by the static import below, before cdp.js loads.

@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-tracking.test.mjs
-// features/tracking/ (spec §2.1 L3, §3.3) through the worker on FakeChrome. MV3 delivers the event that woke the worker
+// features/tracking/ (architecture.md §2.1 L3, §3.3) through the worker on FakeChrome. MV3 delivers the event that woke the worker
 // before any async start-up finishes, so: TK1 the tracking listeners are registered synchronously at import and each
 // awaits the stored state (`ready`); TK2 nothing loaded from storage overwrites what those early events recorded; TK3
 // entries stored in another browser session (another boot id: tab ids were renumbered) carry over only to a tab still

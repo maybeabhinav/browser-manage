@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-debug.test.mjs
-// features/debug/ (spec §2.1 L3: debugCapture, readConsole, readNetwork) through dispatch on FakeChrome. A capture
+// features/debug/ (architecture.md §2.1 L3: debugCapture, readConsole, readNetwork) through dispatch on FakeChrome. A capture
 // pins the tab's debugger session and folds CDP events into per-tab buffers (DEBUG_BUFFER_CAP each, the overflow
 // counted as dropped). DB1 a one-shot capture's timer stops only its own capture, never a newer one (M14), and a tab
 // that closed meanwhile is said so, not taken for a newer capture [R7-J-md10]; DB2 `clear`

@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-read.test.mjs
-// features/read.js and features/upload.js (spec §2.1 L3) through dispatch on FakeChrome. RD1: the upload answers with
+// features/read.js and features/upload.js (architecture.md §2.1 L3) through dispatch on FakeChrome. RD1: the upload answers with
 // the description of the input the files went into, taken on that very input, with the page's count of matching inputs
 // (shadow roots included, counted in the page: WS3's Chrome tests check the count itself; here, that the extension
 // hands it on unchanged). RD2: get_page_text pages as BASE: max_chars, offset and timeout_ms clamped into the contract's

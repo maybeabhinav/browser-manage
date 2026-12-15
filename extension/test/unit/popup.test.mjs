@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/popup.test.mjs
-// The popup's modules in node (spec §2.1 popup/, §3.5): api.js's contract, found through its exports (a failure reply
+// The popup's modules in node (architecture.md §2.1 popup/, §3.5): api.js's contract, found through its exports (a failure reply
 // throws, a good one doesn't), PU1 for views.js's `html` tag (interpolated strings escaped), PU4 (two allowlist edits
 // at once both land: api.updateAllowlist is one read-modify-write at a time), PV2 (importing the modules and using the
 // api reaches no network API: fetch, XHR, WebSocket, EventSource, sendBeacon and Image are fakes that record), and PV1:
@@ -98,7 +98,7 @@ await check('[PF1] [R7-S-4] the profile badge names the browser by core/urls.js 
 
 await check('[PU1] views.js\'s html tag (the renderers\' one way to markup) escapes every interpolated string (&, <, >, ", \')', async () => {
   const tags = Object.entries(modules).flatMap(([f, m]) => (typeof m.html === 'function' ? [[f, m.html]] : []));
-  assert(tags.some(([f]) => f === 'views.js'), 'views.js exports no html tag (spec §2.1: pure renderers through an escaping html tag)');
+  assert(tags.some(([f]) => f === 'views.js'), 'views.js exports no html tag (architecture.md §2.1: pure renderers through an escaping html tag)');
   for (const [f, html] of tags) {
     const hostile = '"><img src=x onerror=\'alert(1)\'>&';
     const out = String(html`<b title="${hostile}">${hostile}</b>`);
@@ -144,7 +144,7 @@ await check('[PV2] loading the popup modules and using the api reached no networ
 // A URL with a host: http(s), ws(s) or ftp followed by a host name, an IP or a ${...} (a host built at run time)
 const URL_RE = /\b(?:https?|wss?|ftp):\/\/(\$\{|[A-Za-z0-9.-]+)/g;
 // Hosts a literal may name: the Sheets paths used on the open tab, github.com (the server's gh PR lookups, check_prs:
-// spec §3.5), and names reserved for docs and tests (RFC 2606/6761)
+// architecture.md §3.5), and names reserved for docs and tests (RFC 2606/6761)
 const allowedHost = h => h === 'docs.google.com' || h === 'github.com' || /^(?:[\w-]+\.)*example\.(?:com|net|org)$|\.(?:test|example|invalid|localhost)$|^localhost$/i.test(h);
 // The text of a line that is code: comment-only lines and trailing comments dropped (a docs link may sit there)
 function codeOf(line, py) {

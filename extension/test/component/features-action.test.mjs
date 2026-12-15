@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-action.test.mjs
-// features/action/ (spec §2.1 L3: browser_action as one pipeline) through dispatch on FakeChrome. AC1: every BASE
+// features/action/ (architecture.md §2.1 L3: browser_action as one pipeline) through dispatch on FakeChrome. AC1: every BASE
 // validation row (quality/rewrite-spec.md §2.3, rows 1-11, first match wins) answers BASE's text before any debugger,
 // scripting or mutating chrome call, whatever the debugger variant. AC2: the channel table (CDP on a painting tab; the
 // DOM path for mouse input on a hidden tab; real CDP mouse on a hidden tab with real=true or in visible mode; CDP keys

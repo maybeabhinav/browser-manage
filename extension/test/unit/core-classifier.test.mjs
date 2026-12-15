@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/core-classifier.test.mjs
-// core/classifier.js (spec §2.1 L0): what the popup and the worker share about tabs: the memory-hog list, a tab's feature
+// core/classifier.js (architecture.md §2.1 L0): what the popup and the worker share about tabs: the memory-hog list, a tab's feature
 // vector, and the dispose classifier (nearest centroid over the decision log, with a cold start). Its numbers come from
 // the contract's rules.json, which the server reads too (CL1); features.fixture.json is the vector both sides must
 // compute from one tracking entry (CL2; mcp-server/tests/unit/test_classifier.py reads the same file). Invariants CL1–CL2.

@@ -1,4 +1,4 @@
-// chrome-bridge (spec §4.1, real-browser layer): a throwaway headless Chrome, a CDP client for it, and a chrome.* for the
+// chrome-bridge (architecture.md §4.1, real-browser layer): a throwaway headless Chrome, a CDP client for it, and a chrome.* for the
 // worker's modules in node whose debugger, scripting and tabs.get reach one real background tab of that Chrome.
 // Everything else (runtime, alarms, storage, events, windows, groups) is FakeChrome's (test/harness/fake-chrome.mjs).
 // - launchChrome({ dir }): headless Chrome on a fresh profile in dir, DevTools on a port Chrome picks; never the user's

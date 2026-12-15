@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/se2-eval.test.mjs
-// [SE2] (spec §3.4, §1.4): no code the extension hands the page is built from a template literal outside pageCall()
+// [SE2] (architecture.md §3.4, §1.4): no code the extension hands the page is built from a template literal outside pageCall()
 // (gen/page.js functions applied to JSON-encoded arguments). A contract check over source by nature, like PV1
 // (test/unit/popup.test.mjs): the rewrite's code (extension/src/{core,platform,services,features}, dispatch.js,
 // registry.js, worker.js, popup/; BASE's flat src/*.js go at the swap, src/gen is generated) is read with comments and

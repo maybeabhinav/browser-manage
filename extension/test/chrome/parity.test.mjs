@@ -1,5 +1,5 @@
 // Run: node extension/test/chrome/parity.test.mjs   (headless Chrome at process.env.CHROME, else Google Chrome's path)
-// The real-browser parity sweep (spec §4.4, AC3): every field browser_action's input sub-actions honour (contract
+// The real-browser parity sweep (architecture.md §4.4, AC3): every field browser_action's input sub-actions honour (contract
 // sub_actions.json `honors`) is driven through the action pipeline on three channels against one fixture page, and
 // must change the page the same way on each, or be excused by its `domLimits` reason on the channel that can't:
 //   cdpVisible  debugger present, background tab in visible mode (frames streamed, the tab never focused)

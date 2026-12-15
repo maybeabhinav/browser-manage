@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-navigation.test.mjs
-// services/navigation.js (spec §2.1 L2) on FakeChrome: the wait after a navigation. afterNavigation(tabId, p) waits for
+// services/navigation.js (architecture.md §2.1 L2) on FakeChrome: the wait after a navigation. afterNavigation(tabId, p) waits for
 // the load, then for the DOM to settle, all within p.timeoutMs (clamped as browser_action's timeout_ms); a page still
 // loading at the end is a warning, not an error. followNavigation(tabId, p, out, deadline) adds that wait to an input's
 // result, its warning joined to the input's with "; ", within what is left before the deadline, never more [R6-JS-6].

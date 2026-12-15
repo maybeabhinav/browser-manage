@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/core-urls.test.mjs
-// core/urls.js and core/numbers.js (spec §2.1 L0): which pages the browser keeps extensions out of (rules.browserPage
+// core/urls.js and core/numbers.js (architecture.md §2.1 L0): which pages the browser keeps extensions out of (rules.browserPage
 // in the contract), a URL's domain, the two url/pendingUrl precedences (the only place that reads pendingUrl), and the
 // one clamp. Invariants U1–U2; PF1, the browser's name from its user agent (one rule for the worker and the popup).
 import assert from 'node:assert';

@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-tracking-marks.test.mjs
-// features/tracking/ (spec §2.1 L3, §3.3) through the worker on FakeChrome: the marks closeTabs leaves so its closes are
+// features/tracking/ (architecture.md §2.1 L3, §3.3) through the worker on FakeChrome: the marks closeTabs leaves so its closes are
 // logged as the extension's, and the decision queue under a burst of closes. A close of ours that isn't logged (a
 // new-tab page) still drops its mark, so a later tab with that id (ids come back after a browser restart) closed by the
 // user is 'manual'; a burst of closes is written as it comes (an eager flush), not after the debounce, with every close

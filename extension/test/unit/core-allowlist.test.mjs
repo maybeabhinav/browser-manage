@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/core-allowlist.test.mjs
-// core/allowlist.js (spec §2.1 L0): hostAllowed(host, list), the script allowlist rule run_script and download apply.
+// core/allowlist.js (architecture.md §2.1 L0): hostAllowed(host, list), the script allowlist rule run_script and download apply.
 // A list entry allows its own host and its true subdomains, '*' allows every host, and a stored value that isn't a list
 // (corrupt) allows nothing. Invariants AL1–AL3.
 import assert from 'node:assert';

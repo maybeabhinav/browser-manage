@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-handles-match.test.mjs
-// features/handles.js (spec §2.1 L3) through dispatch on FakeChrome: how browser_tab finds and keeps a handle's tab.
+// features/handles.js (architecture.md §2.1 L3) through dispatch on FakeChrome: how browser_tab finds and keeps a handle's tab.
 // Names are case-folded; a match is a case-insensitive glob over the URL; several matching tabs: the one in the handle's
 // group, then the most recently used, with how many matched; a second handle opened into a group joins it (by title);
 // a bound tab the user navigated away is returned as it is, with a warning; tab events keep handles right (a navigation

@@ -1,6 +1,6 @@
 """transport/ (profiles, sock, client) on a FakeClock and a fake AF_UNIX world (TR1, TR2, TR4-TR7), BASE's after-timeout goldens. Run: cd mcp-server && uv run python3 tests/unit/test_transport.py"""
 
-# No real socket and no wall clock: ExtensionClient gets the FakeClock and fake_net's socket factory (spec §2.3), the
+# No real socket and no wall clock: ExtensionClient gets the FakeClock and fake_net's socket factory (architecture.md §2.3), the
 # registry is a real file in a private run dir (TAB_MANAGER_DIR, set before the transport imports), and the socket paths
 # it names are real socket inodes there (the client owner-checks them before connecting, TR7).
 import atexit
@@ -116,7 +116,7 @@ def make_client(clock: fakes.FakeClock, net: FakeNet, server_version: str | None
         elif name in ("registry", "registry_file", "registry_path"):
             kw[name] = REGISTRY
     assert "clock" in kw and any(v == net.socket for v in kw.values()), \
-        f"ExtensionClient{inspect.signature(client.ExtensionClient)} must take the clock and the socket factory (spec §2.3)"
+        f"ExtensionClient{inspect.signature(client.ExtensionClient)} must take the clock and the socket factory (architecture.md §2.3)"
     return client.ExtensionClient(**kw)
 
 

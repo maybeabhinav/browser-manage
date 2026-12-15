@@ -1,8 +1,8 @@
 // Run: node extension/test/component/dispatch.test.mjs
-// src/dispatch.js (spec §2.1 L4/L5) on FakeChrome, through the worker: dispatch(action, payload, ctx) → the wire value,
+// src/dispatch.js (architecture.md §2.1 L4/L5) on FakeChrome, through the worker: dispatch(action, payload, ctx) → the wire value,
 // guards in BASE's order: unknown action · source (a popup-only action refused from native) · browser-page refusal
 // (inPage) · focus gate (focus trait) · ensureLoaded (inPage) · run · normalise (Failure → wire, gone rewrite, `loaded`
-// note) / classify(throw). The traits come from the contract (spec §1.2, §3.6, §3.7), so the sweeps here iterate the
+// note) / classify(throw). The traits come from the contract (architecture.md §1.2, §3.6, §3.7), so the sweeps here iterate the
 // contract: an action added there is swept with no edit here. DI1: dispatch never rejects.
 import assert from 'node:assert';
 import { RULES, ACTIONS, ACTION_NAMES, LOAD_WAIT_MS } from '../../src/gen/contract.js';
@@ -38,7 +38,7 @@ await check('[guards 1] an unknown action, prototype names included, answers BAS
 
 await check('[guards 2] a popup-only action (contract source: popup) is refused from native: no write, no rename sent', async () => {
   const popupOnly = ACTION_NAMES.filter(a => ACTIONS[a].source === 'popup');
-  assert.ok(popupOnly.includes('setProfileName'), 'setProfileName is popup-only in the contract (spec §2.1 PF)');
+  assert.ok(popupOnly.includes('setProfileName'), 'setProfileName is popup-only in the contract (architecture.md §2.1 PF)');
   for (const action of popupOnly) {
     const i = fake.log.length, sent = fake.port.messages.length;
     const r = await call(action, { name: 'agent' }, NATIVE);

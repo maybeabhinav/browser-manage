@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/page_gen.test.mjs
-// scripts/gen/page.mjs (spec §1.3: BASE's gen-page.mjs moved, same grammar and errors) writes extension/src/gen/page.js
+// scripts/gen/page.mjs (architecture.md §1.3: BASE's gen-page.mjs moved, same grammar and errors) writes extension/src/gen/page.js
 // from extension/page-src, and, from page-src/server/, mcp-server/browser_manage/gen/page_fns.py (D7: the server's
 // in-page sources as Python strings, 3.9 syntax). Checked here: the generator's rules on small in-memory sources
 // (BASE's cases), that both checked-in outputs are current and self-contained, page_fns.py's strings (escaping, the

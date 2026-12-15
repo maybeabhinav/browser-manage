@@ -1,5 +1,5 @@
 // Run: node extension/test/component/platform-cdp.test.mjs
-// platform/cdp.js (spec §2.1 L1, §3.3) on FakeChrome: the one owner of chrome.debugger. One attachment per tab shared by
+// platform/cdp.js (architecture.md §2.1 L1, §3.3) on FakeChrome: the one owner of chrome.debugger. One attachment per tab shared by
 // every caller (refcounted), kept for IDLE_DETACH_MS after its last use unless pinned; pins per owner; JS dialogs known
 // from the Page events; timeouts. Invariants C1–C8 (C9 worker start: platform-cdp-start.test.mjs; C10 no debugger API:
 // platform-cdp-missing.test.mjs). withDebugger(tabId, fn(cmd), { keep, allowDialog }); cmd(method, params, ms, label).

@@ -1,7 +1,7 @@
 // Run: node extension/test/chrome/capture.test.mjs   (headless Chrome at process.env.CHROME, else Google Chrome's path)
 // Screenshots, viewport emulation and hidden-tab input through the worker's dispatch on the chrome bridge, with two tabs
 // of one fixture page served from 127.0.0.1: tab 1 a visible target (the active tab), tab 2 a background target, which
-// Chrome reports as hidden and which reproduces the hidden-tab input hang (spec §4.8: BASE capture.test's assertions).
+// Chrome reports as hidden and which reproduces the hidden-tab input hang (architecture.md §4.8: BASE capture.test's assertions).
 // Checked: crops (selector, ref, clip) on both tabs with every scroll position put back (CP2), full-page tiles, the size
 // limits refused before the browser renders (CP1), viewport emulation (390/768/1440, mobile, status, reset, the user
 // cancelling the infobar), the hidden tab's input routes (AC2: keys and typing as real CDP input, mouse input as DOM

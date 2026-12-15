@@ -1,5 +1,5 @@
 // Run: node extension/test/component/platform-store.test.mjs
-// platform/store.js (spec §2.1 L1, §3.3) on FakeChrome: the one owner of chrome.storage. key(name, { area, fallback,
+// platform/store.js (architecture.md §2.1 L1, §3.3) on FakeChrome: the one owner of chrome.storage. key(name, { area, fallback,
 // validate }) → { get, update(fn), set }: one queue per storage key, so read-modify-writes never lose each other's work;
 // a failed write leaves the value as it was; a stored value that fails validate reads as the fallback. bootId(): this
 // browser session's id, kept in storage.session. Invariants ST1–ST3. A change another page makes while a write is on

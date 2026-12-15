@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-download.test.mjs
-// features/download.js (spec §2.1 L3: download) through dispatch on FakeChrome. Page mode fetches with the page's own
+// features/download.js (architecture.md §2.1 L3: download) through dispatch on FakeChrome. Page mode fetches with the page's own
 // session through run_script's path; extension mode, when the page's fetch fails, fetches from the worker. DL1:
 // timeout_ms (clamped into the contract's DOWNLOAD_TIMEOUT_MS range) is one budget for finding the element and both
 // modes, so a slow find leaves the fetch only what is left and the call ends within it. DL2: the size cap is the

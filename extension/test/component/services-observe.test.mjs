@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-observe.test.mjs
-// services/observe.js (spec §2.1 L2) on FakeChrome: watching a tab around an action. observeAround(tabId, { report,
+// services/observe.js (architecture.md §2.1 L2) on FakeChrome: watching a tab around an action. observeAround(tabId, { report,
 // target }, run(watch)) takes the page snapshot before, listens for the tabs the action opens, its navigation and a JS
 // dialog, and watch.changes() takes the second snapshot and diffs the two. Snapshots run in the isolated world (no
 // debugger). Invariants O1 (listeners removed on every path) and O2 (a failed snapshot never fails the action).

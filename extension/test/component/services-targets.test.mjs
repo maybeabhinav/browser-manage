@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-targets.test.mjs
-// services/targets.js (spec §2.1 L2) on FakeChrome: what an action targets. refSelector/targetSelector turn read_page refs
+// services/targets.js (architecture.md §2.1 L2) on FakeChrome: what an action targets. refSelector/targetSelector turn read_page refs
 // ("ref_12", "12", 12) into selectors; notFound says what the agent hears when the target is not on the page;
 // resolveTextTarget(tabId, q) marks the element a click text=... means (markByText, in the page) so the click goes
 // through the selector path, and release() removes the mark. Invariants TG1–TG2.

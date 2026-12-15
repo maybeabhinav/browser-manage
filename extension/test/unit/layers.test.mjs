@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/layers.test.mjs
-// The extension's layers (spec §1.4, §3.8), from the `import … from` lines of extension/src (no dependencies):
+// The extension's layers (architecture.md §1.4, §3.8), from the `import … from` lines of extension/src (no dependencies):
 //   L0 core/, gen/ (pure)  L1 platform/ (the only chrome.* users)  L2 services/  L3 features/  L4 dispatch.js, registry.js
 //   L5 worker.js
 // A module imports only its own layer or lower; a feature imports no other feature (modules of one feature's own folder
@@ -18,7 +18,7 @@ import { check, finish } from './core-kit.mjs';
 
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url));
 
-// The modules WS1 delivers (spec §2.1 L0–L2): the layout is not empty, so the checks below check something
+// The modules WS1 delivers (architecture.md §2.1 L0–L2): the layout is not empty, so the checks below check something
 const WS1_MODULES = [
   'core/errors.js', 'core/async.js', 'core/numbers.js', 'core/urls.js', 'core/keys.js', 'core/classifier.js', 'core/allowlist.js',
   'core/diff.js', 'platform/cdp.js', 'platform/scripting.js', 'platform/tabs.js', 'platform/store.js', 'services/loader.js',

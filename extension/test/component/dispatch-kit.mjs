@@ -1,12 +1,12 @@
-// Test helper (not a test) for the component tests of the extension's top layers (spec §1.4 L3–L5): src/features/**,
+// Test helper (not a test) for the component tests of the extension's top layers (architecture.md §1.4 L3–L5): src/features/**,
 // src/registry.js, src/dispatch.js and src/worker.js, driven as the extension drives them. startWorker(world) installs
 // the virtual clock and FakeChrome (platform-kit), imports src/worker.js (it wires the native port, the popup's
 // runtime.onMessage and the alarms at import) and src/dispatch.js, lets the worker start, clears the call log; then a
 // check calls dispatch(action, payload, ctx) with ctx {source: 'native'} (an agent through the host) or {source:
-// 'popup'} (a human in the popup). Checks are titled with the invariant they prove ("[DI1] ...", spec §4.5).
+// 'popup'} (a human in the popup). Checks are titled with the invariant they prove ("[DI1] ...", architecture.md §4.5).
 // BM_DISPATCH_ENTRY=<path> runs the same checks against another module that exports dispatch and starts its worker at
 // import: BASE's extension/src/main.js (the oracle, where BASE has the behaviour), or a stub answering nothing, against
-// which every check must fail (spec §4.5 step 5).
+// which every check must fail (architecture.md §4.5 step 5).
 import assert from 'node:assert';
 import process from 'node:process';
 import { resolve } from 'node:path';
@@ -49,7 +49,7 @@ export const json = v => (v === undefined ? undefined : JSON.parse(JSON.stringif
 export const text = v => JSON.stringify(v);
 
 const FAILURE_FIELDS = new Set(RULES.failureFields);
-// A wire failure (spec §3.1): an object with a string error, every other key a contract failure field
+// A wire failure (architecture.md §3.1): an object with a string error, every other key a contract failure field
 export function isWireFailure(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v) && typeof v.error === 'string'
     && Object.keys(v).every(k => k === 'error' || FAILURE_FIELDS.has(k));
@@ -58,7 +58,7 @@ export function assertFailure(v, message) {
   assert.ok(isWireFailure(v), `${message ?? 'a failure'}: ${text(v)}`);
 }
 
-// Calls that moved the user's focus: a tab made active (updated or created so), a window focused (spec §3.6)
+// Calls that moved the user's focus: a tab made active (updated or created so), a window focused (architecture.md §3.6)
 export function focusChanges(fake, since = 0) {
   return fake.log.slice(since).filter(e => (e.api === 'tabs.update' && e.args?.[1]?.active)
     || (e.api === 'windows.update' && e.args?.[1]?.focused) || (e.api === 'tabs.create' && e.args?.[0]?.active)
@@ -77,7 +77,7 @@ export function inPageByContract(action, p) {
   throw new Error(`inPage form this test doesn't know: ${text(t)}`);
 }
 
-// Per action, the payloads a sweep sends besides tabId (spec §2.3: sweeps iterate the contract, never a hand list, so an
+// Per action, the payloads a sweep sends besides tabId (architecture.md §2.3: sweeps iterate the contract, never a hand list, so an
 // action missing here still gets {tabId}): one per inPage branch where inPage depends on the payload, small waits
 const SUB_SAMPLES = {
   click: { selector: '#b' }, type: { selector: '#a', text: 'x' }, key: { key: 'Enter' }, scroll: {}, activate: {},
@@ -102,7 +102,7 @@ export const samplePayloads = tabId => Object.keys(ACTIONS)
   .flatMap(action => (SAMPLES[action] ?? [{}]).map(p => [action, { tabId, ...p }]));
 
 // The payloads that would take focus, from the contract's focus traits: an action's {whenKey} set, a sub-action's
-// focus: true (spec §3.6)
+// focus: true (architecture.md §3.6)
 export const focusPayloads = tabId => [
   ...Object.entries(ACTIONS).filter(([, a]) => a.focus?.whenKey)
     .map(([action, a]) => [action, { tabId, ...(SAMPLES[action]?.[0] ?? {}), [a.focus.whenKey]: true }]),

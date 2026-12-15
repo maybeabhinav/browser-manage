@@ -1,5 +1,5 @@
 // Run: node extension/test/component/dispatch-worker.test.mjs
-// src/worker.js (spec §1.4 L5, §2.1 L4/L5): what it wires at import, seen from outside. The native port: a host
+// src/worker.js (architecture.md §1.4 L5, §2.1 L4/L5): what it wires at import, seen from outside. The native port: a host
 // message {id, action, payload} runs dispatch with source native and answers {id, result} (sizedReply); identify, sent
 // on connect, carries browser (PF1: Edg/ → edge, else chrome), profile, name, version and protocol (N5). The popup:
 // runtime.onMessage takes BASE's message shape {action, ...payload} (popup/api.js sends it), runs the same dispatch with

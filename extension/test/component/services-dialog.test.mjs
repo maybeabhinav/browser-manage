@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-dialog.test.mjs
-// services/dialog.js (spec §2.1 L2) on FakeChrome: JS dialogs around browser_action. raceDialog(tabId, action, run(stop))
+// services/dialog.js (architecture.md §2.1 L2) on FakeChrome: JS dialogs around browser_action. raceDialog(tabId, action, run(stop))
 // races an input against a dialog opening in its tab: the action ends as soon as one opens (a dialog blocks the page, and
 // the input with it) and stop.dialog tells the rest of the input not to send; handleDialog answers the open dialog.
 // Invariants DG1–DG2.

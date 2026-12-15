@@ -1,8 +1,8 @@
 // @ts-check
-// The extension's error model (spec §3.1): a handler signals failure only with fail() (a frozen, branded Failure whose
-// own keys are its wire keys, in order); anything thrown becomes one through classify(); toWire() gives what the
-// native caller reads. The error classes the platform layer throws live here too, so every layer can tell them apart
-// by class instead of by message text. Pure: no chrome.*, nothing runs at import.
+// The extension's error model (architecture.md §3.1): a handler signals failure only with fail() (a frozen, branded
+// Failure whose own keys are its wire keys, in order); anything thrown becomes one through classify(); toWire() gives
+// what the native caller reads. The error classes the platform layer throws live here too, so every layer can tell
+// them apart by class instead of by message text. Pure: no chrome.*, nothing runs at import.
 import { RULES } from '../gen/contract.js';
 
 /** @typedef {Readonly<{ error: string, [field: string]: unknown }>} Failure */

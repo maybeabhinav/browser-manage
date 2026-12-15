@@ -1,6 +1,7 @@
 """One request over a host's Unix socket: connect, send a line, read the reply line, within one deadline."""
 
-# Only transport/ opens sockets (spec §1.5); time comes from an injected Clock, so tests drive deadlines on a FakeClock
+# Only transport/ opens sockets (architecture.md §1.5); time comes from an injected Clock, so tests drive deadlines on a
+# FakeClock
 import socket
 from collections.abc import Callable
 from typing import Protocol

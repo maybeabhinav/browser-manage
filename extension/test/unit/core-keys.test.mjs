@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/core-keys.test.mjs
-// core/keys.js (spec §2.1 L0): the key events real CDP input sends, as a US keyboard would. keyEvent(spec, isMac) →
+// core/keys.js (architecture.md §2.1 L0): the key events real CDP input sends, as a US keyboard would. keyEvent(spec, isMac) →
 // { base (keyDown and keyUp), extra (keyDown only) }; charEvent(ch) → { ev, text } | null; selectAllEvent(isMac).
 // Invariants K1–K3; the rest pins BASE's tables (keys.test.mjs, the agents' keys of four weeks of transcripts).
 import assert from 'node:assert';

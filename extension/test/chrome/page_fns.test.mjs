@@ -1,6 +1,6 @@
 // Run: node extension/test/chrome/page_fns.test.mjs   (headless Chrome at process.env.CHROME, else Google Chrome's path)
 // The in-page functions as the generator writes them (extension/src/gen/page.js, and the server's sources in
-// mcp-server/browser_manage/gen/page_fns.py), called by name in a real page served from 127.0.0.1 (spec §2.1 page-src,
+// mcp-server/browser_manage/gen/page_fns.py), called by name in a real page served from 127.0.0.1 (architecture.md §2.1 page-src,
 // §4.4's PS fixtures): PS1 which element click text= marks, PS2 DOM type with clear, PS3 pageEval running code once,
 // W1 one matcher (lib/text.js): click text= and wait_for agree on lower-case needles and keep v3.5.0's case split on
 // capitals, every server function parsing in a page and the five Sheets functions behaving as BASE's snippets (D7,

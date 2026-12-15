@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-read-wait-pump.test.mjs
-// waitFor's frame pump (features/read.js → services/wait.js, spec §2.1 L2–L3) through dispatch on FakeChrome. A hidden
+// waitFor's frame pump (features/read.js → services/wait.js, architecture.md §2.1 L2–L3) through dispatch on FakeChrome. A hidden
 // tab paints no frames of its own, so wait_for pumps one per poll (paint, default on); never into the active tab of the
 // focused window (it paints already), nor with paint=false. Here the debugger refuses every attach, so nothing gets
 // painted (`painted: false`), and the pumping stops after 3 failures in a row instead of asking on every poll. Ported

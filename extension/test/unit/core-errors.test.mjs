@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/core-errors.test.mjs
-// core/errors.js (spec §2.1 L0, §3.1): fail() makes a frozen, branded Failure from a message and failure fields; toWire
+// core/errors.js (architecture.md §2.1 L0, §3.1): fail() makes a frozen, branded Failure from a message and failure fields; toWire
 // turns it into BASE's wire answer ({error, ...fields}, error first) and leaves data alone; classify(thrown, action) turns
 // whatever a handler throws into a Failure and never throws itself. Invariants E1–E4.
 import assert from 'node:assert';

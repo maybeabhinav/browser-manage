@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-debug-events.test.mjs
-// features/debug/events.js's CDP event reducer (spec §2.1 L3) through dispatch on FakeChrome: a capture folds the debugger's
+// features/debug/events.js's CDP event reducer (architecture.md §2.1 L3) through dispatch on FakeChrome: a capture folds the debugger's
 // console and network events into entries, read back with readConsole / readNetwork. Console arguments read as text
 // (object and array previews included), levels as the capture lists them, lines counted from 1, the page's own frame as
 // the location when another extension wraps console.*; a request's lifecycle (status, size, duration, redirects,

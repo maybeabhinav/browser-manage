@@ -1,10 +1,10 @@
 // Run: node extension/test/component/dispatch-goldens.test.mjs
-// The extension goldens (spec §4.2b, extension/test/golden: recorded on BASE) replayed through the rewrite's worker and
+// The extension goldens (architecture.md §4.2b, extension/test/golden: recorded on BASE) replayed through the rewrite's worker and
 // dispatch (dispatch-golden-entry.mjs), one child process per case, a few at a time: results byte for byte (key order
 // included), the mutating chrome calls in order, the virtual elapsed time where a case says timing: exact
 // (test/harness/golden.mjs compare). The only allowed differences are the extension rows of
 // mcp-server/tests/golden/CHANGES.md, and each must take the form written here. On the same run, three sweeps over
-// every golden (spec §3.1, §3.6): [DI1] no call rejects or crashes; [DI2] no call logs a contract violation (a success
+// every golden (architecture.md §3.1, §3.6): [DI1] no call rejects or crashes; [DI2] no call logs a contract violation (a success
 // carrying a top-level error, i.e. a failure not built with fail()); [FO1] no native call without allowFocus moves focus.
 import assert from 'node:assert';
 import console from 'node:console';
@@ -101,7 +101,7 @@ for (const k of Object.keys(NEW_FORM)) if (!listed.includes(k)) problems.push(`"
 const casesByKey = new Map(cases.map((c, i) => [key(c), i]));
 for (const k of listed) if (!casesByKey.has(k)) problems.push(`CHANGES.md names golden "${k}", which doesn't exist`);
 
-// Focus moves in a call list (spec §3.6); a case is focus-free when it calls only from native and never sets allowFocus
+// Focus moves in a call list (architecture.md §3.6); a case is focus-free when it calls only from native and never sets allowFocus
 const focusMoves = calls => (calls ?? []).filter(e => (e.api === 'tabs.update' && e.args?.[1]?.active)
   || (e.api === 'windows.update' && e.args?.[1]?.focused) || (e.api === 'tabs.create' && e.args?.[0]?.active));
 const focusFree = c => [c, ...(c.then ?? [])].every(s => (s.ctx?.source ?? 'native') === 'native' && s.payload?.allowFocus !== true);

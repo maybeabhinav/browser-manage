@@ -1,5 +1,5 @@
 // Run: node extension/test/component/platform-tabs.test.mjs
-// platform/tabs.js (spec §2.1 L1, §3.6) on FakeChrome: the one owner of chrome.tabs, chrome.windows and chrome.tabGroups.
+// platform/tabs.js (architecture.md §2.1 L1, §3.6) on FakeChrome: the one owner of chrome.tabs, chrome.windows and chrome.tabGroups.
 // getTab (null when gone), editTabs (retries while the user drags a tab), isPainting, waitForComplete, focusTab (the only
 // call that makes a tab active or a window focused). Invariants T1–T4 (T4's other half, that only gated paths call
 // focusTab, is in test/unit/layers.test.mjs and the dispatch sweep).

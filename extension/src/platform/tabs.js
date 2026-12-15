@@ -1,6 +1,7 @@
 // @ts-check
 // The only module that touches chrome.tabs, chrome.windows and chrome.tabGroups. Focus changes happen only in
-// focusTab (dispatch gates every path to it: spec §3.6); no other export sets a tab active or a window focused.
+// focusTab (dispatch gates every path to it: architecture.md §3.6); no other export sets a tab active or a window
+// focused.
 import { sleep } from '../core/async.js';
 import { currentUrl } from '../core/urls.js';
 

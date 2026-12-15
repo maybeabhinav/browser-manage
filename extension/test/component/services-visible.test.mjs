@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-visible.test.mjs
-// services/visible.js and services/viewport.js (spec §2.1 L2, §3.3) on FakeChrome: two modes that live in a pinned
+// services/visible.js and services/viewport.js (architecture.md §2.1 L2, §3.3) on FakeChrome: two modes that live in a pinned
 // debugger session. setVisible(tabId, { ms }) turns fake visible mode on (ms > 0: spoofed visibility, focus emulation,
 // a tiny screencast) or off (ms = 0); setViewport(tabId, { width, height, dpr, mobile } | { reset }) emulates a viewport.
 // Each runs one change at a time per tab (serialByKey) and records its mode only after the step it depends on.

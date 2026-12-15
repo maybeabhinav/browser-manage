@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/core-async.test.mjs
-// core/async.js (spec §2.1 L0, §3.3): withTimeout bounds a promise and leaves no timer behind once it settled (frame pumps
+// core/async.js (architecture.md §2.1 L0, §3.3): withTimeout bounds a promise and leaves no timer behind once it settled (frame pumps
 // call it in hot loops); serialByKey/serialQueue run calls for one key one after another, a failure not stopping the
 // next; mapLimit keeps at most n calls in flight and the results in the items' order. Invariants A1–A3.
 // Timers are node's mock timers (moved by tick() only), so no check waits on the wall clock.

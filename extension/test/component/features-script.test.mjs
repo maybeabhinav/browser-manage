@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-script.test.mjs
-// features/script.js (spec §2.1 L3: runScript, getScriptInfo) through dispatch on FakeChrome. A script runs only on a
+// features/script.js (architecture.md §2.1 L3: runScript, getScriptInfo) through dispatch on FakeChrome. A script runs only on a
 // host the popup's allowlist allows, checked from the tab's URL before anything runs and again in the page right
 // before the script (the tab may have navigated meanwhile, or while a frozen tab was being woken: SC1), and watched from
 // that check until the script is sent (a navigation between the two evaluations: R6-JS-RACE); the page-eval

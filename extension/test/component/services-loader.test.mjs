@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-loader.test.mjs
-// services/loader.js (spec §2.1 L2, §3.7) on FakeChrome: ensureLoaded(tabId) loads a tab the browser discarded or never
+// services/loader.js (architecture.md §2.1 L2, §3.7) on FakeChrome: ensureLoaded(tabId) loads a tab the browser discarded or never
 // loaded since its restart, one tab at a time browser-wide (attaching to many unloaded tabs at once stalled the owner's
 // 150-tab browser), and answers BASE's note, or null when there was nothing to load. ensureLoadedFor(action, payload)
 // does it only for a call whose contract inPage trait holds (LD3; test/unit/layers.test.mjs pins that only dispatch.js

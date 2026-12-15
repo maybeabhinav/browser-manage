@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-capture.test.mjs
-// features/capture.js (spec §2.1 L3, §3.7) through dispatch on FakeChrome. CP1: a capture too big for one image (the
+// features/capture.js (architecture.md §2.1 L3, §3.7) through dispatch on FakeChrome. CP1: a capture too big for one image (the
 // contract's MAX_SIDE_PX per side, MAX_AREA_PX in all, at the page's dpr) is refused before Chrome is asked to render
 // it, at the clip (before any debugger call), the viewport, the crop box or the hidden tab's view; a full-page tile is
 // the tallest that fits those limits and FULL_PAGE_MAX_HEIGHT (an oversized capture can crash the whole browser). The

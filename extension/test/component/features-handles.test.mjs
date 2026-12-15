@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-handles.test.mjs
-// features/handles.js (spec §2.1 L3) through dispatch on FakeChrome: tabHandle (browser_tab), resolveTab (a handle name
+// features/handles.js (architecture.md §2.1 L3) through dispatch on FakeChrome: tabHandle (browser_tab), resolveTab (a handle name
 // in another tool's tab_id) and the getTabs rows' `handle`. A handle's tab id counts only in the browser session that
 // bound it (HD1: the boot id in storage.session; a restart renumbers tabs, so an older id is found again by URL); the
 // default match is the URL's host + path without a trailing slash (HD2); a new url re-points a handle, keeping a match

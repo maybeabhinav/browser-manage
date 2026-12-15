@@ -1,6 +1,6 @@
 // Run: node extension/test/chrome/page.test.mjs   (headless Chrome at process.env.CHROME, else Google Chrome's path)
 // Reading, acting on, uploading to and downloading from a real page through the worker's dispatch on the chrome bridge,
-// one visible tab of a test page served from 127.0.0.1 (spec §4.8: BASE page.test's assertions; the in-page functions
+// one visible tab of a test page served from 127.0.0.1 (architecture.md §4.8: BASE page.test's assertions; the in-page functions
 // pageState and domAction called as extension/src/gen/page.js writes them, platform/cdp.js's withDebugger and evalValue
 // by their API). Checked: read_page (interactive, all, a ref's subtree, truncation, stable refs), find, page text (scope,
 // paging RD2, the textContent fallback), pageState, actions by ref (shadow DOM included) and by text (PS1 which element,

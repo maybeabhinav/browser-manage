@@ -1,7 +1,7 @@
 """The one boundary between tools and the extension: ExtensionPort, and what its calls answer (Ok or ExtFailure)."""
 
 # transport.client.ExtensionClient (the real socket transport) and tests/fakes.FakeExtension both implement
-# ExtensionPort; tools see only this module, never the transport (spec §1.5, §2.3)
+# ExtensionPort; tools see only this module, never the transport (architecture.md §1.5, §2.3)
 from __future__ import annotations
 
 from collections.abc import Mapping

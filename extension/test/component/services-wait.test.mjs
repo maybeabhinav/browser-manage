@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-wait.test.mjs
-// services/wait.js (spec §2.1 L2) on FakeChrome: waitFor(tabId, { selector | ref | text | urlContains, gone, timeoutMs,
+// services/wait.js (architecture.md §2.1 L2) on FakeChrome: waitFor(tabId, { selector | ref | text | urlContains, gone, timeoutMs,
 // paint }) polls the page from the worker (hidden tabs throttle in-page timers) until the condition holds or the time is
 // up. Whether text matches is the page's call (the waitProbe page function, through page-src lib/text.js: the one
 // matcher click text= uses too); the worker passes the text as given. Invariants W1–W2.

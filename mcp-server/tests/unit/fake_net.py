@@ -1,6 +1,6 @@
 """A fake AF_UNIX world on a FakeClock for transport tests: hosts by socket path, scripted answers, every exchange recorded."""
 
-# The transport takes a socket factory and a clock (spec §2.3 transport/sock.py `connect=`), so a host that dribbles,
+# The transport takes a socket factory and a clock (architecture.md §2.3 transport/sock.py `connect=`), so a host that dribbles,
 # hangs, resets or closes is a script here and its waits cost no real time: a recv that would block advances the clock
 # by what the socket's timeout allows and raises socket.timeout, as a real socket does after that long.
 from __future__ import annotations

@@ -1,5 +1,5 @@
 // Run: node extension/test/component/platform-cdp-missing.test.mjs
-// platform/cdp.js in a browser without chrome.debugger (spec §2.1 C10, Firefox-based ones): every entry that needs it
+// platform/cdp.js in a browser without chrome.debugger (architecture.md §2.1 C10, Firefox-based ones): every entry that needs it
 // rejects with DebuggerUnavailableError('missing'), which classify turns into BASE's refusal with unsupported: true;
 // subscriptions are no-ops.
 import assert from 'node:assert';

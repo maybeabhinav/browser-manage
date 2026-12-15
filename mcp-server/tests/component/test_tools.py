@@ -1,4 +1,4 @@
-"""Tool rows of spec §2.3 and their mutants (M21-M25): cleanup categories (AN1, AN2), PR status via gh, search_all_tabs, Sheets, wait_for slices, out_path checks. Run: cd mcp-server && uv run python3 tests/component/test_tools.py"""
+"""Tool rows of architecture.md §2.3 and their mutants (M21-M25): cleanup categories (AN1, AN2), PR status via gh, search_all_tabs, Sheets, wait_for slices, out_path checks. Run: cd mcp-server && uv run python3 tests/component/test_tools.py"""
 
 # Every check runs the tool through run_tool on FakeExtension (a stateful fake Sheet for browser_sheets_write, answering
 # the page-src/server/sheets.js functions by name) and a fake gh first on PATH; numbers come from the contract.

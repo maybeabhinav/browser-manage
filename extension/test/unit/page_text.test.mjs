@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/page_text.test.mjs
-// page-src/lib/text.js (spec §2.1 page-src): normText and textMatch, the one text matcher behind click text=,
+// page-src/lib/text.js (architecture.md §2.1 page-src): normText and textMatch, the one text matcher behind click text=,
 // wait_for/expect_text and find's fallback, loaded straight from page-src (a lib file is a plain ES module). Only what
 // any reading of the spec gives: normText collapses whitespace runs and folds case; textMatch finds an all-lower-case
 // needle in a haystack however its case and whitespace run, and nothing for a missing word or an empty page. Which

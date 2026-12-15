@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-tabs-open.test.mjs
-// features/tabs.js and the tracking checkpoint (spec §2.1 L3) through the worker on FakeChrome. A close that fails
+// features/tabs.js and the tracking checkpoint (architecture.md §2.1 L3) through the worker on FakeChrome. A close that fails
 // leaves its tabs unmarked, so the user's later close of one is theirs ('manual'); createGroup colours a group blue
 // unless told otherwise; the checkpoint alarm counts every tracked open tab as survived for its domain, in one write;
 // openTabs waits for its tabs in parallel within timeout_ms in all (each row says ready and its title), and a timeout

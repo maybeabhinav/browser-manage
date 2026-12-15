@@ -1,5 +1,5 @@
 // Run: node extension/test/component/platform-scripting.test.mjs
-// platform/scripting.js (spec §2.1 L1) on FakeChrome: the one owner of chrome.scripting. runInPage(tabId, fn, args,
+// platform/scripting.js (architecture.md §2.1 L1) on FakeChrome: the one owner of chrome.scripting. runInPage(tabId, fn, args,
 // { ms, world }) runs a page function in the tab's main frame and answers its value; runInFrames does it in every frame.
 // Both are bounded. Invariants S1–S2.
 import assert from 'node:assert';

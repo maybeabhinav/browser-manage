@@ -1,5 +1,5 @@
 // Run: node extension/test/unit/core-diff.test.mjs
-// core/diff.js (spec §2.1 L0): diffState(before, after, extras), what an action changed on the page from two page
+// core/diff.js (architecture.md §2.1 L0): diffState(before, after, extras), what an action changed on the page from two page
 // snapshots ({url, title, dialogs, notes, target, focus, elements, text}, or {url, title, failed} when one failed) and what
 // was heard meanwhile (extras: jsDialog, newTabs, closed). Pure. Invariants DF1–DF4.
 import assert from 'node:assert';

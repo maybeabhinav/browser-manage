@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-tracking-focus.test.mjs
-// features/tracking/ (spec §2.1 L3, §3.3) across a worker restart: a focus that was running when the worker stopped
+// features/tracking/ (architecture.md §2.1 L3, §3.3) across a worker restart: a focus that was running when the worker stopped
 // ends exactly once. The stored active tab's focus comes back with activeTabId, so the next activation ends it, also
 // one that arrived before the stored state loaded (often the event that woke the worker): ended at that activation; a
 // running focus on any other stored entry has no known end and is dropped. The entries are written with this browser

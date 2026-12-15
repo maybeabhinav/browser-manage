@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-tabs.test.mjs
-// features/tabs.js (spec §2.1 L3, §3.7) through dispatch on FakeChrome. TB1: the memory scan (getTabsWithMemory) never
+// features/tabs.js (architecture.md §2.1 L3, §3.7) through dispatch on FakeChrome. TB1: the memory scan (getTabsWithMemory) never
 // has more than MEMORY_SCAN_CONCURRENCY debugger attaches in flight (100+ at once stalled the owner's browser), leaves
 // no tab attached when it answers (keep: false, not the idle window), and never attaches to a discarded or unloaded tab
 // (attaching reloads it) or a browser/extension page. TB2: closeTabs lists ids already gone as alreadyClosed instead of

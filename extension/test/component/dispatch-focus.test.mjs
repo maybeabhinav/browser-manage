@@ -1,5 +1,5 @@
 // Run: node extension/test/component/dispatch-focus.test.mjs
-// Focus (spec §3.6): the user's window and tab change focus only in platform/tabs.focusTab, and only on paths dispatch
+// Focus (architecture.md §3.6): the user's window and tab change focus only in platform/tabs.focusTab, and only on paths dispatch
 // gates by the contract's focus traits: openTabs {whenKey: active} (dispatch), sub-action activate (the action pipeline,
 // after validation, as BASE: AC4). A native call needs allowFocus === true; a popup call is a human. FO1 sweeps every
 // contract action and sub-action from native without allowFocus; FO2: visible mode and hidden-tab input (focus

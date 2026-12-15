@@ -2,7 +2,7 @@
 
 # Imported first by every WS5 test file (before browser_manage): it points TAB_MANAGER_DIR at a fresh private dir, sets
 # TZ=UTC (record status and console times print local times) and puts a fake `gh` first on PATH, so no test ever reaches
-# the live run dir, GitHub or the machine's zone. Tools get everything through ToolContext (spec §2.3): no test patches a
+# the live run dir, GitHub or the machine's zone. Tools get everything through ToolContext (architecture.md §2.3): no test patches a
 # module of the server.
 import contextlib
 import io

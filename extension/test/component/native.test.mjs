@@ -1,5 +1,5 @@
 // Run: node extension/test/component/native.test.mjs
-// platform/native.js (spec §2.1 L1, WS4): the native port to the host. On FakeChrome with the virtual clock, every
+// platform/native.js (architecture.md §2.1 L1, WS4): the native port to the host. On FakeChrome with the virtual clock, every
 // chrome.runtime.connectNative giving a fresh port the test drives (messages in, disconnects) and inspects (what was
 // posted, whether it was still open). Invariants N1-N5. Each check imports its own copy of the module (a query string),
 // so one check's port and backoff never leak into the next.

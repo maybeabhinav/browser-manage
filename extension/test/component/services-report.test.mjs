@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-report.test.mjs
-// services/report.js (spec §2.1 L2; result shapes in quality/rewrite-spec.md §2.3) on FakeChrome: an action with its
+// services/report.js (architecture.md §2.1 L2; result shapes in quality/rewrite-spec.md §2.3) on FakeChrome: an action with its
 // change report. reportAround(tabId, q, act, { nav, timeoutMs, target, actionKeys, pause }) watches the tab around act(),
 // follows a navigation the input started, waits for expect_* within what is left of timeout_ms, and assembles the result
 // in the key order agents read. Invariants RP1–RP3.

@@ -1,5 +1,5 @@
 // Run: node extension/test/component/features-review.test.mjs
-// WS2 cross-review regressions on one worker (spec §3.3, §3.6): the tab event that wakes the worker reaches a bound
+// WS2 cross-review regressions on one worker (architecture.md §3.3, §3.6): the tab event that wakes the worker reaches a bound
 // handle (the handle listeners wait for the startup read); two gets of a new handle name at once open one tab (one
 // name's gets run one after another); a call whose ctx names no source gets the agent gates (fail closed); a closed tab
 // on host `__proto__` gets its own domain stats and never touches Object.prototype.

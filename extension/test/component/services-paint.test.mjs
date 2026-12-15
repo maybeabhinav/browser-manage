@@ -1,5 +1,5 @@
 // Run: node extension/test/component/services-paint.test.mjs
-// services/paint.js (spec §2.1 L2) on FakeChrome: frames for hidden tabs and the waits after a load. paintWhile(tabId,
+// services/paint.js (architecture.md §2.1 L2) on FakeChrome: frames for hidden tabs and the waits after a load. paintWhile(tabId,
 // fn) keeps a hidden tab painting while fn runs (a tiny screencast of its own, or visible mode's stream when that is on);
 // settle(tabId, { budgetMs }) waits for the DOM to stop changing, within the budget. Invariants PT1–PT2.
 import assert from 'node:assert';
