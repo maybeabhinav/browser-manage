@@ -4,7 +4,7 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
 the tag matches the manifest and the version has a section here).
 
-## Unreleased
+## 4.0.1 (2026-12-15)
 
 - Extension: an in-page call on a discarded or never-loaded tab whose turn in the one-at-a-time load queue comes after
   the 20 s load wait is refused as retryable, with nothing loaded or done (it used to act after the server had already
