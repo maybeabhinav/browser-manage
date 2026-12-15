@@ -95,11 +95,13 @@ jobs:
         run: scripts/test.sh chrome
 
   page-coverage:
-    # page-src's coverage in the Chrome tests' pages (report only, spec §4.6). Its helper is a second CDP client on every
-    # page, which can disturb real input in the visible-mode parity sweep, so it runs apart from the required node-chrome
-    # jobs and is not a required check
+    # page-src's coverage in the Chrome tests' pages (report only, architecture.md §4.6). Its helper is a second CDP
+    # client on every page, which can disturb real input in the visible-mode parity sweep, so it runs apart from the
+    # required node-chrome jobs and is not a required check. continue-on-error: a red one (a flake) shows in the log
+    # but leaves the run green, so it never blocks a release (release.yml's provenance gate reads the run's conclusion)
     runs-on: macos-15
     timeout-minutes: 10
+    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -229,8 +231,9 @@ jobs:
     # D10: every curated mutant (scripts/mutants.json) must make its named tests fail, on Linux and macOS (a kill can
     # depend on the OS: M19c died on macOS only). On a PR into main: the mutants the PR touches (`mutate.py
     # --only-touched`: their file or tests, their entry, a generator or harness they use; all of them when mutate.py or
-    # test.sh changed), so a survivor shows before the merge, not at release. Weekly and on demand: all of them. Not a
-    # required check by name; the release workflow runs every mutant before anything is published
+    # test.sh changed), so a survivor shows before the merge, not at release. Weekly and on demand: all of them.
+    # Recommended as required checks on main ("mutants (ubuntu-24.04)", "mutants (macos-15)"; the owner decides): don't
+    # rename the job or its matrix. The release workflow runs every mutant before anything is published
     if: >-
       github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.base_ref == 'main')

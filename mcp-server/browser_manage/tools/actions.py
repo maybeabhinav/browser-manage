@@ -6,8 +6,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any, TypeGuard
 
 from browser_manage.core.results import Args, Content, Failed, fail, text
-from browser_manage.shared.contract import (PAINT_MS_MAX, PAINT_MS_MIN, PAYLOAD_SCHEMAS, SCROLL_DELTA_Y, SUB_ACTIONS,
-                                            VISIBLE_MS_MAX, ActionPayload)
+from browser_manage.gen.contract_types import PAYLOAD_SCHEMAS, ActionPayload
+from browser_manage.shared.contract import PAINT_MS_MAX, PAINT_MS_MIN, SCROLL_DELTA_Y, SUB_ACTIONS, VISIBLE_MS_MAX
 
 from .context import ToolContext, ask
 from .registry import tool

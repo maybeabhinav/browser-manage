@@ -13,8 +13,9 @@ from urllib.parse import unquote, urlsplit
 from browser_manage.core.numbers import MIB, clamp
 from browser_manage.core.reply import ExtFailure
 from browser_manage.core.results import Args, Content, Failed, data_url_bytes, fail, text
+from browser_manage.gen.contract_types import DownloadPayload, DownloadReply
 from browser_manage.shared.contract import (DOWNLOAD_MAX_BYTES, DOWNLOAD_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS_MAX,
-                                            DOWNLOAD_TIMEOUT_MS_MIN, DownloadPayload, DownloadReply)
+                                            DOWNLOAD_TIMEOUT_MS_MIN)
 
 from .context import ToolContext, ask_raw, checked, reply_fields
 from .registry import tool

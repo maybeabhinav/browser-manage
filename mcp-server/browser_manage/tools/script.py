@@ -5,8 +5,9 @@ import json
 
 from browser_manage.core.numbers import clamp
 from browser_manage.core.results import Args, Content, Failed, as_json, data_url_bytes, fail, text
+from browser_manage.gen.contract_types import RunScriptReply
 from browser_manage.shared.contract import (SCRIPT_RESULT_CAP, SCRIPT_TIMEOUT_MS, SCRIPT_TIMEOUT_MS_MAX,
-                                            SCRIPT_TIMEOUT_MS_MIN, RunScriptReply)
+                                            SCRIPT_TIMEOUT_MS_MIN)
 
 from .context import ToolContext, ask, ask_raw, checked, reply_fields
 from .registry import tool

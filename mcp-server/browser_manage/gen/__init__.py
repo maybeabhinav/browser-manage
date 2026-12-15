@@ -1,1 +1,1 @@
-"""Generated modules (scripts/gen): the in-page function sources the server runs in tabs."""
+"""Generated modules (scripts/gen), the server's only: the contract's typed boundary, the in-page sources."""

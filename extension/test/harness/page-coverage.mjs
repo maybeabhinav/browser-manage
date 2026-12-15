@@ -1,9 +1,10 @@
-// page-coverage (TP-T2, spec §4.6): how much of page-src the headless-Chrome tests run, from V8's precise coverage in
+// page-coverage (TP-T2, architecture.md §4.6): how much of page-src the headless-Chrome tests run, from V8's precise coverage in
 // the pages themselves (page.js's functions run inside tabs, where node's coverage can't see them). Report only.
 // - startPageCoverage(wsUrl, outFile) (chrome-bridge.mjs's launchChrome, when BM_PAGE_COVERAGE names a dir): a helper
 //   process of its own attaches to every page target of that Chrome (open now or later) and starts
 //   Profiler.startPreciseCoverage (block counts), and folds what ran into its totals: before each navigation a test
-//   makes through the bridge (a document's coverage is lost with it), every TAKE_EVERY_MS, and at the end. The
+//   makes through the bridge (a document's coverage is lost with it), every TAKE_EVERY_MS, and at the end. Every page
+//   is asked at once, and an answer that comes after a take stopped waiting still folds in (takeAll). The
 //   pre-navigation takes go over HTTP to the helper's `url` (takeAt), so a test's child processes on the same Chrome
 //   (parity.test's) ask the same helper: the bridge passes the url on in BM_PAGE_COVERAGE_TAKE. One helper per Chrome:
 //   a second CDP client stopping its coverage would stop it for every client of that page. flush() is synchronous, so
@@ -25,23 +26,31 @@ const SELF = fileURLToPath(import.meta.url);
 const ROOT = join(dirname(SELF), '..', '..', '..');
 const PAGE_SRC = join(ROOT, 'extension', 'page-src');
 const PAGE_JS = join(ROOT, 'extension', 'src', 'gen', 'page.js');
-// Ceilings only: the helper attaching to Chrome, and the take + write at the end
-const READY_MS = 15000, FLUSH_MS = 10000, POLL_MS = 50, PARENT_POLL_MS = 2000;
+// Ceilings only: the helper attaching to Chrome, and the end's take + late answers + write (the helper writes before
+// the test stops waiting: a timer take in flight, the end's take and LATE_MS fit in FLUSH_MS)
+const READY_MS = 15000, FLUSH_MS = 25000, LATE_MS = 10000, POLL_MS = 50, PARENT_POLL_MS = 2000;
 // How often the helper takes the pages' coverage on its own (a page navigating by itself loses what ran before)
 const TAKE_EVERY_MS = 1000;
-// A take never holds a test up: a page mid-navigation answers takePreciseCoverage only once it loads, so a take that
-// isn't back in TAKE_MS is given up (coverage is report-only; that page's counts since the last take are lost)
-const TAKE_MS = 2000;
+// How long a take waits for the pages' answers before it lets the next one (or the test) go on: the timer's TAKE_MS,
+// one asked for before a navigation ANSWER_MS (a page mid-navigation answers only once it loads). An answer that
+// comes later still folds in, so nothing is dropped unless a page never answers before the end (LATE_MS)
+const TAKE_MS = 2000, ANSWER_MS = 10000;
+// The test's side of an asked-for take: the helper's wait, behind a timer take in flight
+const REQUEST_MS = ANSWER_MS + TAKE_MS;
 
 // ---------- the test process's side ----------
 
-/** p, or a rejection once ms pass first */
-const within = (p, ms) => Promise.race([p, new Promise((_, rej) => { setTimeout(() => rej(new Error(`no answer in ${ms}ms`)), ms); })]);
+/** p, or a rejection once ms pass first (the timer cleared when p settles, so it keeps no process alive) */
+const within = (p, ms) => {
+  let timer;
+  const late = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`no answer in ${ms}ms`)), ms); });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+};
 
 // Have the helper at url fold what ran so far into its totals (before a navigation: a page's coverage is lost with its
-// document); resolves once it has, or after TAKE_MS, or at once when the helper is gone (coverage is report-only)
-export const takeAt = url => globalThis.fetch(url, { signal: AbortSignal.timeout(TAKE_MS) }).then(r => r.text())
-  .catch(() => {}); // swallow: a take never fails or holds up a test
+// document); resolves once it has, or after REQUEST_MS, or at once when the helper is gone (coverage is report-only)
+export const takeAt = url => globalThis.fetch(url, { signal: AbortSignal.timeout(REQUEST_MS) }).then(r => r.text())
+  .catch(() => {}); // swallow: a take never fails a test
 
 // Start the helper on Chrome's DevTools endpoint; resolves once it has attached to the pages open now:
 // { url, take(), flush() }. url is where takeAt asks for a take; flush() is synchronous and waits at most FLUSH_MS for
@@ -79,17 +88,35 @@ export async function startPageCoverage(wsUrl, outFile) {
 // ---------- the helper process ----------
 
 // The helper's takes, one at a time: take() (asked for before a navigation, and the last one) queues behind the one in
-// flight; tick() (the timer's) starts one only when none is in flight or queued, and answers null otherwise, so a page
-// that holds takePreciseCoverage up (TAKE_MS each) never piles timer takes up behind it
+// flight and waits ANSWER_MS for the pages; tick() (the timer's) starts one only when none is in flight or queued,
+// waits TAKE_MS, and answers null otherwise, so a page that holds takePreciseCoverage up never piles timer takes up
+// behind it. run(ms): one take, waiting ms for the answers
 export function takeQueue(run) {
   let taking = Promise.resolve(), queued = 0;
-  const take = () => {
+  const enqueue = ms => {
     queued++;
-    taking = taking.then(() => run()).catch(() => {}).finally(() => { queued--; });
+    taking = taking.then(() => run(ms)).catch(() => {}).finally(() => { queued--; });
     return taking;
   };
-  return { take, tick: () => (queued ? null : take()) };
+  return { take: () => enqueue(ANSWER_MS), tick: () => (queued ? null : enqueue(TAKE_MS)) };
 }
+
+// One take: every page in sessions is asked at once (ask(session) → its coverage) and each answer is folded in as it
+// comes; resolves when all have answered or after waitMs, whichever is first. An answer later than that still folds
+// in: it stays in late (a Set) until it has, and drain(late) waits for those. Chrome resets a page's counts as it
+// answers, so an answer dropped would be that page's coverage lost
+export function takeAll(sessions, ask, fold, waitMs, late) {
+  const answers = [...sessions].map(s => {
+    const answer = ask(s).then(fold, () => {}); // swallow: the page closed or its document went before it answered
+    late.add(answer);
+    void answer.finally(() => late.delete(answer));
+    return answer;
+  });
+  return within(Promise.all(answers), waitMs).catch(() => {}); // swallow: the rest fold in when they come
+}
+
+// Every answer still out (late), waited for up to ms: the end's take, before the counts are written
+export const drain = (late, ms) => within(Promise.all([...late]), ms).catch(() => {}); // swallow: a page that never answers
 
 // The page functions by name: gen/page.js's exports (with their source length, which tells them from a test's own
 // function of the same name) and page-src/server's (the server's, whose source page_fns.py carries)
@@ -175,19 +202,12 @@ async function helper(wsUrl, outFile, parentPid) {
   ws.onclose = () => process.exit(0);
   await send('Target.setDiscoverTargets', { discover: true });
   await Promise.all(attaching);
-  // Every take folds what ran since the last one (takePreciseCoverage resets the counts) into acc; one at a time
+  // Every take folds what ran since the last one (takePreciseCoverage resets the counts) into acc; one at a time. The
+  // answers a take stopped waiting for (a busy page with many scripts answers late) fold in when they come (late)
   const acc = {};
-  // A take stops waiting for a page after TAKE_MS, but the page's answer still folds in when it comes: Chrome resets the
-  // counts as it answers, so an answer dropped is that page's coverage lost (a busy page with many scripts answers late)
   const late = new Set();
-  const { take, tick } = takeQueue(async () => {
-    for (const s of [...sessions]) {
-      const answer = send('Profiler.takePreciseCoverage', {}, s).then(r => fold(r.result, known, acc), () => {});
-      late.add(answer);
-      void answer.finally(() => late.delete(answer));
-      await within(answer, TAKE_MS).catch(() => {}); // swallow: the page is busy or navigating; its answer folds later
-    }
-  });
+  const ask = s => send('Profiler.takePreciseCoverage', {}, s);
+  const { take, tick } = takeQueue(ms => takeAll(sessions, ask, r => fold(r.result, known, acc), ms, late));
   // On request (GET /take, before a navigation a test makes: the document's coverage goes with it), and every
   // TAKE_EVERY_MS for the navigations a page makes itself
   const server = http.createServer((req, res) => {
@@ -197,7 +217,7 @@ async function helper(wsUrl, outFile, parentPid) {
   await new Promise(res => server.listen(0, '127.0.0.1', res));
   setInterval(() => { void tick(); }, TAKE_EVERY_MS);
   process.on('SIGUSR2', () => {
-    void take().then(() => within(Promise.all([...late]), TAKE_MS)).catch(() => {}).then(() => {
+    void take().then(() => drain(late, LATE_MS)).then(() => {
       writeFileSync(`${outFile}.tmp`, JSON.stringify(acc));
       renameSync(`${outFile}.tmp`, outFile);
       process.exit(0);

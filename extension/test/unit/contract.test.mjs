@@ -1,9 +1,9 @@
 // Run: node extension/test/unit/contract.test.mjs
 // The contract (docs/architecture.md §1.2–1.3, §3.2, §4.3): contract/*.json is the one place the facts both sides use live;
 // scripts/gen/contract.mjs writes extension/src/gen/contract.js, mcp-server/browser_manage/shared/contract.py and its copy in
-// native-host/bm_shared/ from it, and refuses a contract that breaks a timeout or size inequality (BU1–BU5) or misses a
-// trait (CT2); scripts/gen/all --check exits 1 naming a stale file (CT1). Every generator run happens in a throwaway copy of
-// the checkout (under TMPDIR), never here.
+// native-host/bm_shared/, and the server's mcp-server/browser_manage/gen/contract_types.py from it, and refuses a contract
+// that breaks a timeout or size inequality (BU1–BU5) or misses a trait (CT2); scripts/gen/all --check exits 1 naming a stale
+// file (CT1). Every generator run happens in a throwaway copy of the checkout (under TMPDIR), never here.
 import assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,10 @@ const GEN_ALL = 'scripts/gen/all';
 const JS_OUT = 'extension/src/gen/contract.js';
 const PY_OUT = 'mcp-server/browser_manage/shared/contract.py';
 const HOST_OUT = 'native-host/bm_shared/contract.py';
-const OUTPUTS = [JS_OUT, PY_OUT, HOST_OUT];
+const TYPES_OUT = 'mcp-server/browser_manage/gen/contract_types.py';
+// The outputs a limit's value is written into; the typed boundary (TYPES_OUT) holds no limit
+const LIMIT_OUTPUTS = [JS_OUT, PY_OUT, HOST_OUT];
+const OUTPUTS = [...LIMIT_OUTPUTS, TYPES_OUT];
 // Each contract file and the key its table may sit under ({"actions": {...}} beside an "about" text, as BASE's contract.json)
 const FILES = {
   actions: ['contract/actions.json', 'actions'],
@@ -26,7 +29,8 @@ const FILES = {
   rules: ['contract/rules.json', 'rules'],
 };
 // What a generator run may rewrite: restored after each case that changed the contract
-const TOUCHED = ['contract', 'extension/src/gen', 'mcp-server/browser_manage/shared', 'native-host/bm_shared'];
+const TOUCHED = ['contract', 'extension/src/gen', 'mcp-server/browser_manage/shared', 'mcp-server/browser_manage/gen',
+  'native-host/bm_shared'];
 const SUB_TRAITS = ['input', 'tabLevel', 'navigation', 'reported', 'focus', 'honors'];
 const BUDGET_BASES = ['DEFAULT_S', 'ACTION_S', 'SHOT_S', 'CDP_S'];
 // Room left for the other fields of a native message that carries a base64 body (BU4, BU5)
@@ -473,7 +477,7 @@ await check('[CT1] a contract edit leaves every output stale until regenerated, 
     writeFileSync(join(WORK, FILES.limits[0]), `${JSON.stringify(doc, null, 2)}\n`);
     let r = checkAll(WORK);
     assert.strictEqual(r.status, 1, `--check after editing ${name}: exit ${r.status}\n${r.out}`);
-    for (const rel of OUTPUTS) assert(r.out.includes(rel), `--check doesn't name ${rel} stale after editing ${name}:\n${r.out}`);
+    for (const rel of LIMIT_OUTPUTS) assert(r.out.includes(rel), `--check doesn't name ${rel} stale after editing ${name}:\n${r.out}`);
     r = generate(WORK);
     assert.strictEqual(r.status, 0, r.out);
     r = checkAll(WORK);

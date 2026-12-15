@@ -180,8 +180,9 @@ browser-manage/
 │   │   ├── files/             # the path policy for caller-given paths, safe writes, the run dir's own files
 │   │   ├── transport/         # the profiles registry, the socket, the client (recovery, resend), budgets
 │   │   ├── core/              # results (Content/Failed), the one clamp, the clock, the extension port type, profiles
-│   │   ├── shared/            # 3.9-safe run dir + wire codecs (copied to the host), GENERATED contract.py
-│   │   └── gen/               # GENERATED page_fns.py: page-src/server/ functions as strings, called with js_call
+│   │   ├── shared/            # 3.9-safe run dir + wire codecs (copied to the host), GENERATED contract.py (the data)
+│   │   └── gen/               # GENERATED, server only: contract_types.py (the typed boundary), page_fns.py
+│   │                          #   (page-src/server/ functions as strings, called with js_call)
 │   └── tests/                 # fakes.py (FakeExtension, FakeClock), unit/, component/, integration/, golden/ (tool
 │                              #   results recorded on 3.5.0, CHANGES.md: the approved differences)
 ├── scripts/
@@ -189,7 +190,7 @@ browser-manage/
 │   ├── gen/                   # dev-only generators, `scripts/gen/all [--check]`: contract.mjs (its parts in lib/),
 │   │                          #   page.mjs, docs.py
 │   ├── lint/                  # pinned ESLint and tsc (package-lock.json), their configs, and the repo's own checks:
-│   │                          #   tscheck.mjs (D5), invariants.mjs (CT6), py_numbers.py (§3.8)
+│   │                          #   tscheck.mjs (D5), invariants.mjs (CT6), py_numbers.py and py_sizes.py (§3.8)
 │   ├── mutants.json, mutate.py # the curated mutants (docs/architecture.md §4.7) and their runner
 │   └── e2e/                   # the live e2e (manual, merger-only): e2e.sh + site/
 ├── docs/architecture.md       # the reference: layers, modules and their invariants, cross-cutting rules, testing
@@ -197,8 +198,8 @@ browser-manage/
 ├── docs/releasing.md          # release steps, and the evidence a release PR carries
 ├── CHANGELOG.md               # one section per release
 └── .github/workflows/         # ci.yml (every PR and push to main, weekly; mutants on PRs into main and weekly),
-                               #   release.yml (on a v* tag: checks and mutants, the zip smoke-tested, then a draft
-                               #   release published last)
+                               #   release.yml (on a v* tag of a main commit CI passed: checks, mutants and macOS's
+                               #   capture.test, the zip smoke-tested, then a draft release published last)
 ```
 
 ## Debug
@@ -251,8 +252,8 @@ with a perl watchdog.
 Tests wait on conditions, not time: browserless JS tests run on a virtual clock (`extension/test/harness/virtual-clock.mjs`:
 timers and `Date` advance 1ms per event-loop turn, so a 1s wait is measured exactly and takes no real time), Python tests on
 `tests/fakes.FakeClock` through the injected `Clock`; only the integration and Chrome tests see real time, with ceilings far
-from the failure. No test patches a project module global or reads source text: handlers get a `ToolContext` (Python)
-or run through `dispatch` on FakeChrome (JS). The goldens (`mcp-server/tests/golden/`, `extension/test/golden/`) were recorded on
+from the failure. No test patches a project module global, and only the layout and contract checks read source text:
+handlers get a `ToolContext` (Python) or run through `dispatch` on FakeChrome (JS). The goldens (`mcp-server/tests/golden/`, `extension/test/golden/`) were recorded on
 3.5.0 and pin every tool result and extension answer; a golden changes only with an approved row in
 `mcp-server/tests/golden/CHANGES.md`.
 
@@ -262,7 +263,8 @@ subprocesses included) and fails under 90% (`mcp-server/.coveragerc`); CI does t
 node-unit job).
 
 Generated files are checked in, so the unpacked extension and `uv run` need no build step: `scripts/gen/all` writes them
-(`contract/*.json` → `src/gen/contract.js`, `browser_manage/shared/contract.py` and the host copies; `page-src/` →
+(`contract/*.json` → `src/gen/contract.js`, `browser_manage/shared/contract.py` and the host copies,
+`browser_manage/gen/contract_types.py`; `page-src/` →
 `src/gen/page.js` and `browser_manage/gen/page_fns.py`, each in-page function with the helpers it uses copied in; the tool
 registry and the test tree → the tables in this README and `tests/component/tools_list.golden.json`), and `--check`
 says what is stale. Read and measure the sources:
@@ -282,7 +284,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 <!-- BEGIN GENERATED tests (scripts/gen/docs.py, from `scripts/test.sh list` and each file's header: edit the header, then run scripts/gen/all) -->
 | Test | Target | What it checks (its header) |
 |------|------|------|
-| `extension/test/unit/contract.test.mjs` | js | The contract (docs/architecture.md §1.2–1.3, §3.2, §4.3): contract/*.json is the one place the facts both sides use live; scripts/gen/contract.mjs writes extension/src/gen/contract.js, mcp-server/browser_manage/shared/contract.py and its copy in native-host/bm_shared/ from it, and refuses a contract that breaks a timeout or size inequality (BU1–BU5) or misses a trait (CT2); scripts/gen/all --check exits 1 naming a stale file (CT1). |
+| `extension/test/unit/contract.test.mjs` | js | The contract (docs/architecture.md §1.2–1.3, §3.2, §4.3): contract/*.json is the one place the facts both sides use live; scripts/gen/contract.mjs writes extension/src/gen/contract.js, mcp-server/browser_manage/shared/contract.py and its copy in native-host/bm_shared/, and the server's mcp-server/browser_manage/gen/contract_types.py from it, and refuses a contract that breaks a timeout or size inequality (BU1–BU5) or misses a trait (CT2); scripts/gen/all --check exits 1 naming a stale file (CT1). |
 | `extension/test/unit/core-allowlist.test.mjs` | js | core/allowlist.js (spec §2.1 L0): hostAllowed(host, list), the script allowlist rule run_script and download apply. |
 | `extension/test/unit/core-async.test.mjs` | js | core/async.js (spec §2.1 L0, §3.3): withTimeout bounds a promise and leaves no timer behind once it settled (frame pumps call it in hot loops); serialByKey/serialQueue run calls for one key one after another, a failure not stopping the next; mapLimit keeps at most n calls in flight and the results in the items' order. |
 | `extension/test/unit/core-base-values.test.mjs` | js | The values BASE's shared.js exported and shared.test.mjs pinned, now held only by the contract's rules.json: asserted as BASE's literals against core/classifier.js and core/allowlist.js (contract.test.mjs compared them with BASE's modules while those existed, and skips that once they are gone). |
@@ -351,13 +353,14 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/unit/test_cleanup.py` | py | analysis/cleanup.py: the duplicate rule (exact full URL; every new-tab page), the new-tab URLs and categorize_tabs on a mixed tab list. |
 | `mcp-server/tests/unit/test_core.py` | py | core/: results (R1), the one clamp, the clock. |
 | `mcp-server/tests/unit/test_docs.py` | py | [CT5] README's tables and the tools/list golden are docs.py's; removal promises name a later version. |
-| `mcp-server/tests/unit/test_gen_contract.py` | py | The generated Python contract (browser_manage/shared/contract.py, its native-host copy) and core/reply.py, against contract/*.json. |
+| `mcp-server/tests/unit/test_gen_contract.py` | py | The generated Python contract (browser_manage/shared/contract.py, its native-host copy, gen/contract_types.py) and core/reply.py, against contract/*.json. |
 | `mcp-server/tests/unit/test_golden_base.py` | py | The goldens recorded on BASE (§4.2) against the contract (the rewrite replays them: tests/component/test_tool_goldens.py, extension/test/component/dispatch-goldens.test.mjs). |
 | `mcp-server/tests/unit/test_host.py` | py, py39 | The native host's classes in-process (ExtensionLink, ClientHub, Pending, RegistryFile, Listener, Log, Host), stdlib only: runs on Python 3.9. |
 | `mcp-server/tests/unit/test_layers.py` | py | The server package's layers (spec §1.5) and its layout rules (X1, X2, the one clamp), from each module's AST. |
 | `mcp-server/tests/unit/test_mutate.py` | py | [R6-TP-T5] scripts/mutate.py --only-touched: which curated mutants a change touches. |
 | `mcp-server/tests/unit/test_policy.py` | py | files/policy.py: the path policy every caller-given path passes, read or write (F1-F4). |
 | `mcp-server/tests/unit/test_prs.py` | py | analysis/prs.py: a PR tab's state through gh (the argv), cached per PR (final states for good, open for the TTL, unknown for a minute). |
+| `mcp-server/tests/unit/test_release_gate.py` | py | [R7-T-4] scripts/check_release.py: the release's provenance gate (the tagged commit is main's and CI passed on it). |
 | `mcp-server/tests/unit/test_shared.py` | py, py39 | shared/runtime.py and shared/wire.py, both copies (the server's and native-host/bm_shared/), stdlib only: runs on Python 3.9 too. |
 | `mcp-server/tests/unit/test_signoff.py` | py | [R6-SIGNOFF] scripts/check_signoff.py: the release's golden sign-off check. |
 | `mcp-server/tests/unit/test_store.py` | py | files/store.py: safe writes (F5-F8) and the run dir's own files (F9). |
@@ -371,7 +374,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/component/test_contract_calls.py` | py | What Python sends the extension is the contract's (CT3, CT4), and every tool survives odd answers without leaking page data to stderr (PV3). |
 | `mcp-server/tests/component/test_pipeline.py` | py | tools/pipeline.run_tool (PL1, PL2) and tools/args coercion (AR1), through FakeExtension's call log. |
 | `mcp-server/tests/component/test_record.py` | py | browser_record through tool calls in one ToolContext: frames, labels, click ring, status, stop, export, restart, keys per profile + tab. |
-| `mcp-server/tests/component/test_tool_goldens.py` | py | The 661 tool goldens recorded on BASE (spec §4.2a) replayed through the new pipeline: run_tool on FakeExtension, FakeClock, a fake gh. |
+| `mcp-server/tests/component/test_tool_goldens.py` | py | The 661 tool goldens recorded on BASE (architecture.md §4.2a) replayed through the new pipeline: run_tool on FakeExtension, FakeClock, a fake gh. |
 | `mcp-server/tests/component/test_tool_limits.py` | py | What tools send and refuse at the edges: clamped timeouts in the payload, quarantined out_path files, coercion and unknown-tool texts, reply_fields for runScript. |
 | `mcp-server/tests/component/test_tools.py` | py | Tool rows of spec §2.3 and their mutants (M21-M25): cleanup categories (AN1, AN2), PR status via gh, search_all_tabs, Sheets, wait_for slices, out_path checks. |
 | `mcp-server/tests/integration/test_host_wire.py` | py, py39 | The native host as a subprocess, a fake extension on its stdio, the real transport over real sockets (H1-H12, TR1-TR6 end to end). |

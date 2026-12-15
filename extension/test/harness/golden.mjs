@@ -1,4 +1,4 @@
-// Extension goldens (spec §4.2b): run one golden case against a dispatch module on FakeChrome, and compare results.
+// Extension goldens (architecture.md §4.2b): run one golden case against a dispatch module on FakeChrome, and compare results.
 // A case (extension/test/golden/<action>.json holds {action, cases: [...]}):
 //   name, source        what it checks, and where it came from (a BASE scenario set)
 //   action, payload, ctx the call ({source: 'native'} or {source: 'popup'}); `then`: more calls after it, same world

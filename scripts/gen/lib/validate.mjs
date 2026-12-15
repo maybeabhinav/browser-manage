@@ -1,6 +1,7 @@
 // @ts-check
 // The contract validator (CT2; scripts/gen/contract.mjs's helpers): every problem with contract/*.json as text, shapes,
-// names that refer to nothing, and the timeout-budget invariants BU1-BU5 (spec §3.2), before anything is written.
+// names that refer to nothing, and the timeout-budget invariants BU1-BU5 (architecture.md §3.2), before anything is
+// written.
 import { SLACK_S, budgetS, ownSeconds, samplePayloads } from './budget.mjs';
 import { resolveLimits } from './limits.mjs';
 import { SOURCES, finite, isName, isPlainObject, parseType } from './types.mjs';
@@ -433,7 +434,7 @@ function checkRules(r, bad) {
 }
 
 /**
- * The timeout-budget and message-size invariants (spec §3.2)
+ * The timeout-budget and message-size invariants (architecture.md §3.2)
  * @param {Contract} c
  * @param {Limits} lim
  * @param {Bad} bad

@@ -1,4 +1,4 @@
-"""Server test fakes (spec §4.1): FakeExtension (an ExtensionPort with scripted replies), FakeClock, tmp_run_dir."""
+"""Server test fakes (architecture.md §4.1): FakeExtension (an ExtensionPort with scripted replies), FakeClock, tmp_run_dir."""
 
 # Component tests inject these through ToolContext instead of patching module globals. FakeExtension checks every payload
 # against the contract (unknown keys and wrong types fail the test: CT4) and records (action, payload, wait_s), wait_s
@@ -16,7 +16,8 @@ from typing import Any
 import jsonschema
 
 from browser_manage.core.reply import ExtFailure, Ok, ProfileInfo, Reply, from_wire
-from browser_manage.shared.contract import ACTIONS, PAYLOAD_SCHEMAS
+from browser_manage.gen.contract_types import PAYLOAD_SCHEMAS
+from browser_manage.shared.contract import ACTIONS
 from browser_manage.transport.budget import budget_s
 
 # A fixed start, so texts that show a time come out the same on every run

@@ -13,7 +13,7 @@ from typing import Any
 from browser_manage.core import profiles
 from browser_manage.core.reply import ExtensionPort
 from browser_manage.files.store import RunDirFiles
-from browser_manage.shared.contract import ScreenshotReply
+from browser_manage.gen.contract_types import ScreenshotReply
 
 MAX_FRAMES = 300
 # (profile key, tab_id): the registry key the profile argument names ('work' and 'edge-54f24d93' are one recording)

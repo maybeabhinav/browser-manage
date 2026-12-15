@@ -13,7 +13,8 @@ from browser_manage.analysis.prs import UNKNOWN, pr_slug
 from browser_manage.core.numbers import MS_PER_S
 from browser_manage.core.reply import ExtFailure
 from browser_manage.core.results import Args, Content, Failed, as_json, fail, text_of
-from browser_manage.shared.contract import DECISION_LOG_CAP, RULES, GetDecisionLogPayload, GetStaleTabsPayload
+from browser_manage.gen.contract_types import GetDecisionLogPayload, GetStaleTabsPayload
+from browser_manage.shared.contract import DECISION_LOG_CAP, RULES
 
 from .context import ToolContext, ask, ask_raw, checked
 from .registry import tool

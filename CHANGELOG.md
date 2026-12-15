@@ -4,6 +4,19 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
 the tag matches the manifest and the version has a section here).
 
+## Unreleased
+
+- Process: the generated Python contract is two modules: `shared/contract.py` holds the data both processes read (the
+  native host imports its 1,200-line copy instead of 3,000 lines of the server's typing), and the server-only
+  `gen/contract_types.py` holds the typed boundary (payload and reply TypedDicts, the `Ask`/`AskRaw`/`ReplyFields`
+  overloads, `PAYLOAD_SCHEMAS`, `BUDGET_SAMPLES`). No behaviour change.
+- Release: the workflow publishes only a commit of main with a successful CI run (`scripts/check_release.py`, waiting
+  for a run still going), and runs `capture.test.mjs` on macOS before publishing.
+- Tests: coverage floors at the measure minus 2 (JS lines 96 and branches 90, Python 93); the page-src coverage helper
+  asks every page at once and folds late answers, at the end too, so a busy page's counts are no longer dropped. A tool
+  golden case a CHANGES.md row names must replay as the new form written for it. Python functions are held to 40
+  lines by the lint target (`scripts/lint/py_sizes.py`), and mutant IDs no longer reuse invariant IDs (M29-M32).
+
 ## 4.0.1 (2026-12-15)
 
 - Extension: an in-page call on a discarded or never-loaded tab whose turn in the one-at-a-time load queue comes after

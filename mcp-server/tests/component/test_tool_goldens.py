@@ -1,4 +1,4 @@
-"""The 661 tool goldens recorded on BASE (spec §4.2a) replayed through the new pipeline: run_tool on FakeExtension, FakeClock, a fake gh. Run: cd mcp-server && uv run python3 tests/component/test_tool_goldens.py"""
+"""The 661 tool goldens recorded on BASE (architecture.md §4.2a) replayed through the new pipeline: run_tool on FakeExtension, FakeClock, a fake gh. Run: cd mcp-server && uv run python3 tests/component/test_tool_goldens.py"""
 
 # Each case: the BASE call's args through browser_manage.tools.pipeline.run_tool, the port-level replies BASE was served
 # scripted on FakeExtension (it checks every payload against the contract: CT4), the case's clock, files and gh answers.
@@ -7,7 +7,7 @@
 # Every scripted reply must be served (FakeExtension.unused() empty). The one translation: BASE built the Sheets snippets
 # as strings, the rewrite calls page-src/server/sheets.js functions through js_call (D7), so a BASE snippet in an expected
 # runScript call is rewritten to the js_call(...) of the function and arguments it stands for before comparing. A case may
-# differ only when tests/golden/CHANGES.md names it.
+# differ only when tests/golden/CHANGES.md names it, and then only as its new form (NEW_FORM) says.
 import copy
 import json
 import os
@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable, Mapping
 from typing import Any
 
 import kit
@@ -89,6 +90,32 @@ def changed_cases() -> set[str]:
             if len(cells) > 2 and "golden/tools/" in cells[1]:
                 names.update(re.findall(r'"([^"]+)"', cells[1]))
     return names
+
+
+# The approved new form of each tool golden case CHANGES.md names: case name -> a check of its replay (the case, what came
+# back) answering how the replay differs from that form ([] when it has it). A named case is held to its form, never let
+# differ in any way; a named case without one, or a form CHANGES.md doesn't name, fails the replay (the extension side
+# does the same: dispatch-goldens.test.mjs NEW_FORM). No CHANGES.md row names a tool golden case today
+Form = Callable[[dict[str, Any], dict[str, Any]], list[str]]
+NEW_FORM: dict[str, Form] = {}
+
+
+def form_problems(allowed: set[str], names: set[str], forms: Mapping[str, Form] = NEW_FORM) -> list[str]:
+    """What doesn't match between the cases CHANGES.md names, the cases recorded and the new forms written here."""
+    out = [f'CHANGES.md allows "{n}", and NEW_FORM has no form for it: add one' for n in sorted(allowed - set(forms))]
+    out += [f'NEW_FORM has "{n}", which CHANGES.md doesn\'t list' for n in sorted(set(forms) - allowed)]
+    out += [f'CHANGES.md names tool golden "{n}", which doesn\'t exist' for n in sorted(allowed - names)]
+    return out
+
+
+def case_verdict(case: dict[str, Any], got: dict[str, Any], allowed: set[str], forms: Mapping[str, Form] = NEW_FORM) -> tuple[str, list[str]]:
+    """("identical" | "approved" | "differs", the differences): a case CHANGES.md names must have its new form, the rest BASE's."""
+    if case["name"] in allowed:
+        form = forms.get(case["name"])
+        diffs = form(case, got) if form else ["CHANGES.md names it, and NEW_FORM has no form for it"]
+        return ("differs", diffs) if diffs else ("approved", [])
+    diffs = diffs_of(case, got)
+    return ("differs", diffs) if diffs else ("identical", [])
 
 
 class Recorder(fakes.FakeExtension):
@@ -203,7 +230,7 @@ def check_replay() -> None:
     home = os.path.realpath(os.path.expanduser("~"))
     under_home = bool(golden.home_form(os.path.realpath(tmp), home))
     allowed = changed_cases()
-    bad, skipped, approved, isolated = [], [], [], 0
+    bad, skipped, approved, isolated = form_problems(allowed, {c["name"] for c in cases}), [], [], 0
     for i, case in enumerate(cases):
         if golden.needs_home_tmp(case) and not under_home:
             skipped.append(case["name"])
@@ -213,8 +240,8 @@ def check_replay() -> None:
             got = in_child(i)
         else:
             got = run_case(case, tmp)
-        diffs = diffs_of(case, got)
-        if diffs and case["name"] in allowed:
+        verdict, diffs = case_verdict(case, got, allowed)
+        if verdict == "approved":
             approved.append(case["name"])
         elif diffs:
             bad.append(f"DIFF {case['tool']} {case['name']} ({case['source']}):\n  " + "\n  ".join(diffs))
@@ -223,10 +250,27 @@ def check_replay() -> None:
     if skipped:
         print(f"skipped (scratch dir not under HOME): {', '.join(skipped)}")
     if approved:
-        print(f"differ as tests/golden/CHANGES.md approves: {', '.join(approved)}")
+        print(f"have the new form tests/golden/CHANGES.md approves: {', '.join(approved)}")
     ran = len(cases) - len(skipped)
     assert not bad, f"{len(bad)} of {ran} tool goldens differ"
     print(f"PASS [PL2] [TR3] {ran - len(approved)} of {ran} tool goldens replay identically through run_tool ({isolated} in a process of their own)")
+
+
+def check_new_forms() -> None:
+    """[R7-T-5] a case CHANGES.md names replays as its written new form, not in any way; a form or a name without its pair fails."""
+    case = golden.load_cases()[0]
+    new = {**case["expect"], "content": [{"type": "text", "text": "the approved new text"}]}
+    forms: dict[str, Form] = {case["name"]: lambda c, got: [] if got["content"] == new["content"] else [f"content {got['content']}"]}
+    named = {case["name"]}
+    assert case_verdict(case, new, named, forms) == ("approved", [])
+    other = {**new, "content": [{"type": "text", "text": "some other text"}]}
+    assert case_verdict(case, other, named, forms)[0] == "differs", "a named case differing in another way passed"
+    assert case_verdict(case, new, named, {})[0] == "differs", "a named case without a new form passed"
+    assert case_verdict(case, new, set(), forms)[0] == "differs", "an unnamed case passed with a difference"
+    assert len(form_problems(named, {case["name"]}, {})) == 1 and len(form_problems(set(), {case["name"]}, forms)) == 1
+    assert len(form_problems({"no such case"}, {case["name"]}, {"no such case": forms[case["name"]]})) == 1
+    assert not form_problems(changed_cases(), {c["name"] for c in golden.load_cases()})
+    print("PASS [R7-T-5] a CHANGES.md-named tool golden replays as its written new form only; a form or a name without its pair fails")
 
 
 def main() -> None:
@@ -234,7 +278,7 @@ def main() -> None:
     if "--case" in sys.argv:
         child(int(sys.argv[sys.argv.index("--case") + 1]))
         return
-    kit.checks(check_every_tool_has_goldens, check_sheets_translation, check_replay)
+    kit.checks(check_every_tool_has_goldens, check_sheets_translation, check_new_forms, check_replay)
 
 
 if __name__ == "__main__":

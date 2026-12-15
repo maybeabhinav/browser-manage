@@ -1,4 +1,4 @@
-"""Tool goldens (spec §4.2a): the case format, path placeholders, file snapshots and the comparison, stdlib only."""
+"""Tool goldens (architecture.md §4.2a): the case format, path placeholders, file snapshots and the comparison, stdlib only."""
 
 # A case (tests/golden/tools/<tool>.json holds {"tool", "cases": [...]}):
 #   name, source       where it came from (a BASE test's file:line, or "explicit:<what>")

@@ -178,7 +178,8 @@ change shape (a WS0 file: say so in the PR).
 1. `getTabsWithMemory`'s budget (DEFAULT_S, 10 s) bounds nothing on a 150-tab profile; BU1 passes only because its
    declared worst case is one round of attaches. A per-tab budget (`perItem`) would change BASE's wait: left as BASE.
 2. The DOM path of `key` sends the whole spec as `key`/`code` (`Shift+Tab` is one odd key, no modifier); `domLimits`
-   can only name whole fields, so `key` stays honoured on both channels. The parity sweep (WS3) decides.
+   can only name whole fields, so `key` stays honoured on both channels. The parity sweep (WS3) decides. Settled in
+   round 5/6: page-src's `domKey` parses the chord as core/keys.js does (tests/golden/CHANGES.md's DOM-key row).
 3. sheets' `_act` budget: keep BASE's 80 s with `extra_s = 14.8`, or adopt the formula's 65.2 s with an owner-approved
    `CHANGES.md` entry (WS5).
 4. The extension goldens' `calls` compare only mutating calls (`fake-chrome.mjs` `MUTATING_API`, `MUTATING_CDP`, and
@@ -1286,3 +1287,89 @@ rescore6-structure.md S-4/S-5 and rescore6-tests.md T-3/T-4. Choices where an it
     `getDomainStats` answers (a reply change); not done.
   - The `worker.js` use of `chrome.runtime.onMessage`/`chrome.alarms` (§1.4's "only platform/") stays as the layers
     test allows it; page-src's unnamed literals stay (page-src is outside `no-magic-numbers`).
+# Round 7 WS-C: generators, process, test infrastructure and docs (4.0.2)
+
+Choices WS-C made where the v4.0.1 rescore's findings left one open; 4.0.1's behaviour is kept everywhere else.
+
+- **The contract split (S-1)**: the data module keeps its name, `browser_manage/shared/contract.py` (so the host's
+  imports and `shared/{runtime,wire}.py`'s `.contract` stay as they were), and the typed boundary goes to
+  `browser_manage/gen/contract_types.py`: `gen/` is generated and server-only, `shared/` is what the host copies, so the
+  generator's copy rule ("every `shared/*.py`") needed no exception. The old names could not stay importable from
+  `shared.contract` as re-exports: the host copy can't import a server-only module, and a guarded or deferred import
+  is a lazy one. So 13 `tools/` modules (and `tests/fakes.py`, two generator tests) import the TypedDicts from
+  `gen.contract_types`, one import line each, split from the line that imports the data. The shapes `ACTIONS` and
+  `RULES` are typed by stay in the data module (`transport/budget.py` and the host read those tables).
+  `PAYLOAD_SCHEMAS` (the largest table, used only by the server's `browser_action` schema and `FakeExtension`) and
+  `BUDGET_SAMPLES` (a test table) move with the types. The data module is 1,227 lines (3,091 before).
+- **architecture.md as a table of short invariants (S-3)**: a module row whose invariants ran past about 250
+  characters says `C1–C10 (below)`, and the invariants follow the table one a line, IDs still in bold where they are
+  defined (CT6 reads them; no test title changed). CP2 kept its one ID: its three offscreen steps are a sub-list, and
+  why each step exists (the scroll event for a pinned pane, the resize `captureBeyondViewport` fires, the settle frame)
+  stays in "Crop follow-up" above, which the row now points to. History taken out of the reference, kept here: the
+  envelope alternative D2-B was rejected because it buys nothing the dispatch invariant (DI2) doesn't and would put the
+  host and every reply on the rewrite's critical path; `scripts/gen/page.mjs` is BASE's gen-page.mjs, moved, with the
+  same grammar and errors; BASE's popup was 463 lines on module state; BASE's 52–65-line in-page functions were split
+  into page-src lib helpers to pass §3.8.
+- **Insider vocabulary (S-5)**: architecture.md now says once, in its Basis paragraph, what BASE, "(r5)", "(r6)" and
+  D1–D14 are, and its §5–6 stub names every decision the code's comments cite (D4 and D8 added). "spec §" became
+  "architecture.md §" in WS-C's files (the generators and their outputs, test.sh, the lint config, the harnesses,
+  fakes.py, the golden harness, ci.yml). The other files that say "spec §" (extension/src, page-src, the server, the
+  host and most test headers, which README's test table copies) are WS-A's and WS-B's: the coordinator runs the same
+  sed over them at integration, then `scripts/gen/all` (README's table). This file keeps "the spec": its sections
+  are history, written against the rewrite spec architecture.md grew out of.
+- **Release provenance (T-4)**: `scripts/check_release.py` (tested by `test_release_gate.py` through an injected
+  runner, so the gate is no longer untested inline shell) runs in a `provenance` job beside `checks`, and a
+  `capture-macos` job runs capture.test on the runner's Chrome; `publish` needs all three. Side by side rather than
+  first: a release waits for the slower of CI and the checks, not their sum, and nothing is published before both
+  pass. "Successful" is the CI run's own conclusion, so a red job blocks a release until it is re-run green; the
+  report-only page-coverage job can't be that job (continue-on-error, below). On main = reachable from origin/main (`git merge-base --is-ancestor`, main fetched with
+  `fetch-depth: 0`); git or gh unable to answer fails closed. A commit inside a rebase-merge has no CI run of its own:
+  tag the head (docs/releasing.md). The order inside `checks` (tag/CHANGELOG, sign-off, test.sh all, mutants, zip,
+  smoke on the unzipped zip) and `publish` (draft, compare, publish) is unchanged.
+- **Floors and page coverage (T-5)**: the floors are 4.0.1's CI measure minus 2 (Linux, the job that enforces them:
+  JS lines 98.65 → 96, branches 92.34 → 90; Python 94.9 → 93), with JS branches gated for the first time. The page
+  coverage helper asks every page at once (it asked one after another, each up to 2 s), a take asked for before a
+  navigation waits up to 10 s for the answers (it gave up at 2 s and the test navigated, losing the page's counts),
+  and the end waits for every answer still out (up to 10 s; it waited 2 s), the test's flush waiting 25 s for the
+  file. A page that navigates by itself can still lose up to a second (the timer's take); a floor for page-src is
+  left until CI has measured with this helper (architecture.md §4.6; D14 asked for one after a measured run, and
+  every earlier measure dropped answers, so it stays report-only meanwhile).
+- **Mutants as required checks (T-5)**: recommended; the owner decides. On PRs into main since the job got its matrix: 8 jobs, 7 green in
+  3–6.5 minutes, one red (C2 pointed at a test Linux skips: the gate catching a real misconfiguration), no flake; the
+  weekly run green. A PR that touches nothing a mutant uses runs none and passes, so the checks cost a PR little.
+  ci.yml and §4.7 recommend it; adding the two contexts to main's protection is the owner's call (GitHub settings).
+- **Tool goldens a CHANGES.md row names (T-5's weak oracle)**: such a case used to be let differ in any way; it now
+  replays as the new form written for it in `test_tool_goldens.py` `NEW_FORM` (a check of the replay), as the
+  extension side's `dispatch-goldens.test.mjs` already did. A named case without a form, a form no row names, or a
+  row naming a case that doesn't exist fails the replay. No row names a tool golden case today, so nothing replays
+  differently; mutant M34 keeps the harness strict.
+- **Python's 40 lines (structure and process nits)**: architecture.md §3.8, CONTRIBUTING and CLAUDE.md promised
+  functions of at most 40 lines, but only ESLint counted lines; ruff's PLR0915 counts 50 statements. A new
+  `scripts/lint/py_sizes.py` (lint target) counts a function from its `def` to its last line, as ESLint does, over the
+  server, the host and scripts/ (generated files and tests left out). The one function over, `scripts/mutate.py`
+  `main` (43), lost its argument parsing to `parse()`. A new module of a workstream with a longer function fails lint
+  until it is split.
+- **Mutant IDs (process drift)**: round 6's P4, J6, C1 and C2 are M29–M32 (C1 and C2 named `platform/cdp.js`
+  invariants too); M33a/b (the release gate) and M34 (the tool goldens' new-form rule) are WS-C's; architecture.md
+  §4.7 lists every row. The mutants WS-A and WS-B name in round 7 take M35 on.
+- **Docs drift (the rescore's process and structure lists)**: §1.4 says what the code does (the entry keeps
+  `chrome.runtime.onMessage` and `chrome.alarms`, the popup `runtime.sendMessage`; no ESLint owner names them, since
+  WS-A's round-7 work may move the checkpoint alarm), §2.3 names the untyped tool arguments as the known gap until
+  v5.0, "no test reads source text" names the checks that read it on purpose, open question 2 is marked settled, and
+  CLAUDE.md's roadmap ticks what ships (activations and focus time, the cached domain on close, the two handlers,
+  `browser_record_cleanup`, the popup's temperature badges).
+- **Review of WS-C (xreview-r7-proc)**: B1, the provenance gate counted a green `pull_request` run, which lists the
+  PR head's SHA but tests `refs/pull/N/merge` with the PR's ci.yml: only push, weekly and dispatched runs (the
+  commit's own tree) count now (`OWN_TREE_EVENTS`), pinned by a test and mutant M33c.
+  N5: a tag pushed together with main can ask before GitHub lists main's push run; the gate now waits up to
+  `APPEAR_S` (10 minutes) for a run to appear, so a commit CI never ran on fails after 10 minutes, not an hour.
+  R1: the CT7 check also pins the data module's TypedDicts to the 11 shapes (and their `_<Name>Required` bases) and
+  forbids `overload`, `Protocol` and `TypeVar` in it; proven on regenerated copies with an extra TypedDict and with a
+  TypeVar plus `@overload` (both passed before).
+  R2: test_release_gate.py reads release.yml and fails when publish doesn't need provenance, checks and capture-macos,
+  or when provenance stops running both checks or capture-macos stops running capture.test (no YAML library: the
+  jobs are split at their two-space keys).
+  R4: CI's report-only `page-coverage` job is `continue-on-error`, so a flake there leaves the run green and can't
+  block a release (test_release_gate.py checks the flag on every job it names report-only).
+  Nits: §4.7 and ci.yml recommend the mutants checks as required (the owner decides) instead of saying they are;
+  CP2's clip case keeps "open shadow roots included".

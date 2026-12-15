@@ -275,8 +275,8 @@ def select(args: argparse.Namespace, mutants: list[dict[str, Any]]) -> tuple[lis
     return mutants, None
 
 
-def main(argv: list[str]) -> int:
-    """Check or run the mutants; the exit status says whether every one was killed."""
+def parse(argv: list[str]) -> argparse.Namespace:
+    """The command line's options."""
     ap = argparse.ArgumentParser(prog="scripts/mutate.py", description=__doc__)
     which = ap.add_mutually_exclusive_group()
     which.add_argument("--only", nargs="+", metavar="ID", help="run only these mutants (ids or patterns: M19*)")
@@ -284,7 +284,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--check", action="store_true", help="check mutants.json against the tree, run nothing")
     ap.add_argument("--keep", action="store_true", help="keep the throwaway copy")
     ap.add_argument("--dir", help="where the copy goes (default $TMPDIR)")
-    args = ap.parse_args(argv)
+    return ap.parse_args(argv)
+
+
+def main(argv: list[str]) -> int:
+    """Check or run the mutants; the exit status says whether every one was killed."""
+    args = parse(argv)
     try:
         mutants = load()
     except (OSError, ValueError, KeyError) as e:

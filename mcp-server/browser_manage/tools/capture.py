@@ -4,7 +4,7 @@ import json
 from typing import Literal
 
 from browser_manage.core.results import Args, Content, Failed, fail, text
-from browser_manage.shared.contract import SetViewportPayload
+from browser_manage.gen.contract_types import SetViewportPayload
 
 from .context import ToolContext, ask
 from .registry import tool

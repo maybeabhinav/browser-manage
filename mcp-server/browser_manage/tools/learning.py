@@ -1,7 +1,7 @@
 """The learning loop's feedback: browser_record_cleanup logs the tabs a cleanup kept (the reports read the log)."""
 
 from browser_manage.core.results import Args, Content, Failed, as_json
-from browser_manage.shared.contract import RecordCleanupResultPayload
+from browser_manage.gen.contract_types import RecordCleanupResultPayload
 
 from .context import ToolContext, ask_raw, checked
 from .registry import tool

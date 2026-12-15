@@ -511,7 +511,7 @@
    ]
   },
   {
-   "id": "P4",
+   "id": "M29",
    "row": "profiles: an exact key no longer beats a key holding it",
    "file": "mcp-server/browser_manage/core/profiles.py",
    "find": "    return exact or [e for e in active if needle in key(e).lower()]",
@@ -533,7 +533,7 @@
    ]
   },
   {
-   "id": "J6",
+   "id": "M30",
    "row": "closeTabs: a partly failed close unmarks every tab, closed ones too",
    "file": "extension/src/features/tabs.js",
    "find": "    closing.unmark(open ? ids.filter(id => open.has(id)) : ids);",
@@ -544,7 +544,7 @@
    ]
   },
   {
-   "id": "C1",
+   "id": "M31",
    "row": "page: an element in an open dialog is no longer preferred",
    "file": "extension/page-src/lib/dom.js",
    "find": " + (x.closest(DIALOG_SEL) ? 1 : 0)",
@@ -555,7 +555,7 @@
    ]
   },
   {
-   "id": "C2",
+   "id": "M32",
    "row": "page: a readonly input counts as editable (type would report success)",
    "file": "extension/page-src/lib/dom.js",
    "find": "&& !a.readOnly ",
@@ -695,6 +695,50 @@
    "target": "chrome",
    "tests": [
     "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "M33a",
+   "row": "release gate: a commit off main passes",
+   "file": "scripts/check_release.py",
+   "find": "    if rc == 0:\n        return 0\n    if rc == 1:",
+   "replace": "    if rc in (0, 1):\n        return 0\n    if rc == 1:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_release_gate.py"
+   ]
+  },
+  {
+   "id": "M33b",
+   "row": "release gate: a completed CI run counts as passed whatever its conclusion",
+   "file": "scripts/check_release.py",
+   "find": "if any(r.get(\"conclusion\") == \"success\" for r in runs):",
+   "replace": "if any(r.get(\"status\") == \"completed\" for r in runs):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_release_gate.py"
+   ]
+  },
+  {
+   "id": "M33c",
+   "row": "release gate: a green pull_request run (the merge ref) passes the commit",
+   "file": "scripts/check_release.py",
+   "find": "    runs = [r for r in runs if r.get(\"event\") in OWN_TREE_EVENTS]\n",
+   "replace": "",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_release_gate.py"
+   ]
+  },
+  {
+   "id": "M34",
+   "row": "tool goldens: a case CHANGES.md names may differ in any way",
+   "file": "mcp-server/tests/component/test_tool_goldens.py",
+   "find": "        form = forms.get(case[\"name\"])\n        diffs = form(case, got) if form else [\"CHANGES.md names it, and NEW_FORM has no form for it\"]\n        return (\"differs\", diffs) if diffs else (\"approved\", [])",
+   "replace": "        return (\"approved\", [])",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tool_goldens.py"
    ]
   }
  ],

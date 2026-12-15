@@ -1,4 +1,4 @@
-// Record the extension goldens on BASE (spec §4.2b) into extension/test/golden/<action>.json, or check that BASE still
+// Record the extension goldens on BASE (architecture.md §4.2b) into extension/test/golden/<action>.json, or check that BASE still
 // replays them (--verify): the recorder's self-check.
 // Usage: nice -n 15 node extension/test/harness/record-base.mjs [--verify] [--only <name part>]
 // (--only re-records the matching cases into their files, by name; every other case stays as it is)
@@ -420,7 +420,7 @@ const EXTRA = [
     ['cleared', { name: '' }, world(), { ctx: popup }],
     ['long', { name: 'abcdefghijklmnopqrstuvwxyz0123' }, world(), { ctx: popup }],
     ['storage write fails', { name: 'work' }, world({ errors: { 'storage.local.set': 'QUOTA_BYTES quota exceeded' } }), { ctx: popup }],
-    // BASE ran it from native too; the rewrite refuses it there (spec §2.1 PF): tests/golden/CHANGES.md lists this case
+    // BASE ran it from native too; the rewrite refuses it there (architecture.md §2.1 PF): tests/golden/CHANGES.md lists this case
     ['from native (BASE accepted it)', { name: 'work' }],
   ]),
   // The popup's other actions (source both), and a chrome API rejection reaching dispatch's catch for every action

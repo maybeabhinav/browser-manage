@@ -70,8 +70,9 @@ browser-manage/
 ### Adding New Features
 1. **An extension action**: its entry in `contract/actions.json` (`source`, `inPage`, `resend`, `focus`, `budget`,
    `worstCase`, `payload`, `reply`); a number both sides use goes in `contract/limits.json`, a shared rule in
-   `rules.json`. `scripts/gen/all` regenerates `extension/src/gen/contract.js`, `browser_manage/shared/contract.py` and
-   the host copies (`scripts/test.sh lint` fails while one is stale). Then the handler `(payload, ctx) → data |
+   `rules.json`. `scripts/gen/all` regenerates `extension/src/gen/contract.js`, `browser_manage/shared/contract.py` (the
+   data; the host copies it), `browser_manage/gen/contract_types.py` (the server's payload/reply TypedDicts) and the
+   host copies (`scripts/test.sh lint` fails while one is stale). Then the handler `(payload, ctx) → data |
    fail(message, fields)` in its area's module under `extension/src/features/`, listed in `HANDLERS` (`src/registry.js`,
    which throws at import while the contract and the handlers disagree). Dispatch applies the traits, so a handler
    never checks them: `inPage` (refuses browser pages, loads an unloaded tab first; the server adds the load wait),
@@ -99,7 +100,7 @@ browser-manage/
    `extension/test/component` (FakeChrome, through `dispatch`, on the virtual clock), `extension/test/chrome` (headless
    Chrome), `extension/test/smoke`; `mcp-server/tests/unit`, `component` (`FakeExtension` + `FakeClock` through
    `run_tool`), `integration` (the real host and sockets). No sleeps, no patched project module globals, no reading
-   source text. What an agent sees is pinned by the goldens (recorded on 3.5.0): a change to one needs a row in
+   source text outside the layout and contract checks. What an agent sees is pinned by the goldens (recorded on 3.5.0): a change to one needs a row in
    `mcp-server/tests/golden/CHANGES.md` the owner approved. A behaviour worth guarding gets a mutant in
    `scripts/mutants.json` that its test kills (`python3 scripts/mutate.py --only <id>`).
 4. Run `scripts/test.sh` (all checks; or `scripts/test.sh lint|js|chrome|smoke|py|py39`). CI calls the same targets on
@@ -143,10 +144,10 @@ browser-manage/
 Phase 1 — Data Collection (extension):
 - [ ] `domainBehavior` store: per-domain activations, freshOpens, survived, closed, bursts
 - [ ] Enhanced `onCreated`: track openerTabId, cache domain, increment freshOpens, burst detection
-- [ ] Enhanced `onActivated`: increment activations, track focus time (totalFocusMs)
-- [ ] Enhanced `onRemoved`: use cached domain for cleanup
+- [x] Enhanced `onActivated`: increment activations, track focus time (totalFocusMs)
+- [x] Enhanced `onRemoved`: use cached domain for cleanup
 - [ ] Burst detection: 5+ tabs from same domain in 30s = research burst
-- [ ] New handlers: `getDomainBehavior`, `getTabTracking`, `recordCleanupResult`
+- [ ] New handlers: `getDomainBehavior` (`getTabTracking` and `recordCleanupResult` ship)
 
 Phase 2 — Smart Decisions (server):
 - [ ] `compute_activation_ratio()`: disposable (freshOpen heavy) vs sticky (activation heavy)
@@ -155,11 +156,11 @@ Phase 2 — Smart Decisions (server):
 - [ ] Frozen group detection: group tabs (misc/reading list) with 0 activations for 30d
 - [ ] Tab temperature labels: hot/warm/cold/frozen on all tab listings
 - [ ] Navigation source scoring: orphaned tabs, notification-spawned tabs
-- [ ] `browser_record_cleanup` tool: feedback loop for survival tracking
+- [x] `browser_record_cleanup` tool: feedback loop for survival tracking (hidden; goes in v5.0)
 - [ ] `browser_get_domain_insights` tool: inspect learned behavior
 
 Phase 3 — UI:
-- [ ] Temperature badges in popup (hot=red, warm=orange, cold=blue, frozen=grey)
+- [x] Temperature badges in popup (hot=red, warm=orange, cold=blue, frozen=grey)
 
 ### Future Ideas
 - Tab search by content (not just title/URL)

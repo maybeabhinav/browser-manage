@@ -1,6 +1,7 @@
 // @ts-check
-// The generated contract modules' text (scripts/gen/contract.mjs's helpers): extension/src/gen/contract.js and
-// mcp-server/browser_manage/shared/contract.py, from a validated contract.
+// The generated contract modules' text (scripts/gen/contract.mjs's helpers): extension/src/gen/contract.js,
+// mcp-server/browser_manage/shared/contract.py (the data, copied to the host) and
+// mcp-server/browser_manage/gen/contract_types.py (the server's typed boundary), from a validated contract.
 import { budgetSamples } from './budget.mjs';
 import { resolveLimits } from './limits.mjs';
 import { jsdocType, payloadSchema, parseType, pyType } from './types.mjs';
@@ -126,9 +127,9 @@ export function renderJs(c) {
   const lines = [
     `// ${HEADER}`,
     `// ${REGEN}`,
-    "// The extension contract (spec §1.2): every action's traits, browser_action's sub-actions, the limits and rules "
-      + 'both',
-    '// sides use. Pure data: nothing here touches chrome.*.',
+    "// The extension contract (architecture.md §1.2): every action's traits, browser_action's sub-actions, the "
+      + 'limits and',
+    '// rules both sides use. Pure data: nothing here touches chrome.*.',
     '',
     '// Frozen all the way down: the contract is read, never changed',
     'const deepFreeze = o => {',
@@ -142,7 +143,8 @@ export function renderJs(c) {
     `export const SUB_ACTION_NAMES = deepFreeze(${JSON.stringify(Object.keys(p.subActions))});`,
     `export const LIMITS = deepFreeze(${jsLiteral(p.limits)});`,
     `export const RULES = deepFreeze(${jsLiteral(p.rules)});`,
-    '// The native-messaging protocol version identify carries (spec §1.1, D2): RULES.wireProtocol',
+    '// The native-messaging protocol version identify carries (architecture.md §1.1, decision D2): '
+      + 'RULES.wireProtocol',
     `export const WIRE_PROTOCOL = ${JSON.stringify(p.rules.wireProtocol)};`,
     '',
     '// Each limit as a constant (NAME_MIN / NAME_MAX: its range)',
@@ -242,7 +244,7 @@ const PY_SHAPES = [
   '    base: str',
   '', '',
   'class Budget(_BudgetRequired, total=False):',
-  '    """An action\'s IPC wait formula (spec §3.2)."""',
+  '    """An action\'s IPC wait formula (architecture.md §3.2)."""',
   '',
   '    plusMs: list[Union[str, BudgetTerm]]',
   '    plusS: float',
@@ -332,13 +334,11 @@ const PY_SHAPES = [
 ];
 
 /**
- * contract.py's tables and constants: the names, the contract's data, the payload schemas and each limit
+ * contract.py's tables and constants: the names, the contract's data and each limit
  * @param {Prepared} p
  * @returns {string[]}
  */
 function pyTables(p) {
-  /** @type {Obj} */
-  const schemas = Object.fromEntries(Object.entries(p.actions).map(([n, a]) => [n, payloadSchema(a.payload)]));
   const lines = [
     `ActionName = Literal[${Object.keys(p.actions).map(n => JSON.stringify(n)).join(', ')}]`,
     `SubActionName = Literal[${Object.keys(p.subActions).map(n => JSON.stringify(n)).join(', ')}]`,
@@ -348,11 +348,9 @@ function pyTables(p) {
     `SUB_ACTIONS: Final[dict[str, dict[str, Any]]] = ${pyLiteral(p.subActions)}`,
     `LIMITS: Final[dict[str, dict[str, float]]] = ${pyLiteral(p.limits)}`,
     `RULES: Final[Rules] = ${pyLiteral(p.rules)}`,
-    '# The native-messaging protocol version identify carries (spec §1.1, D2): RULES["wireProtocol"]',
+    '# The native-messaging protocol version identify carries (architecture.md §1.1, decision D2): '
+      + 'RULES["wireProtocol"]',
     `WIRE_PROTOCOL: Final = ${JSON.stringify(p.rules.wireProtocol)}`,
-    '# Each action\'s payload as a JSON Schema (additionalProperties false): what FakeExtension checks every payload '
-      + 'against',
-    `PAYLOAD_SCHEMAS: Final[dict[str, dict[str, Any]]] = ${pyLiteral(schemas)}`,
     '',
     '# Each limit as a constant (NAME_MIN / NAME_MAX: its range)',
   ];
@@ -460,31 +458,61 @@ function pyOverloads(p) {
   ];
 }
 
+// The two Python modules' first lines: the GENERATED header
+const PY_HEAD = [`# ${HEADER}`, `# ${REGEN}`];
+
 /**
- * mcp-server/browser_manage/shared/contract.py's text
+ * mcp-server/browser_manage/shared/contract.py's text: the contract's data, what the native host imports (its copy)
  * @param {Contract} c
  */
 export function renderPy(c) {
   const p = prepared(c);
-  const used = new Set(
-    ['Any', 'Final', 'Literal', 'Optional', 'Protocol', 'TypeVar', 'TypedDict', 'Union', 'overload']);
-  const tables = pyTables(p);
-  const { classes, payloadTypes, replyTypes } = pyClasses(p, used);
   const lines = [
-    `# ${HEADER}`,
-    `# ${REGEN}`,
-    '"""The extension contract (spec §1.2): every action\'s traits, browser_action\'s sub-actions, the shared limits '
-      + 'and rules."""',
+    ...PY_HEAD,
+    '"""The extension contract (architecture.md §1.2): every action\'s traits, browser_action\'s sub-actions, the '
+      + 'shared limits and rules."""',
     '',
     '# Python 3.9-safe (the native host imports its copy in native-host/bm_shared/): annotations stay strings, '
       + 'and only',
-    '# typing names that exist on 3.9 are used',
+    '# typing names that exist on 3.9 are used. The typed boundary over this data (payload and reply TypedDicts, the',
+    '# ask/ask_raw/reply_fields overloads, PAYLOAD_SCHEMAS, BUDGET_SAMPLES) is the server\'s alone, in',
+    '# browser_manage/gen/contract_types.py, so the host never loads it',
+    'from __future__ import annotations',
+    '',
+    'from typing import Any, Final, Literal, Optional, TypedDict, Union',
+    '',
+    ...pyTables(p),
+  ];
+  return lines.join('\n') + '\n';
+}
+
+/**
+ * mcp-server/browser_manage/gen/contract_types.py's text: the typed boundary over contract.py (CT7), server-only
+ * @param {Contract} c
+ */
+export function renderPyTypes(c) {
+  const p = prepared(c);
+  const used = new Set(['Any', 'Final', 'Literal', 'Protocol', 'TypeVar', 'TypedDict', 'Union', 'overload']);
+  /** @type {Obj} */
+  const schemas = Object.fromEntries(Object.entries(p.actions).map(([n, a]) => [n, payloadSchema(a.payload)]));
+  const { classes, payloadTypes, replyTypes } = pyClasses(p, used);
+  const lines = [
+    ...PY_HEAD,
+    '"""The contract\'s typed boundary (architecture.md §4.3 CT7), the server\'s alone: payload and reply '
+      + 'TypedDicts, the overloads of ask, ask_raw and reply_fields, the payload schemas and the budget samples."""',
+    '',
+    '# Not copied to the native host (only browser_manage/shared/ is), so nothing here has to stay Python 3.9-safe;',
+    '# the data it is built on is browser_manage/shared/contract.py',
     'from __future__ import annotations',
     '',
     'from collections.abc import Mapping',
     `from typing import ${[...used].sort().join(', ')}`,
     '',
-    ...tables,
+    'from browser_manage.shared.contract import ActionName',
+    '',
+    '# Each action\'s payload as a JSON Schema (additionalProperties false): what FakeExtension checks every payload '
+      + 'against',
+    `PAYLOAD_SCHEMAS: Final[dict[str, dict[str, Any]]] = ${pyLiteral(schemas)}`,
     '', '', ...classes,
     '# Every action\'s payload TypedDict, and the reply TypedDict of those whose reply is an object (or a list of '
       + 'them)',

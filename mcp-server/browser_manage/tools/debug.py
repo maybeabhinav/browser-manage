@@ -8,8 +8,8 @@ from typing import Any
 from browser_manage.core.clock import local_time
 from browser_manage.core.numbers import KIB, MIB, MS_PER_S, clamp, is_finite
 from browser_manage.core.results import Args, Content, Failed, fail, text
-from browser_manage.shared.contract import (BODY_CAP, DEBUG_BUFFER_CAP, DURATION_MAX_MS, READ_LIMIT,
-                                            DebugCapturePayload, ReadConsolePayload, ReadNetworkPayload)
+from browser_manage.gen.contract_types import DebugCapturePayload, ReadConsolePayload, ReadNetworkPayload
+from browser_manage.shared.contract import BODY_CAP, DEBUG_BUFFER_CAP, DURATION_MAX_MS, READ_LIMIT
 
 from .context import ToolContext, ask
 from .registry import tool

@@ -1,32 +1,35 @@
 // @ts-check
 // Writes the generated contract modules from contract/*.json (dev-only, plain node, no dependencies):
-//   extension/src/gen/contract.js, mcp-server/browser_manage/shared/contract.py, and a copy of every
+//   extension/src/gen/contract.js, mcp-server/browser_manage/shared/contract.py (the data both sides read),
+//   mcp-server/browser_manage/gen/contract_types.py (the server's typed boundary over it), and a copy of every
 //   mcp-server/browser_manage/shared/*.py in native-host/bm_shared/ (the host can't import the server's package).
 // Usage: node scripts/gen/contract.mjs [--check]
 //   (no flag) regenerate; --check: exit 0 when every output is current, 1 naming each stale one; a bad contract
 //   exits 2.
-// contract/*.json is the one place the facts both sides use are written (spec §1.2): the validator
-// (scripts/gen/lib/validate.mjs) checks their shapes and the timeout-budget invariants (BU1-BU5, spec §3.2) before
-// anything is written. The parts live in scripts/gen/lib/: types (the type mini-language), limits (limit expressions),
-// budget (the IPC wait formula), validate, render (the two modules' text); this file loads, compares and writes.
+// contract/*.json is the one place the facts both sides use are written (architecture.md §1.2): the validator
+// (scripts/gen/lib/validate.mjs) checks their shapes and the timeout-budget invariants (BU1-BU5, architecture.md
+// §3.2) before anything is written. The parts live in scripts/gen/lib/: types (the type mini-language), limits (limit
+// expressions), budget (the IPC wait formula), validate, render (the modules' text); this file loads, compares and
+// writes.
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { renderJs, renderPy } from './lib/render.mjs';
+import { renderJs, renderPy, renderPyTypes } from './lib/render.mjs';
 import { SOURCES } from './lib/types.mjs';
 
 /** @typedef {import('./lib/types.mjs').Contract} Contract */
 
 export { budgetS, clampNumber, termMs } from './lib/budget.mjs';
 export { evalExpression, resolveLimits } from './lib/limits.mjs';
-export { pyLiteral, renderJs, renderPy } from './lib/render.mjs';
+export { pyLiteral, renderJs, renderPy, renderPyTypes } from './lib/render.mjs';
 export { SOURCES, parseType, payloadSchema } from './lib/types.mjs';
 export { validateContract } from './lib/validate.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const JS_OUT = 'extension/src/gen/contract.js';
 export const PY_OUT = 'mcp-server/browser_manage/shared/contract.py';
+export const PY_TYPES_OUT = 'mcp-server/browser_manage/gen/contract_types.py';
 export const SHARED_DIR = 'mcp-server/browser_manage/shared';
 export const HOST_COPY_DIR = 'native-host/bm_shared';
 const SELF = 'scripts/gen/contract.mjs';
@@ -79,7 +82,7 @@ export function outputs(root = ROOT) {
   const c = loadContract(root);
   const js = renderJs(c), py = renderPy(c);
   /** @type {Record<string, string>} */
-  const out = { [JS_OUT]: js, [PY_OUT]: py };
+  const out = { [JS_OUT]: js, [PY_OUT]: py, [PY_TYPES_OUT]: renderPyTypes(c) };
   const shared = join(root, SHARED_DIR);
   const names = new Set(existsSync(shared) ? readdirSync(shared).filter(f => f.endsWith('.py')) : []);
   names.add('contract.py');

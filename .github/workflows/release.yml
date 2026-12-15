@@ -1,13 +1,16 @@
 name: Release
 
-# On a pushed tag v<version>: the tag must be the manifest's version with a CHANGELOG.md section, every check and every
-# curated mutant (D10) runs on the tagged commit, the extension zip (without its tests and the generators' sources) is
-# unzipped and loaded in Chrome for Testing with the real native host, and only then does the release go out: a draft gets the zip (notes from the
-# CHANGELOG.md section, or a draft written by hand before the tag push), the zip GitHub serves is compared with the
-# tested one, and the draft is published. Nothing is public before every check passed (docs/releasing.md).
+# On a pushed tag v<version>: the tagged commit must be on main with a successful CI run (every CI job, Linux and
+# macOS, passed on exactly that commit), the tag must be the manifest's version with a CHANGELOG.md section, every check
+# and every curated mutant (D10) runs on the tagged commit, capture.test (the hidden-tab crops) runs on macOS, the
+# extension zip (without its tests and the generators' sources) is unzipped and loaded in Chrome for Testing with the
+# real native host, and only then does the release go out: a draft gets the zip (notes from the CHANGELOG.md section,
+# or a draft written by hand before the tag push), the zip GitHub serves is compared with the tested one, and the draft
+# is published. Nothing is public before every check passed (docs/releasing.md).
 # A golden change the owner has not signed off (a CHANGES.md row saying "pending") stops it before any check runs.
-# Two jobs: `checks` runs every check and third-party tool (npm, uvx, Chrome for Testing) with a read-only token and
-# hands the tested zip on as an artifact; `publish`, the only job that may write, runs after it and only gh
+# Jobs: `provenance` (on main, CI green; read-only token, `actions: read` for the CI runs), `checks` (every check and
+# third-party tool: npm, uvx, Chrome for Testing; read-only token; hands the tested zip on as an artifact) and
+# `capture-macos` run side by side; `publish`, the only job that may write, runs after all three and only gh
 on:
   push:
     tags: ["v*"]
@@ -21,6 +24,49 @@ concurrency:
 permissions: {}
 
 jobs:
+  provenance:
+    # Only a commit of main that CI passed is released: a tag on a branch's commit, or on one whose CI failed (or never
+    # ran, e.g. a commit inside a rebase-merge: tag the head), stops here. A CI run still going (the tag pushed right
+    # after the merge) is waited for, and one not listed yet (the tag pushed with main) for 10 minutes. Only push,
+    # weekly and dispatched runs count: a pull_request run tests the merge ref, not the commit.
+    # scripts/check_release.py, tested by tests/unit/test_release_gate.py
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read   # the checkout, and main's history
+      actions: read    # gh run list: this commit's CI runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0               # origin/main's history, for the ancestry check
+          persist-credentials: false
+      - name: The tagged commit is on main
+        run: python3 scripts/check_release.py on-main "$GITHUB_SHA"
+      - name: A CI run of the tagged commit succeeded (one still running is waited for, up to an hour)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 scripts/check_release.py ci "$GITHUB_SHA"
+
+  capture-macos:
+    # capture.test (the hidden-tab screenshot crops) needs macOS: headless Chrome on Linux never paints a hidden tab, so
+    # the checks job skips it. The runner's Chrome, as CI's node-chrome (macos-15) job
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: capture.test in headless Chrome on macOS
+        env:
+          ONLY_TESTS: capture.test.mjs
+        run: scripts/test.sh chrome
+
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -60,7 +106,7 @@ jobs:
           node-version: 24
       - name: Let Chrome's sandbox start on Ubuntu 24.04 (AppArmor blocks unprivileged user namespaces)
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Every check (scripts/test.sh all; capture.test needs macOS, as in CI)
+      - name: Every check (scripts/test.sh all; capture.test needs macOS, the capture-macos job runs it)
         env:
           PY39: ${{ steps.py39.outputs.python-path }}
           BM_PYTHON: ${{ steps.py.outputs.python-path }}
@@ -95,7 +141,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: checks
+    needs: [provenance, checks, capture-macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -14,7 +14,8 @@ from browser_manage.core.clock import Clock
 from browser_manage.core.reply import ExtensionPort, ExtFailure, ProfileInfo, Reply
 from browser_manage.core.results import Args, Failed, fail
 from browser_manage.files.store import RunDirFiles
-from browser_manage.shared.contract import REPLY_TYPES, ActionName, Ask, AskRaw, ReplyFields
+from browser_manage.gen.contract_types import REPLY_TYPES, Ask, AskRaw, ReplyFields
+from browser_manage.shared.contract import ActionName
 
 from .recordings import Recordings
 

@@ -1,4 +1,4 @@
-"""Record the tool goldens on BASE (spec §4.2a) into tests/golden/tools/<tool>.json, or check BASE still replays them (--verify)."""
+"""Record the tool goldens on BASE (architecture.md §4.2a) into tests/golden/tools/<tool>.json, or check BASE still replays them (--verify)."""
 
 # Usage, from mcp-server on a BASE tree (v3.5.0 plus the rewrite's new files):
 #   nice -n 15 uv run --locked python3 tests/golden/record_base.py [--verify] [--work DIR]

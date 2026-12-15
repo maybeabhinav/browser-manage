@@ -6,9 +6,9 @@ from typing import Any
 from browser_manage.analysis.cleanup import find_duplicates
 from browser_manage.core.numbers import clamp
 from browser_manage.core.results import Args, Content, Failed, as_json, fail, text, text_of
+from browser_manage.gen.contract_types import CreateGroupPayload, OpenTabsPayload, TabHandlePayload
 from browser_manage.shared.contract import (HANDLE_TIMEOUT_MS, HANDLE_TIMEOUT_MS_MAX, HANDLE_TIMEOUT_MS_MIN,
-                                            OPEN_TIMEOUT_MS, OPEN_TIMEOUT_MS_MAX, OPEN_TIMEOUT_MS_MIN,
-                                            CreateGroupPayload, OpenTabsPayload, TabHandlePayload)
+                                            OPEN_TIMEOUT_MS, OPEN_TIMEOUT_MS_MAX, OPEN_TIMEOUT_MS_MIN)
 
 from .context import ToolContext, ask
 from .handles import HANDLE_RE

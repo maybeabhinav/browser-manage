@@ -1,4 +1,4 @@
-// FakeChrome (spec §4.1): a stateful chrome.* for component tests and extension goldens, no browser needed.
+// FakeChrome (architecture.md §4.1): a stateful chrome.* for component tests and extension goldens, no browser needed.
 // - State: windows, tabs (url, title, status, active, discarded, groups), tab groups, storage.local/.session, debugger
 //   attachments; tab loads finish loadMs after a navigation (on the virtual clock when one is installed).
 // - Pages: a page function is answered by its name, whether it arrives as chrome.scripting.executeScript's func or as

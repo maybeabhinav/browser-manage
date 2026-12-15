@@ -15,7 +15,8 @@ from browser_manage.core.numbers import KIB, is_number
 from browser_manage.core.reply import ExtFailure
 from browser_manage.core.results import Content, Failed, fail, image, text
 from browser_manage.files.store import SHOT_PREFIX
-from browser_manage.shared.contract import MAX_TILES, ScreenshotPayload, ScreenshotReply
+from browser_manage.gen.contract_types import ScreenshotPayload, ScreenshotReply
+from browser_manage.shared.contract import MAX_TILES
 
 from .context import ToolContext, ask_raw, reply_fields
 from .recordings import record_key

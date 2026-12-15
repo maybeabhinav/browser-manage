@@ -11,11 +11,11 @@ from browser_manage.core.numbers import MS_PER_S, clamp
 from browser_manage.core.reply import ExtFailure, Ok, Reply
 from browser_manage.core.results import Args, Content, Failed, fail, text
 from browser_manage.files.store import PathRefused, RunDirFiles
+from browser_manage.gen.contract_types import GetPageTextPayload, ReadPagePayload, UploadFilesPayload, WaitForPayload
 from browser_manage.shared.contract import (PAGE_TEXT_MAX_CHARS, PAGE_TEXT_MAX_CHARS_MAX, PAGE_TEXT_MAX_CHARS_MIN,
                                             PAGE_TEXT_TIMEOUT_MS, PAGE_TEXT_TIMEOUT_MS_MAX, PAGE_TEXT_TIMEOUT_MS_MIN,
                                             READ_PAGE_MAX_CHARS, UPLOAD_FALLBACK_MAX, WAIT_SLICE_MS, WAIT_TIMEOUT_MS,
-                                            WAIT_TOTAL_MAX_MS, GetPageTextPayload, ReadPagePayload,
-                                            UploadFilesPayload, WaitForPayload)
+                                            WAIT_TOTAL_MAX_MS)
 
 from .context import ToolContext, ask, ask_raw, checked
 from .registry import tool

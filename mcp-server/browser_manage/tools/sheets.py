@@ -13,7 +13,8 @@ from urllib.parse import urlsplit
 from browser_manage.core.numbers import MS_PER_S
 from browser_manage.core.results import Args, Content, Failed, fail, text, text_of
 from browser_manage.gen.page_fns import PageFnName, js_call
-from browser_manage.shared.contract import ACTION_S, ACTION_TIMEOUT_MS, ActionPayload, RunScriptPayload
+from browser_manage.gen.contract_types import ActionPayload, RunScriptPayload
+from browser_manage.shared.contract import ACTION_S, ACTION_TIMEOUT_MS
 
 from .context import ToolContext, ask, ask_raw, checked
 from .registry import tool

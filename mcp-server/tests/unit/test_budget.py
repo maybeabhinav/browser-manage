@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(TESTS, "golden"))
 
 import golden  # noqa: E402
 
+from browser_manage.gen.contract_types import BUDGET_SAMPLES  # noqa: E402
 from browser_manage.shared import contract as C  # noqa: E402
 from browser_manage.transport.budget import budget_s, own_s  # noqa: E402
 
@@ -74,8 +75,8 @@ def samples(action: str) -> list[dict[str, Any]]:
 
 
 def check_generated_samples() -> None:
-    """[TR3] [BU1] budget_s equals the generator's budgetS (the formula the validator checks BU1 with) on every BUDGET_SAMPLES row of contract.py."""
-    rows = C.BUDGET_SAMPLES
+    """[TR3] [BU1] budget_s equals the generator's budgetS (the formula the validator checks BU1 with) on every BUDGET_SAMPLES row of gen/contract_types.py."""
+    rows = BUDGET_SAMPLES
     differ = [(a, p, e, s, budget_s(a, p, e)) for a, p, e, s in rows if budget_s(a, p, e) != s]
     assert not differ, f"{len(differ)} of {len(rows)} rows differ (action, payload, extra_s, generator, budget_s): {differ[:5]}"
     assert {a for a, _, _, _ in rows} == set(C.ACTIONS), "an action has no sample row"
