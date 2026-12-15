@@ -2,11 +2,10 @@
 
 # Component tests inject these through ToolContext instead of patching module globals. FakeExtension checks every payload
 # against the contract (unknown keys and wrong types fail the test: CT4) and records (action, payload, wait_s), wait_s
-# being the effective IPC wait the contract's budget formula gives, so a call log can be compared with BASE's (TR3).
+# being the effective IPC wait transport/budget.budget_s gives, so a call log can be compared with BASE's (TR3).
 
 import contextlib
 import copy
-import math
 import os
 import shutil
 import tempfile
@@ -17,7 +16,8 @@ from typing import Any
 import jsonschema
 
 from browser_manage.core.reply import ExtFailure, Ok, ProfileInfo, Reply, from_wire
-from browser_manage.shared.contract import ACTIONS, LIMITS, PAYLOAD_SCHEMAS
+from browser_manage.shared.contract import ACTIONS, PAYLOAD_SCHEMAS
+from browser_manage.transport.budget import budget_s
 
 # A fixed start, so texts that show a time come out the same on every run
 CLOCK_TIME = 1_767_225_600.0  # 2026-01-01T00:00:00Z
@@ -51,60 +51,8 @@ class FakeClock:
         self._monotonic += seconds
 
 
-def _finite(v: Any) -> bool:
-    """A finite number that is not a bool."""
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
-
-
-def _clamp(v: Any, lo: float, hi: float, default: float) -> float:
-    """The extension's clampNumber: v within lo..hi when it is a finite number, else default."""
-    return min(max(v, lo), hi) if _finite(v) else default
-
-
-def _limit(name: str) -> dict[str, float]:
-    """A limit's value, min and max."""
-    return LIMITS[name]
-
-
-def _term_ms(term: Any, payload: dict[str, Any]) -> float:
-    """One plusMs term of a budget in ms (contract/actions.json budget forms; scripts/gen/contract.mjs termMs)."""
-    if isinstance(term, str):
-        v = payload.get(term)
-        return float(v) if _finite(v) else 0.0
-    if any(payload.get(k) != want for k, want in (term.get("when") or {}).items()):
-        return 0.0
-    v = payload.get(term["key"])
-    if "limit" in term:
-        lim = _limit(term["limit"])
-        if term.get("nonPositive") == "default" and not (_finite(v) and v > 0):
-            return lim["value"]
-        return _clamp(v, lim["min"], lim["max"], lim["value"])
-    if "upTo" in term:
-        return _clamp(v, 0, _limit(term["upTo"])["value"], _limit(term["default"])["value"] if "default" in term else 0)
-    return float(v) if _finite(v) else 0.0
-
-
-def contract_wait_s(action: str, payload: dict[str, Any], extra_s: float = 0) -> float:
-    """The effective IPC wait (s) the contract gives a call: budget + extra_s + LOAD_WAIT_S unless inPage is false, capped."""
-    spec = ACTIONS[action]
-    b = spec["budget"]
-    s = _limit(b["base"])["value"]
-    for term in b.get("plusMs", []):
-        s += _term_ms(term, payload) / 1000
-    s += b.get("plusS", 0)
-    transfer = b.get("transferIf")
-    if transfer is True or (isinstance(transfer, str) and payload.get(transfer)):
-        s += _limit("TRANSFER_S")["value"]
-    per = b.get("perItem")
-    if per and isinstance(payload.get(per["key"]), list):
-        step = per["s"] if _finite(per["s"]) else _limit(per["s"])["value"]
-        s += len(payload[per["key"]]) * step
-    if "maxS" in b:
-        s = min(s, _limit(b["maxS"])["value"])
-    s += extra_s
-    if spec["inPage"] is not False:
-        s += _limit("LOAD_WAIT_S")["value"]
-    return min(s, _limit("MAX_TIMEOUT_S")["value"])
+# The wait a call gets is the server's own budget_s: its formula is pinned against the generator's (BUDGET_SAMPLES,
+# test_budget) and BASE's recorded waits (the goldens, TR3), so the fakes keep no copy of it
 
 
 class PayloadError(AssertionError):
@@ -156,7 +104,7 @@ class FakeExtension:
     replies: list[Any] = field(default_factory=list)
     profile_list: list[ProfileInfo] = field(default_factory=list)
     clock: FakeClock | None = None
-    wait_s: Callable[[str, dict[str, Any], float], float] = contract_wait_s
+    wait_s: Callable[[str, dict[str, Any], float], float] = budget_s
     calls: list[Call] = field(default_factory=list)
 
     def __post_init__(self) -> None:

@@ -936,3 +936,194 @@ core/storage-keys.js, shared with the worker; the allowlist's read-modify-write 
 popup's own queue is gone) and focuses through platform/tabs.js `focusTab`: no `chrome.storage/tabs/windows` left in
 popup/. features/debug/{events,session,read}.js. browser_action's RUNS ∪ DRIVERS are checked against the contract's
 sub-actions at import (`checkRuns`). page-src's defaults that restated contract numbers are gone (callers pass them).
+# Design history (moved from docs/architecture.md in round 6)
+
+architecture.md became a reference in round 6 (4.0.1): what follows is its history as it stood at 4.0.0, unchanged,
+except that `quality/…` paths name files of the maintainer's working tree that were never in the repository.
+Section numbers are architecture.md's (its §4.8, §5 and §6 point here).
+
+**Basis.** BASE = v3.5.0 (067e129): v3.4.0 (snapshot `quality/design-v340`) plus the r5 branches
+`quality/r5-{js,py,tests}`. BASE is the oracle for every tool result, error text, `isError` flag and extension answer this
+doc calls "unchanged". File:line refs are to v3.4.0 unless marked r5. The 4.0.0 swap (§5.1) removed BASE's files: a
+name like `main.js`, `ipc.py`, `preview.js` or `gen-page.mjs` here is BASE's file, for provenance, not one in this tree.
+**Rules for every agent:** own worktree off BASE; never the live checkout, a live browser, browser MCP tools or mcp-call
+(the merger runs the live e2e once, background tab, personal profile); heavy suites under `nice -n 15`, one at a time;
+keep comments that explain *why*; 1-line docstrings; no lazy imports; one-line commit messages.
+
+## 0. What went wrong, and what makes each class hard to write again
+
+Five review rounds plateaued at 8–8.5 (code) and 7–7.5 (tests/process). The findings fall into twelve classes; each gets
+a mechanism, not a rule to remember.
+
+| # | Bug class (evidence) | Mechanism in this design |
+|---|---|---|
+| 1 | JS↔Python drift: limits, traits, payload keys, timeouts, classifier constants, READ_ONLY/IN_PAGE/NOT_RETRIED lists; kept in step by 43 regex reads that freeze source layout (rescore4-structure §1) | `contract/*.json` is the only place these facts live; a generator writes JS and Python constants from it; no test reads source text (§1.2) |
+| 2 | Fallback paths diverge: DOM `type` ignores `clear`, `pageEval` runs a script twice, upload counts light DOM only, three text matchers (rescore4-js B1/B2, #10, #13) | Channels are declared per sub-action with the fields each honours; a real-Chrome parity sweep drives every field on every channel; one in-page matcher (§2.1, §4.4) |
+| 3 | Lifecycle races: pin/unpin, check-then-pin, startup storage overwrite, duplicate ports, one-shot timer ending a newer capture (review-js #1–#24, rescore2-js B1/B2) | One owner module per `chrome.*` namespace; per-key serialization primitives; `store.js` with serialized read-modify-write and a ready gate; interleaving tests on a stateful fake (§2.1, §3.3) |
+| 4 | Error idioms: 3 Python idioms + 20 raw sends, silent partial results, false success, swallowed catches (rescore4-python B2, rescore4-structure §1) | A branded `Failure` and one `classify()` boundary in JS; one `ask()` in Python; a partial result carries `errors`; a lint check for catch blocks (§3.1) |
+| 5 | Unvalidated boundary data: casts to TypedDicts, `IndexError` on `data:`, wrong-typed registry entries (rescore4-python B3, Types 1–2) | Reply decoders generated from the contract; registry entries decoded once; `data:` URLs parsed in one helper (§2.3) |
+| 6 | Stale texts: "until v3.3" at 3.4.0, CLAUDE.md counts, roadmap (rescore4 B5, Readability 1) | README tool/test tables generated from the registry and the test tree; removal promises checked against the version (§2.3, §4.3) |
+| 7 | Seams that tests can't reach: transport bound per module, a hand-listed module set in the odd-results sweep (Extensibility 1) | `ToolContext` injected into every handler; every sweep iterates `REGISTRY` or the contract, never a list (§2.3) |
+| 8 | Wall-clock tests and flakes (test_page_tools.py:455 flaked CI; real-time race in debug.test) | Virtual clock in JS (kept), an injected `Clock` in Python; a layout test bans `time.sleep`/`monotonic` outside `core/clock.py` and test harnesses (§4.1) |
+| 9 | Unpinned behaviour: text-click choice, idle detach, 1 MiB boundary survived mutation (rescore4-tests §3) | A checked-in curated mutant list that must all die, in CI weekly and on release (§4.7) |
+| 10 | Process: half of CI advisory, admin bypass, 2-minute merges with no review, release published before checks, red intermediate tips (rescore4-tests P1–P6, xreview-rewrite R1) | Integration branch, one green squashed commit per workstream, review summary posted on the PR, all jobs required, draft-then-publish releases (§5) |
+| 11 | Path/file edges: firmlink bypass, `$XDG_RUNTIME_DIR`, FAT exec bit, non-atomic overwrite, quarantine (rescore2-py B1, rescore4-py Sec 1–3) | `files/policy.py` + `files/store.py` keep BASE's rules as named, individually tested properties (§2.3) |
+| 12 | Focus/load gates opt-in per handler; status reads reloading discarded tabs (rescore4-structure Ext 3, xreview-r4 R1) | `focus` and `inPage` are contract traits that dispatch applies; handlers can't skip them (§3.6, §3.7) |
+
+**Kept from BASE (praised), stated explicitly:** one module owns `chrome.debugger` (generalised: every `chrome.*` namespace
+has one owner); in-page code written once in `page-src/` and generated into `page.js` (extended to the server's in-page
+snippets); trait-declared registries (traits move into the contract, handlers stay in code); the path policy and safe writes;
+the virtual clock; the real-extension smoke test with the real host (r5); `browser_action` as one pipeline; refcounted
+debugger sessions with owned pins; serial loading of unloaded tabs. **Replaced with a better design:** regex drift tests →
+generated contract; module-global transport patching → injected context; async handlers run on threads → plain sync
+handlers; the hand-copied `runtime_dir` in host.py/ipc.py → one 3.9-safe source copied by the generator; report functions that
+return Content and are parsed back → functions that return data; capture.py owning record.py's files → `files/store.py`.
+
+### 4.8 Disposition of BASE's suite (the acceptance contract)
+| BASE test | Kind | Fate |
+|---|---|---|
+| `test_protocol.py`, `extension.smoke.mjs`, `page.test.mjs`, `page_gen.test.mjs`, `e2e.sh` | black-box (stdio, real extension, page functions by name, generator API, live) | kept; paths updated (`gen/page.js`, `test/chrome/`); smoke gains `EXT_DIR` for the zip; page_gen gains the `server/` output |
+| `capture.test.mjs` | worker modules on a CDP bridge | same assertions, driven through `dispatch` on the bridge (`test/chrome/capture.test.mjs`) |
+| `keys.test.mjs`, `shared.test.mjs`, `features.fixture.json` | pure units | kept, imports → `core/keys.js`, `core/classifier.js`; shared.test's source regex → CT1/CT5 |
+| `test_args.py`, `test_analysis.py`, `test_classifier.py`, `test_download.py`, `test_sheets.py`, `test_page_tools.py`, `test_p2_tools.py`, `test_result_shapes.py` | patch module transports | every assertion ported to `FakeExtension` + `run_tool`; outputs become tool goldens; `_landed`/`_first_cell` → unit tests of `tools/sheets` helpers |
+| `test_host_ipc.py` | host subprocess + ipc internals | host half kept as integration; ipc half → `transport` component tests on FakeClock + one real-socket integration |
+| `test_host_frames.py` | host internals | → unit tests of `ExtensionLink`/`ClientHub`/`RegistryFile`/`Log` under 3.9 |
+| `test_extension_drift.py`, `test_contract.py`, `registry.test.mjs` (Python enum regex), `host_allowed.test.js` (source eval) | source parsing | deleted; replaced by CT1–CT6 and `core/allowlist` unit tests; registry/focus/unloaded-tab cases → dispatch component tests |
+| `test_tools_layout.py` | layering | rewritten for §1.5 (`tests/unit/test_layers.py`) |
+| `actions.test.mjs`, `cdp.test.mjs`, `debug.test.mjs`, `download.test.mjs`, `handles.test.mjs`, `observe.test.mjs`, `read.test.mjs`, `script.test.mjs`, `tabs.test.mjs`, `tracking.test.mjs`, `popup.test.mjs` | import internals with ad-hoc stubs | each assertion re-homed: pure parts → unit; the rest → component tests via `dispatch` + FakeChrome (cdp: `platform/cdp.js`'s API, whose surface is stable); every scenario also recorded as an extension golden |
+
+## 5. Migration
+
+### 5.1 Strategy: build beside, swap once (D3)
+New code lands in new paths (`extension/src/{core,platform,services,features,gen}/`, `src/worker.js`, `src/dispatch.js`,
+`src/registry.js`, `popup/`, `extension/test/`, `mcp-server/browser_manage/`, `native-host/bm_shared/`) while BASE's files keep
+running and keep their tests green. page-src is shared: BASE's `gen-page.mjs` keeps writing `src/page.js` (it ignores
+`page-src/server/`) and the new generator writes `src/gen/page.js`, both checked, until the swap deletes the old pair. Every merge into
+the integration branch `rewrite/integration` is green because the live code didn't change; goldens prove the new stacks equal BASE
+before anything points at them. The **swap** (WS7) is one small commit: manifest → `src/worker.js` and `popup/popup.html`,
+`server.py`/`bm.py` → shims, host.py → the new host, delete BASE files and the replaced tests, README regenerated. Done in
+4.0.0 (a few commits rather than one; `docs/rewrite-notes.md`, WS7).
+
+### 5.2 Workstreams (code agent + separate test agent; disjoint files)
+| WS | Code agent owns | Test agent owns | Needs |
+|---|---|---|---|
+| WS0 contract + harness | `contract/**`, `scripts/gen/{contract.mjs,all}`, generated contract files, `browser_manage/core/reply.py`, `extension/test/harness/**`, `mcp-server/tests/{fakes.py,golden/**}`, golden recorders (run on BASE) | generator tests, validator CT2, recorder self-test (BASE replays its own goldens) | — |
+| WS1 extension L0–L2 | `src/core/**`, `src/platform/{cdp,scripting,tabs,store}.js`, `src/services/**` | `test/unit/{core,layers}*`, `test/component/{platform,services}*` | WS0 |
+| WS2 extension features | `src/features/**`, `src/registry.js`, `src/dispatch.js`, `src/worker.js` | `test/component/{features,dispatch}*`, extension goldens replay | WS1, WS3, WS4 (codes against §2.1 APIs from day one; rebases) |
+| WS3 page-src + popup | `page-src/**` (incl. `lib/text.js`, `server/sheets.js`), `scripts/gen/page.mjs`, `src/gen/page.js`, `gen/page_fns.py`, `popup/**` | `test/chrome/**` incl. parity sweep, `test/unit/popup*`, `page_gen` tests | WS0 |
+| WS4 wire | `native-host/**`, `browser_manage/shared/{runtime,wire}.py`, `browser_manage/transport/**`, `src/platform/native.js` | `tests/{unit,integration}/` host + transport, py39, smoke with real host | WS0 |
+| WS5 server | `browser_manage/{core,tools,files,analysis}/**`, `app.py`, `cli.py`, pyproject build section | `tests/{unit,component}/` tools/files/analysis, tool goldens replay, CT3–CT4 | WS3 (`page_fns.py`), WS4 (`ExtensionClient`); codes against `core/reply.py` from day one |
+| WS6 process + docs | `.github/**`, `scripts/test.sh`, `scripts/lint/**`, `scripts/mutate.py`, `scripts/mutants.json`, `scripts/e2e/**`, `scripts/gen/docs.py`, README/CLAUDE.md/CONTRIBUTING/CHANGELOG, `docs/architecture.md` (this doc) | CT5, CT6, a CI dry run on the integration branch | all |
+| WS7 swap | merger: manifest, shims, deletions | merger: `test.sh all`, mutants, smoke on the zip, live e2e (with and without `WITH_BACK`) | all |
+
+### 5.3 Merge order and gates
+Every workstream starts once WS0 has merged (all code against this doc's APIs); merges go WS0 → {WS1, WS3, WS4} → {WS2, WS5}
+→ WS6 → WS7. Each workstream is one PR into `rewrite/integration`, squash-merged
+(code and tests together: no red tip ever, unlike R1), body = what changed + golden/mutant evidence. Gate per merge:
+`scripts/test.sh all` green in a clean worktree, goldens for the workstream's surface green, its mutants dead, cross-review
+(§5.4) posted on the PR. The integration branch reaches `main` by rebase-merge (≈ 8 commits, each green: bisectable by
+workstream).
+
+### 5.4 Cross-review checklist (an independent agent per workstream; reads code + this doc, not the author's summary)
+- [ ] Diff touches only the workstream's owned files (`git diff --stat`); no runtime dependency added; host imports stay 3.9.
+- [ ] `gen/all --check` clean; layers test green; no cycles; `chrome.*` owners respected; failures only through `fail()` (DI2 sweep green).
+- [ ] Every invariant ID of the workstream's rows has a `[ID]` test that fails when the code is stubbed out.
+- [ ] Goldens: zero diffs, or each listed in `CHANGES.md` with the owner's approval.
+- [ ] Mutants for the workstream all die; equivalents justified.
+- [ ] Style gates (§3.8) green with no new suppression; every `catch`/`except` has a reason.
+- [ ] Error texts: a literal extraction of BASE's strings for the replaced files is all present (script from tmp-rw/b/diff/literals.mjs).
+- [ ] Timeouts: the call log shows BASE's budgets (TR3); no wall-clock assertion added.
+- [ ] Security/privacy/focus/load checks of §3.4–3.7 that touch the workstream re-run; no URL literal outside the PV1 allowlist.
+- [ ] CHANGELOG bullet; README/docs regenerated, not hand-edited.
+
+### 5.5 Release plan
+1. WS7 merged on `rewrite/integration`; merger runs `test.sh all`, `mutate.py`, smoke against the built zip, the live e2e.
+2. PR `rewrite/integration` → `main` with the cross-review summaries and e2e log as a PR comment; all 14 CI jobs required,
+   `enforce_admins` on (D9). 3. Release workflow changed to: tag push → checks (incl. smoke on the unzipped asset) → create the
+   GitHub release as a draft with the zip → publish as the last step. 4. Version **4.0.0** (D1, the owner's decision): the tool contract is
+   identical and the wire change is additive (an old extension still works with the new host and server; it only lacks
+   `ext_version`); the major marks the rewrite, and the removals it used to promise (the `id` alias, the hidden tools) now
+   say v5.0. 5. Rollback = reload BASE's tag (host and server are files on disk; the
+   extension reload picks the matching host).
+
+---
+
+## 6. Decisions for the owner
+All decided: the recommendation stands for every row but D1, where the owner chose 4.0.0.
+
+| # | Decision | Recommendation (decision) |
+|---|---|---|
+| D1 | Version of the rewrite: next minor (3.6.0) vs 4.0.0 | Recommended 3.6.0 (identical tool contract, additive wire). **Decided: 4.0.0**, the external tool contract unchanged; the "removals in v4.0" promises (the `id` alias, the hidden tools) say v5.0 |
+| D2 | Wire: (A) unchanged framing + `version`/`protocol` in identify, vs (B) a v2 envelope `{ok, result \| error}` with kinds and version negotiation | **A.** DI2 gives B's unambiguity inside the extension; B adds host translation code on the 3.9 critical path for no external gain |
+| D3 | Build beside + one swap vs replacing modules in place | **Build beside.** Every intermediate tip stays green and the goldens compare old and new side by side; in-place repeats R1 |
+| D4 | Python: package `browser_manage/`, sync handlers, `ToolContext` injection (tests stop patching module globals) | **Yes.** Fixes Extensibility 1, the transport idioms and the async-on-threads oddity in one move |
+| D5 | JS types: `// @ts-check` + JSDoc + `tsc --checkJs` (dev-only: pinned `typescript`, `@types/chrome` in `scripts/lint/`) | **Yes.** Gives the JS side the type axis Python has with mypy, without a build step |
+| D6 | Generated files checked in (contract JS/Py, host copies, page.js, page_fns.py, README tables) | **Yes** (as page.js today): the unpacked extension and `uv run` need no build |
+| D7 | Sheets' JS snippets move to `page-src/server/sheets.js`, generated into Python and called with JSON-encoded args | **Yes.** Removes `%`/f-string-built JS; ESLint and Chrome tests then cover it. Same allowlist behaviour (still runScript) |
+| D8 | `bm.py`: kept as a tested `cli.py` with aliases from `BROWSER_MANAGE_ALIASES`, or deleted | **Keep and test** one run per command on FakeExtension; no hard-coded profile ids |
+| D9 | GitHub settings (owner-only): require all 14 jobs, `enforce_admins`, draft-then-publish releases, review summary comment before merge | **Yes**; it is most of the process score (P1–P3) |
+| D10 | Mutation gate: curated list must all die, weekly CI + release | **Yes**; cheap (≈ 10 min, `nice`) and it is what found the text-click survivors |
+| D11 | Skew hint: when the registry's `ext_version` ≠ the server's version, append "the extension runs X: reload it (browser_reload_extension)" to `Unknown action` errors only | **Yes**; the only new text, and only in a state that today gives a bare "Unknown action" |
+| D12 | `reload` without a debugger: fall back to `chrome.tabs.reload` (today: `unsupported`) | **Not in the rewrite** (it changes a result); queue for 3.7 |
+| D13 | Popup rewrite in scope (463 lines on module state, a classifier copy) | **Yes**, as part of WS3; smallest risk, removes the last drift pair |
+| D14 | Coverage floors: Python 90 branch, JS 85 lines | **Yes**; page-src floor after one measured run |
+
+
+# Round 6 WS-C: generators, gates, test process, docs (4.0.1)
+
+Choices WS-C made where the round-6 findings left one open; v4.0.0's behaviour is kept everywhere else.
+
+- **The generator split** (`scripts/gen/lib/`) moved the code first, then gated it: the outputs are byte-identical
+  (`gen/all --check` passed after each step), the validator's messages are unchanged, and `contract.mjs` re-exports the
+  functions it exported before. `SOURCES`, the value predicates and the type mini-language share `lib/types.mjs`.
+- **Gates on the generators**: ESLint's size gates cover `scripts/gen/**/*.mjs` (page.mjs already passed them); tsc
+  checks `contract.mjs` and `lib/*.mjs` through `scripts/lint/tsconfig.gen.json` (node's types, pinned `@types/node`).
+  `scripts/gen/page.mjs` is WS-A's file and has no `// @ts-check` yet (about 90 implicit-any errors under strict): it
+  joins tsconfig.gen.json's include once it has one.
+- **BUDGET_SAMPLES**: every payload the validator's BU1 check samples (extra_s 0) plus each action's empty payload with
+  extra_s 2.5 and 500; a long uniform list is written `[1] * 1000`. `budget_s` must equal each row exactly (it does: the
+  two formulas sum in the same order). `tests/fakes.py` has no formula of its own any more: FakeExtension records
+  `budget_s`; the name `contract_wait_s` stays as an alias of it only because two WS-B tests (test_transport.py,
+  test_context.py) still call it.
+- **The typed boundary** (CT7) is generated, not used: WS-D binds it. Python can't type a call per action without
+  overloads, and overloads must sit beside their implementation, so contract.py has Protocols with an overloaded
+  `__call__` (`Ask[Ctx, Failed]`, `AskRaw[Ctx, Reply]`, `ReplyFields`), generic in the types shared/ may not import.
+  Checked with mypy --strict: an `ask` implementation whose payload parameter is `Mapping[str, Any]` binds to
+  `Ask[ToolContext, Failed]`, and a call with an undeclared payload key or a wrong-typed value is refused; today's
+  `ask(payload: dict[str, Any])` does not bind (a TypedDict is not a `dict[str, Any]`), so WS-D changes that parameter.
+  JS: tsc reads the typedefs of the unchecked contract.js, so `@param {import('../gen/contract.js').WaitForPayload} p`
+  makes every read of `p` checked.
+- **tools/list golden**: `tools_list.golden.json` lists every registered tool in registration order (hidden ones where
+  they register) with its current description (the owner-approved v5.0 promise); docs.py takes the listed ones from
+  `App.list_tools()`, so it no longer depends on `catalog.MODULES`.
+- **The `~/` golden in CI**: when TMPDIR isn't under HOME (CI's /tmp, macOS's /var/folders), `scripts/test.sh` gives
+  the Python tests `$HOME/bm-test.XXXXXX` (not hidden, so the path policy reads it), removed when the run ends.
+- **TL1** (coordinator's finding): a target fails when one of its layer globs matches nothing; `?glob` marks an optional
+  glob (none is); `scripts/test.sh list` checks nothing.
+- **BASE-only checks**: test_golden_base.py's tool-coverage check went with them (test_tool_goldens.py checks every
+  registered tool has goldens).
+- **page-src coverage** is measured in bytes of each page function's source (comments included) from V8's block
+  coverage, plus which page-src top-level functions ran. A navigation loses the document's coverage (Chrome swaps the
+  renderer on a browser-initiated navigation), so it is taken before every navigation the bridge makes and every
+  second; a page navigating by itself can lose up to a second of it. The bridge lives in `extension/test/chrome/`, not
+  `test/harness/` as the finding said; the new helper is `test/harness/page-coverage.mjs`.
+- **The PR mutation gate**: `mutate.py --only-touched BASE` diffs from where the tree forked from BASE (uncommitted and
+  new files included) and runs a mutant when its file, `more` files or tests changed, its mutants.json entry is new or
+  changed, a generator writing from its sources changed, or a non-test file of its target's test tree (a harness)
+  changed; any change to mutate.py or test.sh runs all. CI's `mutants` job runs it on PRs into main (Linux and macOS,
+  15-minute ceiling), all mutants weekly and on demand (both OSes); python-macos (3.13) runs M19*/M20*.
+- **Release**: a CHANGES.md table row containing "pending" (any case) stops the release before the checks; the
+  concurrency group is per tag and never cancels a run.
+- **Docs**: architecture.md's §0, §4.8, §5 and §6 are above ("Design history"), with stubs left under the same numbers
+  because tests and CHANGES.md cite them; `features/debug.js`'s row (and mutants M14a–c) follow WS-A's split at
+  integration. The ESLint owner rule for `popup/` (WS-A's text) was not received: the coordinator applies it.
+- **After the cross-review (xreview-r6-proc)**, kept as they are:
+  - R3: `--only-touched` picks a mutant by its own file, tests, entry, generator and harness, not by everything its
+    verdict depends on: a contract/limits.json edit that changes how a mutant's code behaves picks none. The PR job is
+    advisory; the weekly run and the release run every mutant, so such a survivor still stops the release.
+  - R4: when TMPDIR isn't under HOME, the Python tests' scratch dir is `$HOME/bm-test.XXXXXX`, removed by test.sh's
+    EXIT trap; a run killed with SIGKILL (mutate.py's subprocess timeout) leaves it behind, to delete by hand.
+  - Page coverage takes go over HTTP to one helper per Chrome (a second CDP client's coverage stop would stop it for
+    every client of a page), whose url the bridge passes to a test's child processes in BM_PAGE_COVERAGE_TAKE. A take
+    stops waiting for a page after 2 s, but folds the page's answer when it comes: Chrome resets the counts as it
+    answers, so a dropped late answer was that page's coverage lost (why parity's DOM key cases read "never run").

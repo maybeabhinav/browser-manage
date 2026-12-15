@@ -1,9 +1,10 @@
-"""app.py: tools/list as BASE listed it, isError from Failed, and the bounded pool (AP1, AP2). Run: cd mcp-server && uv run python3 tests/component/test_app.py"""
+"""app.py: tools/list as its golden pins it, isError from Failed, and the bounded pool (AP1, AP2). Run: cd mcp-server && uv run python3 tests/component/test_app.py"""
 
 # The pool is driven with calls that block inside FakeExtension until a threading.Event is set: no sleep, no wall clock
-# (waits on events have ceilings far past the failure mode). tools_list.base.json is BASE's (v3.5.0) registry as
-# tools/list showed it: names in order, hidden flags, input schemas and descriptions; the only description change the
-# owner approved is the removal promise moving from v4.0 to v5.0.
+# (waits on events have ceilings far past the failure mode). tools_list.golden.json is every registered tool as
+# tools/list shows it (names in order, hidden flags, input schemas, descriptions), written by scripts/gen/docs.py from
+# the registry and checked like README's tables (CT5): a change to a tool's surface is a reviewed diff of it. It started
+# as BASE's (v3.5.0) listing; the one change since is the owner-approved removal promise, v4.0 now v5.0.
 import asyncio
 import json
 import os
@@ -17,7 +18,7 @@ from browser_manage import app  # noqa: E402
 from browser_manage.core.clock import SYSTEM  # noqa: E402
 from browser_manage.transport.client import ExtensionClient  # noqa: E402
 
-BASE_LIST = os.path.join(kit.HERE, "tools_list.base.json")
+GOLDEN_LIST = os.path.join(kit.HERE, "tools_list.golden.json")
 TAB = {"id": 5, "windowId": 1, "title": "Docs", "url": "https://docs.example.com/a", "groupId": -1}
 SLOTS = app.TOOL_WORKERS + app.TOOL_QUEUE
 REFUSAL = [f"Error: {SLOTS} tool calls are already running or waiting (likely stuck on an unresponsive browser); retry in a minute",
@@ -68,20 +69,23 @@ class Blocker:
 
 
 def check_tools_list() -> None:
-    """[AP] tools/list: BASE's 24 tools in BASE's order with BASE's schemas and texts (v4.0 removal promise now v5.0); 12 hidden ones left out but callable."""
-    with open(BASE_LIST, encoding="utf-8") as f:
-        base = json.load(f)
+    """[CT5] tools/list is tools_list.golden.json's 24 listed tools, in its order with its schemas and texts; its 12 hidden ones are left out but callable."""
+    with open(GOLDEN_LIST, encoding="utf-8") as f:
+        golden = json.load(f)
     tools = listed(served(kit.fake()))
-    want = [b for b in base if not b["hidden"]]
+    want = [b for b in golden if not b["hidden"]]
     assert [t.name for t in tools] == [b["name"] for b in want], [t.name for t in tools]
     for t, b in zip(tools, want, strict=True):
         assert t.input_schema == b["input_schema"], (t.name, t.input_schema, b["input_schema"])
-        assert t.description == b["description"].replace("until v4.0", "until v5.0"), (t.name, t.description)
-    hidden = [b["name"] for b in base if b["hidden"]]
-    assert len(tools) == 24 and len(hidden) == 12 and set(hidden) <= set(kit.REGISTRY) and set(kit.REGISTRY) == {b["name"] for b in base}
+        assert t.description == b["description"], (t.name, t.description)
+    hidden = [b["name"] for b in golden if b["hidden"]]
+    assert len(tools) == 24 and len(hidden) == 12 and set(kit.REGISTRY) == {b["name"] for b in golden}
+    for name in hidden:
+        content, failed = asyncio.run(call(served(kit.fake(("getTabs", [TAB]))), name, {"profile": "work"}))
+        assert not content[0].startswith("Error: unknown tool"), (name, content)
     content, failed = asyncio.run(call(served(kit.fake(("getTabs", [TAB]))), "browser_close_duplicates", {"profile": "work"}))
     assert not failed, content
-    print("PASS [AP] tools/list: BASE's 24 tools, order, schemas and texts (removal promise now v5.0); the 12 hidden ones stay callable")
+    print("PASS [CT5] tools/list: the golden's 24 tools, order, schemas and texts; its 12 hidden ones are not listed and stay callable")
 
 
 def check_is_error_from_failed() -> None:

@@ -370,7 +370,7 @@ def contract_report(cases: list[dict[str, Any]]) -> list[str]:
             except fakes.PayloadError as e:
                 problems.append(f"{case['name']} ({case['source']}): payload: {e}")
                 continue
-            want = fakes.contract_wait_s(action, payload)
+            want = fakes.budget_s(action, payload)
             if round(want, 6) != round(wait, 6):
                 problems.append(f"{case['name']} ({case['source']}): {action} waits {wait}s on BASE, the contract gives {want}s")
     return problems

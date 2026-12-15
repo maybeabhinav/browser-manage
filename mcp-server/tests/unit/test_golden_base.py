@@ -1,28 +1,15 @@
 """The goldens recorded on BASE (§4.2) against the contract (the rewrite replays them: tests/component/test_tool_goldens.py, extension/test/component/dispatch-goldens.test.mjs). Run: cd mcp-server && uv run python3 tests/unit/test_golden_base.py"""
 
-import asyncio
-import base64
-import copy
 import glob
-import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
-import tempfile
-import time
 import traceback
-import types
 import typing
-from collections import Counter, defaultdict, deque
+from collections import Counter
 from typing import Any
 
-# Must be set before BASE's ipc/tools import: they read it once
-os.environ.setdefault("TAB_MANAGER_DIR", tempfile.mkdtemp(prefix="tm-golden-"))
-# The goldens were recorded in UTC: BASE prints console/network times in local time
-os.environ["TZ"] = "UTC"
-time.tzset()
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER = os.path.dirname(HERE)
 ROOT = os.path.dirname(SERVER)
@@ -30,16 +17,6 @@ sys.path.insert(0, SERVER)
 sys.path.insert(0, HERE)
 
 from browser_manage.shared import contract as C  # noqa: E402
-
-# BASE's server (until the swap, WS7, deletes it): it replays its own goldens here
-BASE = os.path.isfile(os.path.join(SERVER, "server.py")) and os.path.isfile(os.path.join(SERVER, "ipc.py"))
-if BASE:
-    import analysis  # noqa: E402
-    import ipc  # noqa: E402
-    import server as base_server  # noqa: E402  (imports every tool module: the registry)
-    import tools.profiles  # noqa: E402
-    import tools.record  # noqa: E402
-    from tools import REGISTRY as BASE_REGISTRY  # noqa: E402
 
 TOOL_GOLDENS = os.path.join(HERE, "golden", "tools")
 EXT_GOLDENS = os.path.join(ROOT, "extension", "test", "golden")
@@ -231,23 +208,6 @@ def check_timeout_texts() -> None:
     print(f"PASS [BU6] each of {n} timeout texts in the goldens names the wait its call actually used")
 
 
-def check_tool_coverage() -> None:
-    """§4.2 every tool BASE registers has goldens."""
-    if not BASE:
-        print("SKIP §4.2 tool coverage: BASE's registry is gone")
-        return
-    registered = set(base_registry())
-    covered = Counter(g["tool"] for _, g in TOOLS)
-    missing = sorted(registered - set(covered))
-    assert not missing, f"tools with no golden: {missing}"
-    print(f"PASS §4.2 every one of BASE's {len(registered)} tools has goldens (fewest: {min(covered[t] for t in registered)})")
-
-
-def base_registry() -> list[str]:
-    """BASE's registered tool names (server.py imports every tool module)."""
-    return list(BASE_REGISTRY) if BASE else []
-
-
 def check_ext_shape() -> None:
     """§4.2 every extension golden has action, payload, ctx, world -> result, calls; >= 3 per action."""
     assert EXTS, f"no extension goldens under {os.path.relpath(EXT_GOLDENS, ROOT)}"
@@ -336,149 +296,10 @@ def check_reply_specs() -> None:
           "echoed as stored)")
 
 
-PLACEHOLDERS = ("<TMP>", "<ROOT>", "<HOME>")
-
-
-class FakeTime:
-    """`time` for BASE's modules during a replay: the case's clock; sleep moves it and waits for nothing."""
-
-    def __init__(self, clock: dict[str, float]) -> None:
-        """Start at the case's {time, monotonic}."""
-        self.t, self.m = clock["time"], clock["monotonic"]
-
-    def time(self) -> float:
-        """Wall time on the case's clock."""
-        return self.t
-
-    def monotonic(self) -> float:
-        """Monotonic time on the case's clock."""
-        return self.m
-
-    def sleep(self, s: float) -> None:
-        """Move both clocks by s."""
-        self.t += s
-        self.m += s
-
-    def __getattr__(self, name: str) -> Any:
-        """Everything else from the real time module (strftime...)."""
-        return getattr(time, name)
-
-
-class FakeGh:
-    """`subprocess` for analysis.py: `gh pr view` answers the case's gh states (others: unknown), nothing else runs."""
-
-    SubprocessError = subprocess.SubprocessError
-
-    def __init__(self, states: dict[str, str]) -> None:
-        """The PR states this case scripted."""
-        self.states = states
-
-    def run(self, argv: list[str], **_: Any) -> subprocess.CompletedProcess[str]:
-        """One `gh pr view https://github.com/<slug> ...`."""
-        assert argv[:3] == ["gh", "pr", "view"], argv
-        slug = argv[3].removeprefix("https://github.com/")
-        return subprocess.CompletedProcess(argv, 0, stdout=self.states.get(slug, "").upper(), stderr="")
-
-
-def replayable(g: dict[str, Any]) -> bool:
-    """Whether the replay here covers this case: no socket-level wire, no files, no images, no scratch/repo/home paths."""
-    text = json.dumps(g)
-    return not ("wire" in g or "files" in g or "files" in expected(g) or any(p in text for p in PLACEHOLDERS)
-                or any(isinstance(c, dict) for c in expected(g)["content"]))
-
-
-def base_modules() -> list[types.ModuleType]:
-    """BASE's own modules (server.py, ipc.py, analysis.py, tools/*), whose `time` a replay replaces."""
-    return [m for m in list(sys.modules.values()) if getattr(m, "time", None) is time and (getattr(m, "__file__", None) or "").startswith(SERVER)
-            and not (m.__file__ or "").startswith((HERE, os.path.join(SERVER, "browser_manage")))]
-
-
-def replay(g: dict[str, Any]) -> dict[str, Any]:
-    """BASE's answer to one golden: the extension port (ipc.send_extension_command, the profiles calls) answers the scripted replies."""
-    run_dir = ipc.BASE_DIR
-    profiles = json.loads(json.dumps(g.get("profiles", [])).replace("<RUN>", run_dir))
-    queues: dict[str, deque[Any]] = defaultdict(deque)
-    for r in g["replies"]:
-        queues[r["action"]].append(r["reply"])
-    last: dict[str, Any] = {}
-    calls: list[list[Any]] = []
-
-    def answer(action: str, payload: Any, wait_s: float) -> Any:
-        """The next reply scripted for the action, the last one repeating."""
-        calls.append([action, json.loads(json.dumps(payload)), wait_s])
-        if queues[action]:
-            last[action] = queues[action].popleft()
-        assert action in last, f"no reply scripted for {action}"
-        return copy.deepcopy(last[action])
-
-    def send(action: str, payload: Any, timeout: float = ipc.DEFAULT_TIMEOUT_S, profile: str | None = None) -> Any:
-        """BASE's send_extension_command at the port: the wait it would use (load wait for in-page actions, capped)."""
-        return answer(action, payload, min(timeout + (ipc.LOAD_WAIT_S if action in ipc.IN_PAGE_ACTIONS else 0), ipc.MAX_TIMEOUT_S))
-
-    def send_to(entry: Any, action: str, payload: Any, timeout: float = ipc.DEFAULT_TIMEOUT_S, transfer: float | None = None) -> Any:
-        """BASE's send_to_entry, used by the profile tools."""
-        return answer(action, payload, timeout)
-
-    fake_time = FakeTime(g["clock"])
-    saved = [(ipc, "send_extension_command", send), (tools.profiles, "send_to_entry", send_to),
-             (tools.profiles, "get_active_profiles", lambda entries=None: copy.deepcopy(profiles)),
-             (ipc, "get_active_profiles", lambda entries=None: copy.deepcopy(profiles)), (analysis, "subprocess", FakeGh(g.get("gh", {})))]
-    saved += [(m, "time", fake_time) for m in base_modules()]
-    originals = [(m, name, getattr(m, name)) for m, name, _ in saved]
-    analysis._pr_state_cache.clear()
-    try:
-        for m, name, value in saved:
-            setattr(m, name, value)
-        result = asyncio.run(base_server._on_call_tool(None, types.SimpleNamespace(name=g["tool"], arguments=copy.deepcopy(g["args"]))))
-    finally:
-        for m, name, value in originals:
-            setattr(m, name, value)
-        tools.record._discard_all()
-    content = [c.text.replace(run_dir, "<RUN>") if c.type == "text" else
-               {"image": c.mime_type, "sha256": hashlib.sha256(base64.b64decode(c.data)).hexdigest(), "len": len(base64.b64decode(c.data))}
-               for c in result.content]
-    return {"content": content, "is_error": bool(result.is_error), "calls": calls}
-
-
-def check_base_replays() -> None:
-    """Recorder self-test (§5.2 WS0): BASE, driven only at its extension port, answers every replayable golden as recorded."""
-    if not BASE:
-        print("SKIP recorder self-test: BASE's server is gone (after the swap the new code replays the goldens)")
-        return
-    picked = [(w, g) for w, g in TOOLS if replayable(g)]
-    diffs = []
-    for where, g in picked:
-        got, want = replay(g), expected(g)
-        for k in ("content", "is_error", "calls"):
-            if got[k] != want[k]:
-                diffs.append(f"{where} ({g.get('name')}) {k}:\n  golden {json.dumps(want[k])[:300]}\n  BASE   {json.dumps(got[k])[:300]}")
-    assert picked, "no golden is replayable here"
-    assert not diffs, f"{len(diffs)} differences between the goldens and BASE:\n" + "\n".join(diffs[:15])
-    print(f"PASS recorder self-test: BASE answers {len(picked)} of the {len(TOOLS)} tool goldens exactly as recorded "
-          "(content, is_error, calls), driven only at its extension port")
-
-
-def check_recorder_verify() -> None:
-    """Recorder self-test (§5.2 WS0): record_base.py --verify replays every golden, wire and files included, identically on BASE."""
-    if not BASE:
-        print("SKIP record_base.py --verify: BASE's server is gone")
-        return
-    r = subprocess.run([sys.executable, os.path.join(HERE, "golden", "record_base.py"), "--verify"], cwd=SERVER, capture_output=True, text=True)
-    out = r.stdout + r.stderr
-    assert r.returncode == 0, f"record_base.py --verify: exit {r.returncode}\n{out[-3000:]}"
-    # Where the work dir isn't under HOME (CI's TMPDIR), the ~/ case is skipped by name and the rest must all replay
-    skipped = sum(1 for c in TOOLS if "<~TMP>" in json.dumps(c)) if "skipped (work dir not under HOME)" in out else 0
-    n = len(TOOLS) - skipped
-    assert f"{n} of {n} goldens replay identically" in out, out[-3000:]
-    print(f"PASS recorder self-test: record_base.py --verify replays all {n} tool goldens identically on BASE"
-          + (f" ({skipped} ~/ case skipped: work dir not under HOME)" if skipped else ""))
-
-
 def main() -> None:
     failed = []
     for check in (check_tool_shape, check_calls_in_contract, check_payloads, check_replies_match_calls, check_waits, check_timeout_texts,
-                  check_tool_coverage, check_base_replays, check_recorder_verify, check_ext_shape, check_dispatch_guards,
-                  check_failure_fields, check_reply_specs):
+                  check_ext_shape, check_dispatch_guards, check_failure_fields, check_reply_specs):
         try:
             check()
         except Exception:

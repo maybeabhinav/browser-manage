@@ -1,10 +1,13 @@
-"""Writes README.md's generated blocks (tools, tests) and checks removal promises (CT5). Run: scripts/gen/all"""
+"""Writes README.md's generated blocks and the tools/list golden, checks removal promises (CT5). Run: scripts/gen/all"""
 
 # The tool table and hidden-tool list come from the server's tool registry (browser_manage.tools), the test table from
 # the test tree as scripts/test.sh finds it (`scripts/test.sh list`), each test described by its file's header comment
 # or docstring. Each block sits between `<!-- BEGIN GENERATED <name> ... -->` and `<!-- END GENERATED <name> -->` in
-# README.md; text outside them is hand-written. A removal promise ("until v5.0", "go in v5.0") in README.md or in any
-# tool's description must name a version after the manifest's (CT5): agents read them, and v3.4.0 said "until v3.3".
+# README.md; text outside them is hand-written. mcp-server/tests/component/tools_list.golden.json is every registered
+# tool as tools/list shows it (name, hidden, description, input schema), which test_app.py compares the app with: a
+# change to a tool's surface shows in review as a diff of it. A removal promise ("until v5.0", "go in v5.0") in
+# README.md or in any tool's description must name a version after the manifest's (CT5): agents read them, and v3.4.0
+# said "until v3.3".
 # Exit status: 0 current (or written), 1 stale under --check or a promise not ahead of the manifest, 2 usage or a README
 # without the markers.
 import ast
@@ -15,16 +18,15 @@ import subprocess
 import sys
 from collections.abc import Iterable, Mapping
 
-from browser_manage.tools import catalog
+from browser_manage.app import App
 from browser_manage.tools.registry import REGISTRY, Entry
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 README = "README.md"
+TOOLS_LIST = os.path.join("mcp-server", "tests", "component", "tools_list.golden.json")
 MANIFEST = os.path.join("extension", "manifest.json")
 BLOCK_RE = re.compile(r"(<!-- BEGIN GENERATED (\w+)[^\n]*-->\n)(.*?)(<!-- END GENERATED \2 -->)", re.S)
 PROMISE_RE = re.compile(r"(?:until|go in|goes in|removed in) v(\d+)\.(\d+)")
-# Importing the catalog registers every tool, in the listing order
-TOOL_MODULES = catalog.MODULES
 
 
 def cell(text: str) -> str:
@@ -42,6 +44,14 @@ def tools_block(registry: Mapping[str, Entry]) -> str:
                       "|------|------|", *rows, "",
                       f"Hidden tools ({len(hidden)}: callable with unchanged results, left out of `tools/list`):", "",
                       *items, ""])
+
+
+def tools_list(registry: Mapping[str, Entry]) -> str:
+    """The tools/list golden: every registered tool in registration order, hidden or not, its description and schema."""
+    shown = {t.name for t in App.list_tools()}
+    tools = [{"name": n, "hidden": n not in shown, "description": e.tool.description,
+              "input_schema": e.tool.input_schema} for n, e in registry.items()]
+    return json.dumps(tools, indent=1) + "\n"
 
 
 def first_sentence(text: str) -> str:
@@ -127,7 +137,7 @@ def past_promises(texts: Mapping[str, str], version: str) -> list[str]:
 
 
 def main(argv: list[str], root: str = ROOT) -> int:
-    """Write README.md's blocks (or --check them) and check the removal promises."""
+    """Write README.md's blocks and the tools/list golden (or --check them), and check the removal promises."""
     if argv not in ([], ["--check"]):
         print("usage: scripts/gen/docs.py [--check]", file=sys.stderr)
         return 2
@@ -145,14 +155,27 @@ def main(argv: list[str], root: str = ROOT) -> int:
     past = past_promises(texts, version)
     for p in past:
         print(f"removal promise not after the manifest's {version}: {p}", file=sys.stderr)
-    if fresh != readme:
-        if argv:
-            print(f"{README} is stale: run scripts/gen/all", file=sys.stderr)
-            return 1
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(fresh)
-        print(f"wrote {README}")
-    return 1 if past else 0
+    outputs = ((README, fresh), (TOOLS_LIST, tools_list(REGISTRY)))
+    stale = [rel for rel, text in outputs if not update(root, rel, text, argv)]
+    return 1 if past or stale else 0
+
+
+def update(root: str, rel: str, text: str, argv: list[str]) -> bool:
+    """Whether root's file rel holds text; written when it doesn't (said stale under --check, left as it is)."""
+    path = os.path.join(root, rel)
+    try:
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return True
+    except FileNotFoundError:
+        pass
+    if argv:
+        print(f"{rel} is stale: run scripts/gen/all", file=sys.stderr)
+        return False
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    print(f"wrote {rel}")
+    return True
 
 
 if __name__ == "__main__":

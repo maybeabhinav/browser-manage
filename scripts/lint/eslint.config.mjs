@@ -1,13 +1,16 @@
-// ESLint for the extension's JS (scripts/test.sh lint runs it from the repo root with this config). Correctness rules
-// everywhere; the style gates of docs/architecture.md §3.8 (120 columns, functions ≤ 40 lines, complexity ≤ 10, ≤ 6
-// parameters, no magic numbers in src/) and §1.4's one owner per chrome.* namespace on the extension's own code.
+// ESLint for the extension's JS and the generators (scripts/test.sh lint runs it from the repo root with this config).
+// Correctness rules everywhere; the style gates of docs/architecture.md §3.8 (120 columns, functions ≤ 40 lines,
+// complexity ≤ 10, ≤ 6 parameters, no magic numbers in src/) and §1.4's one owner per chrome.* namespace on the
+// extension's own code.
 // Generated files are measured by nothing (§1.3). Paths are relative to the repo root (basePath).
 import js from '@eslint/js';
 import globals from 'globals';
 
 // The extension's code, gated by §3.8
 const SRC = ['extension/src/{core,platform,services,features}/**/*.js', 'extension/src/{registry,dispatch,worker}.js'];
-const GATED = [...SRC, 'extension/popup/**/*.js', 'extension/page-src/**/*.js'];
+// The generators (scripts/gen/*.mjs and their helpers in scripts/gen/lib/): every contract change runs through them
+const GENERATORS = ['scripts/gen/**/*.mjs'];
+const GATED = [...SRC, 'extension/popup/**/*.js', 'extension/page-src/**/*.js', ...GENERATORS];
 // Generated (scripts/gen/*.mjs): checked by `scripts/gen/all --check`, not measured
 const GENERATED = ['extension/src/gen/**'];
 // chrome.* namespace -> its one owner module (§1.4; extension/test/unit/layers.test.mjs checks the same from imports)
@@ -59,7 +62,7 @@ export default [
   // This config, the generators, the lint checks, the live e2e's helpers
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
   // §3.8: line length, function length, complexity and parameter count on the rewrite's code (page-src included: its
-  // long in-page functions became lib helpers)
+  // long in-page functions became lib helpers) and on the generators
   {
     files: GATED,
     rules: {

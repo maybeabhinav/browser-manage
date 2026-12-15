@@ -92,13 +92,14 @@ browser-manage/
    read replies through `reply_fields()` or `.get()`, never by indexing; numbers come from the contract or a named
    module constant (descriptions use f-strings of them); caller-given paths go through `ctx.files` (the path policy and
    safe writes). `tools/` never imports `transport/` or another tool area (compose through `pipeline.run_tool`). Keep
-   descriptions short; `scripts/gen/all` writes them into README's tool table.
+   descriptions short; `scripts/gen/all` writes them into README's tool table and the tools/list golden
+   (`mcp-server/tests/component/tools_list.golden.json`, reviewed like the other goldens).
 3. **Tests**: each invariant a module's row in docs/architecture.md names gets a test titled `[ID] ...` at the layer the
    row says (`scripts/lint/invariants.mjs` fails while one has none): `extension/test/unit` (pure),
    `extension/test/component` (FakeChrome, through `dispatch`, on the virtual clock), `extension/test/chrome` (headless
    Chrome), `extension/test/smoke`; `mcp-server/tests/unit`, `component` (`FakeExtension` + `FakeClock` through
-   `run_tool`), `integration` (the real host and sockets). No sleeps, no patched module globals, no reading source text.
-   What an agent sees is pinned by the goldens (recorded on 3.5.0): a change to one needs a row in
+   `run_tool`), `integration` (the real host and sockets). No sleeps, no patched project module globals, no reading
+   source text. What an agent sees is pinned by the goldens (recorded on 3.5.0): a change to one needs a row in
    `mcp-server/tests/golden/CHANGES.md` the owner approved. A behaviour worth guarding gets a mutant in
    `scripts/mutants.json` that its test kills (`python3 scripts/mutate.py --only <id>`).
 4. Run `scripts/test.sh` (all checks; or `scripts/test.sh lint|js|chrome|smoke|py|py39`). CI calls the same targets on

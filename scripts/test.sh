@@ -19,7 +19,9 @@
 #      SKIP_TESTS="a.test.mjs ..." (test files to skip, by name or repo path; printed), ONLY_TESTS="..." (run only these
 #      test files, by name or repo path: scripts/mutate.py runs one mutant's tests so), PY39=/path (a Python 3.9 for py39),
 #      COVERAGE=1 (py under coverage.py, report + floor from mcp-server/.coveragerc; js/chrome: c8 reports from the node
-#      tests' V8 coverage of extension/src without its generated files; js has floors)
+#      tests' V8 coverage of extension/src without its generated files; js has floors), PAGE_COVERAGE=1 (chrome: also
+#      page-src's coverage in the tests' pages, extension/test/harness/page-coverage.mjs; a second CDP client on every
+#      page, so it runs in its own CI job, never in the required ones)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 what="${1:-all}"
@@ -40,7 +42,9 @@ check() { "$@" || { echo "FAILED: $*" >&2; failed="$failed"$'\n'"  $*"; }; }
 case "$what" in all|lint|js|chrome|smoke|py|py39|list) ;; *) fail "unknown target '$what' (all|lint|js|chrome|smoke|py|py39|list)" ;; esac
 want() { [[ $what == all || $what == "$1" ]]; }
 
-# The test layers (above). Globs, expanded where they are used; one that matches nothing is skipped
+# The test layers (above). Globs, expanded where they are used. TL1: running a target fails when one of its layer globs
+# matches no file (a moved or renamed test dir must not drop a whole layer silently), unless the glob is written
+# `?glob` (optional: none is now); `list` prints what there is and checks nothing
 JS_TESTS="extension/test/unit/*.test.mjs extension/test/component/*.test.mjs"
 CHROME_TESTS="extension/test/chrome/*.test.mjs"
 SMOKE_TESTS="extension/test/smoke/*.smoke.mjs"
@@ -48,8 +52,34 @@ PY_TESTS="mcp-server/tests/unit/test_*.py mcp-server/tests/component/test_*.py m
 PY39_TESTS="mcp-server/tests/unit/test_host*.py mcp-server/tests/unit/test_shared*.py"
 PY39_HOST_TESTS="mcp-server/tests/integration/test_host*.py"
 
-# files GLOBS...: the existing files the globs (each arg: space-separated globs) match, one per line
-files() { local g f; for g in "$@"; do for f in $g; do [[ -e $f ]] && echo "$f"; done; done; return 0; }
+# files GLOBS...: the existing files the globs (each arg: space-separated globs, `?` marking an optional one) match, one
+# per line
+files() {
+  local g p f ps
+  for g in "$@"; do
+    read -ra ps <<< "$g"
+    for p in "${ps[@]}"; do for f in ${p#\?}; do [[ -e $f ]] && echo "$f"; done; done
+  done
+  return 0
+}
+# layers_found TARGET: fail naming each of the target's layer globs (not the optional ones) that matches no file (TL1)
+layers_found() {
+  local globs g f missing=""
+  case $1 in
+    js) globs=$JS_TESTS ;;
+    chrome) globs=$CHROME_TESTS ;;
+    smoke) globs=$SMOKE_TESTS ;;
+    py) globs=$PY_TESTS ;;
+    py39) globs="$PY39_TESTS $PY39_HOST_TESTS" ;;
+  esac
+  read -ra globs <<< "$globs"
+  for g in "${globs[@]}"; do
+    [[ $g == \?* ]] && continue
+    for f in $g; do [[ -e $f ]] && continue 2; done
+    missing="$missing $g"
+  done
+  [[ -z $missing ]] || fail "$1: no test file matches$missing (a test dir moved or renamed? an optional glob is written ?glob)"
+}
 # tests_of TARGET: every test file of a target (py39-host: the ones run with the host under 3.9)
 tests_of() {
   case $1 in
@@ -141,9 +171,11 @@ if want lint; then
   [[ scripts/lint/node_modules/.package-lock.json -nt scripts/lint/package-lock.json ]] ||
     check run npm ci --prefix scripts/lint --no-audit --no-fund
   check run scripts/lint/node_modules/.bin/eslint --config scripts/lint/eslint.config.mjs --max-warnings 0 extension scripts
-  # D5: JSDoc types, strict, in every file of scripts/lint/tsconfig.json (each opts in with // @ts-check)
+  # D5: JSDoc types, strict, in every file of scripts/lint/tsconfig.json (the extension) and tsconfig.gen.json (the
+  # generators); each file opts in with // @ts-check
   check run node scripts/lint/tscheck.mjs
   check run scripts/lint/node_modules/.bin/tsc --noEmit -p scripts/lint/tsconfig.json
+  check run scripts/lint/node_modules/.bin/tsc --noEmit -p scripts/lint/tsconfig.gen.json
   # Pinned through PyPI's shellcheck-py, so it runs locally too (not only on CI's preinstalled one)
   check run uvx --from "shellcheck-py==$SHELLCHECK_PY_VERSION" shellcheck native-host/install.sh scripts/test.sh scripts/gen/all \
     scripts/e2e/e2e.sh
@@ -157,6 +189,7 @@ if want lint; then
   # and on release: scripts/mutate.py)
   check run python3 scripts/mutate.py --check
 fi
+for t in js chrome smoke py py39; do want "$t" && layers_found "$t"; done
 if want js; then
   node_coverage js
   n=0
@@ -177,11 +210,18 @@ if want chrome; then
     export CHROME
     run "$CHROME" --version
     node_coverage chrome
+    # page-src runs inside the tests' pages, where node can't see it: chrome-bridge.mjs takes V8's precise coverage there
+    # (report only, spec §4.6)
+    if [[ ${PAGE_COVERAGE:-} == 1 ]]; then scratch page-cov; export BM_PAGE_COVERAGE="$tmp_root/page-cov"; fi
     n=0
     for t in $(picked chrome); do check run bounded 180 node "$t"; n=$((n + 1)); done
     none_run chrome "$n"
     unset NODE_V8_COVERAGE
     node_coverage_report chrome "${EXT_SRC[@]}"
+    if [[ ${PAGE_COVERAGE:-} == 1 ]]; then
+      unset BM_PAGE_COVERAGE
+      check run node extension/test/harness/page-coverage.mjs report "$tmp_root/page-cov"
+    fi
   elif [[ ${ALLOW_SKIP_CHROME:-} == 1 ]]; then
     echo "== SKIP chrome suite: no Chrome found (ALLOW_SKIP_CHROME=1)"
   else
@@ -214,10 +254,18 @@ if want smoke; then
   fi
 fi
 # The Python tests' temp dirs (and a default TAB_MANAGER_DIR, which keeps them away from the live hosts' sockets and
-# registry) go in the run's private dir
+# registry) go in the run's private dir. It must be under HOME: the tool golden written with a ~/ path
+# (tests/golden/golden.py, <~TMP>) replays only from a scratch dir HOME can name, so when TMPDIR isn't under HOME (CI's
+# /tmp, macOS's /var/folders) the Python tests get a private dir of their own there, removed when the run ends
+py_home_root=""
+under_home() { [[ $(cd "$1" && pwd -P)/ == "$(cd "$HOME" && pwd -P)"/* ]]; }
 py_scratch() {
   scratch py
-  export TMPDIR="$tmp_root/py"
+  if [[ -z $py_home_root ]] && ! under_home "$tmp_root/py"; then
+    py_home_root=$(mktemp -d "$HOME/bm-test.XXXXXX")
+    trap 'rm -rf "$tmp_root" "$py_home_root"' EXIT
+  fi
+  export TMPDIR="${py_home_root:-$tmp_root/py}"
   export TAB_MANAGER_DIR="${TAB_MANAGER_DIR:-$(mktemp -d "$TMPDIR/tm.XXXXXX")}"
 }
 if want py; then

@@ -88,10 +88,26 @@ jobs:
       # test.sh finds the runner's Chrome and fails (not skips) when there is none.
       # capture.test drives a hidden tab, and headless Chrome on Linux never paints one after viewport emulation
       # (captureScreenshot hangs there). Hidden-tab behaviour is what users hit on macOS, so it runs there
-      - name: Headless-Chrome tests, with a c8 coverage report of the node side (page.js runs in Chrome, unmeasured)
+      - name: Headless-Chrome tests, with a c8 coverage report of the node side
         env:
           SKIP_TESTS: ${{ runner.os == 'Linux' && 'capture.test.mjs' || '' }}
           COVERAGE: "1"
+        run: scripts/test.sh chrome
+
+  page-coverage:
+    # page-src's coverage in the Chrome tests' pages (report only, spec §4.6). Its helper is a second CDP client on every
+    # page, which can disturb real input in the visible-mode parity sweep, so it runs apart from the required node-chrome
+    # jobs and is not a required check
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Headless-Chrome tests with page-src's coverage in the pages
+        env:
+          PAGE_COVERAGE: "1"
         run: scripts/test.sh chrome
 
   extension-smoke:
@@ -146,7 +162,7 @@ jobs:
     # The owner's platform: the path policy (~/Library, firmlinks), the runtime dir and AF_UNIX limits differ there.
     # Its own job, so the Linux job's required check names stay as they are
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -160,6 +176,14 @@ jobs:
           cache-dependency-glob: mcp-server/uv.lock
       - name: Tests (plain scripts, not pytest)
         run: scripts/test.sh py
+      # D10 on the owner's platform: the path policy and safe-write mutants (M19*, M20*), whose kills depend on the OS
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.python == '3.13'
+        with:
+          node-version: 24
+      - name: The policy and store mutants on macOS
+        if: matrix.python == '3.13'
+        run: python3 scripts/mutate.py --only 'M19*' 'M20*'
 
   host-py39:
     # Native messaging can start the host with the macOS system Python (3.9), so the host must stay 3.9-safe
@@ -202,13 +226,24 @@ jobs:
           scripts/test.sh py39
 
   mutants:
-    # D10: every curated mutant (scripts/mutants.json) must make its named tests fail. Weekly and on demand, not on PRs,
-    # so it is not a required check; the release workflow runs it before anything is published
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # D10: every curated mutant (scripts/mutants.json) must make its named tests fail, on Linux and macOS (a kill can
+    # depend on the OS: M19c died on macOS only). On a PR into main: the mutants the PR touches (`mutate.py
+    # --only-touched`: their file or tests, their entry, a generator or harness they use; all of them when mutate.py or
+    # test.sh changed), so a survivor shows before the merge, not at release. Weekly and on demand: all of them. Not a
+    # required check by name; the release workflow runs every mutant before anything is published
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.base_ref == 'main')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 90 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # --only-touched diffs against the PR's base commit
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -218,6 +253,11 @@ jobs:
           enable-cache: true
           cache-dependency-glob: mcp-server/uv.lock
       - name: Let Chrome's sandbox start on Ubuntu 24.04 (AppArmor blocks unprivileged user namespaces)
+        if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Every mutant in a throwaway copy, its tests once unmutated first (the runner's Chrome for the page-src ones)
-        run: python3 scripts/mutate.py
+      - name: The mutants in a throwaway copy, their tests once unmutated first (the runner's Chrome for the page-src ones)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ -n $BASE_SHA ]]; then python3 scripts/mutate.py --only-touched "$BASE_SHA"
+          else python3 scripts/mutate.py; fi

@@ -4,11 +4,10 @@ import json
 
 import kit
 
-import fakes  # noqa: E402
-
 from browser_manage.core.reply import ExtFailure, Ok  # noqa: E402
 from browser_manage.core.results import Failed  # noqa: E402
 from browser_manage.tools.context import ask, ask_raw, reply_fields  # noqa: E402
+from browser_manage.transport.budget import budget_s  # noqa: E402
 
 TAB = {"id": 5, "windowId": 1, "title": "Docs", "url": "https://docs.example.com/a", "groupId": -1}
 
@@ -25,7 +24,7 @@ def check_ask_value() -> None:
     assert ask(ctx, "getTabs", {}, {"profile": "work"}, expect=list) == [TAB]
     assert ask(ctx, "readPage", {"tabId": 5}, {"profile": "personal"}, extra_s=7) == {"url": "u", "tree": "t"}
     assert [(c.action, c.profile, c.extra_s) for c in ext.calls] == [("getTabs", "work", 0), ("readPage", "personal", 7)], ext.calls
-    assert ext.calls[1].wait_s == fakes.contract_wait_s("readPage", {"tabId": 5}, 7)
+    assert ext.calls[1].wait_s == budget_s("readPage", {"tabId": 5}, 7)
     print("PASS [X1] ask returns the typed answer, sends the args' profile and passes extra_s to the port")
 
 

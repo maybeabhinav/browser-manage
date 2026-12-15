@@ -1,7 +1,7 @@
 """The IPC wait each extension call gets, from the contract's budget formula (contract/actions.json `budget`)."""
 
-# The same formula as scripts/gen/contract.mjs budgetS (the validator checks BU1 against it) and tests/fakes
-# contract_wait_s; TR3: it reproduces BASE's per-site timeouts for every golden call
+# The same formula as scripts/gen/contract.mjs budgetS (the validator checks BU1 against it), pinned to it by the
+# generated BUDGET_SAMPLES (test_budget); TR3: it reproduces BASE's per-site timeouts for every golden call
 from typing import Any
 
 from browser_manage.core.numbers import clamp_float, is_finite

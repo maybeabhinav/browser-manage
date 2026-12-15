@@ -1,0 +1,14 @@
+{
+  // tsc --noEmit -p scripts/lint/tsconfig.gen.json (scripts/test.sh lint): the generators' JSDoc types, strict, as
+  // tsconfig.json does for the extension (D5), with node's types instead of chrome's and no DOM. Every file under these
+  // paths opens with `// @ts-check` (scripts/lint/tscheck.mjs checks both configs)
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": [
+    "../../scripts/gen/contract.mjs",
+    "../../scripts/gen/lib/*.mjs"
+  ]
+}

@@ -1,5 +1,6 @@
 """The generated Python contract (browser_manage/shared/contract.py, its native-host copy) and core/reply.py, against contract/*.json. Run: cd mcp-server && uv run python3 tests/unit/test_gen_contract.py"""
 
+import ast
 import inspect
 import json
 import os
@@ -14,30 +15,13 @@ import typing
 from collections.abc import Mapping
 from typing import Any
 
-# Must be set before BASE's ipc/host import: they read it once
+# A run dir of its own (the shared modules read it), never the live hosts'
 os.environ.setdefault("TAB_MANAGER_DIR", tempfile.mkdtemp(prefix="tm-gencontract-"))
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SERVER = os.path.dirname(HERE)
 ROOT = os.path.dirname(SERVER)
 sys.path.insert(0, SERVER)
 sys.path.insert(0, HERE)
-# BASE's modules, the oracle for the contract's numbers until the swap (WS7) deletes them
-BASE = os.path.isfile(os.path.join(SERVER, "ipc.py"))
-if BASE:
-    sys.path.insert(0, os.path.join(ROOT, "native-host"))
-    import host  # noqa: E402
-    import ipc  # noqa: E402
-    import analysis  # noqa: E402
-    import tools.actions  # noqa: E402
-    import tools.capture  # noqa: E402
-    import tools.debug  # noqa: E402
-    import tools.download  # noqa: E402
-    import tools.handles  # noqa: E402
-    import tools.learning  # noqa: E402
-    import tools.page  # noqa: E402
-    import tools.schemas  # noqa: E402
-    import tools.script  # noqa: E402
-    import tools.tabs  # noqa: E402
 
 import fakes  # noqa: E402
 from browser_manage.core import reply  # noqa: E402
@@ -301,6 +285,34 @@ def check_action_names() -> None:
     print(f"PASS [CT3] contract.py's ActionName is exactly the {len(ACTIONS)} actions of contract/actions.json")
 
 
+def overloads(tree: ast.Module, cls: str) -> list[tuple[str, str | None]]:
+    """(action, payload annotation) of each @overload __call__ in a class of contract.py (None: no payload parameter)."""
+    node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls)
+    out = []
+    for f in node.body:
+        if isinstance(f, ast.FunctionDef) and f.name == "__call__" and any(ast.unparse(d) == "overload" for d in f.decorator_list):
+            ann = {a.arg: ast.unparse(a.annotation) for a in f.args.args if a.annotation}
+            out.append((ann["action"], ann.get("payload")))
+    return out
+
+
+def check_typed_boundary() -> None:
+    """[CT7] contract.py's Ask and AskRaw overload every action with its payload TypedDict, ReplyFields every action whose reply has fields."""
+    with open(os.path.join(ROOT, PY_OUT), encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    cap = lambda n: n[0].upper() + n[1:]
+    want = [(f"Literal['{n}']", f"{cap(n)}Payload") for n in ACTIONS]
+    assert overloads(tree, "Ask") == [w for w in want for _ in range(2)], overloads(tree, "Ask")
+    assert overloads(tree, "AskRaw") == want, overloads(tree, "AskRaw")
+    replies = [(f"Literal['{n}']", None) for n, a in ACTIONS.items() if a["reply"].get("fields")]
+    assert overloads(tree, "ReplyFields") == [*replies, ("ActionName", None)], overloads(tree, "ReplyFields")
+    for n in ACTIONS:
+        assert C.PAYLOAD_TYPES[n] is getattr(C, f"{cap(n)}Payload"), n
+        assert set(typing.get_type_hints(C.PAYLOAD_TYPES[n])) == set(ACTIONS[n]["payload"]), n
+    print(f"PASS [CT7] contract.py's Ask/AskRaw overload all {len(ACTIONS)} actions with their payload TypedDicts, ReplyFields "
+          f"the {len(replies)} with reply fields")
+
+
 def check_tables() -> None:
     """[CT1] contract.py holds every action and sub-action with its traits as written."""
     assert_table(C, ACTIONS, "actions")
@@ -412,81 +424,6 @@ def check_inequalities() -> None:
     print("PASS [BU5] contract.py: an upload fallback's base64 + 64 KiB fits MAX_TO_EXTENSION")
 
 
-def base_numbers() -> tuple[dict[str, Any], dict[str, Any]]:
-    """BASE's numbers by the name §3.2 gives them, and by the contract's name for the others it carries, from BASE's modules."""
-    required = {"LOAD_WAIT_S": ipc.LOAD_WAIT_S, "CDP_S": ipc.CDP_S, "DEFAULT_S": ipc.DEFAULT_TIMEOUT_S, "ACTION_S": ipc.ACTION_TIMEOUT_S,
-                "SHOT_S": ipc.SHOT_TIMEOUT_S, "TRANSFER_S": ipc.TRANSFER_S, "MAX_TIMEOUT_S": ipc.MAX_TIMEOUT_S,
-                "PING_TIMEOUT_S": ipc.PING_TIMEOUT_S, "RECOVER_WAIT_S": ipc.RECOVER_WAIT_S, "RESEND_MAX_S": ipc.RESEND_MAX_S,
-                "AFTER_TIMEOUT_S": ipc.AFTER_TIMEOUT_S, "REPLY_IDLE_S": ipc.REPLY_IDLE_S, "REPLY_TRANSFER_S": ipc.REPLY_TRANSFER_S,
-                "PENDING_TTL_S": host.PENDING_TTL_S, "MAX_TO_EXTENSION": host.MAX_TO_EXTENSION_BYTES,
-                "MAX_FROM_EXTENSION": host.MAX_FROM_EXTENSION_BYTES, "DOWNLOAD_MAX": tools.download.DOWNLOAD_MAX_BYTES,
-                "UPLOAD_FALLBACK_MAX": tools.page.UPLOAD_FALLBACK_MAX, "WAIT_TOTAL_MAX_MS": tools.page.WAIT_TOTAL_MAX_MS,
-                "WAIT_SLICE_MS": tools.page.WAIT_SLICE_MS, "WAIT_MAX_MS": tools.page.WAIT_MAX_MS,
-                "ACTION_TIMEOUT_MS": tools.schemas.OBSERVE_TIMEOUT_MS, "SCRIPT_TIMEOUT_MS": tools.script.SCRIPT_TIMEOUT_MS}
-    optional = {"MAX_TILES": tools.capture.MAX_TILES, "MAX_WAIT_MS": tools.actions.MAX_WAIT_MS, "LOAD_WAIT_MS": ipc.LOAD_WAIT_S * 1000,
-                "CDP_MS": ipc.CDP_S * 1000, "OFFSCREEN_SHOT_S": ipc.OFFSCREEN_SHOT_S, "STALE_ENTRY_S": ipc.STALE_ENTRY_S,
-                "HEARTBEAT_S": host.HEARTBEAT_S, "CLIENT_LINE_MAX_BYTES": host.MAX_REQUEST_BYTES,
-                "READ_PAGE_MAX_CHARS": tools.page.READ_PAGE_MAX_CHARS, "PAGE_TEXT_MAX_CHARS": tools.page.PAGE_TEXT_MAX_CHARS,
-                "WAIT_TIMEOUT_MS": tools.page.WAIT_TIMEOUT_MS, "PAGE_TEXT_TIMEOUT_MS": tools.page.PAGE_TEXT_TIMEOUT_MS,
-                "SCRIPT_RESULT_CAP": tools.script.SCRIPT_RESULT_CAP, "READ_LIMIT": tools.debug.READ_LIMIT,
-                "DURATION_MAX_MS": tools.debug.DURATION_MAX_MS, "DEBUG_BUFFER_CAP": tools.debug.DEBUG_BUFFER_CAP,
-                "BODY_CAP": tools.debug.BODY_CAP, "DECISION_LOG_CAP": tools.learning.DECISION_LOG_CAP,
-                "OPEN_TIMEOUT_MS": tools.tabs.OPEN_TIMEOUT_MS, "HANDLE_TIMEOUT_MS": tools.tabs.HANDLE_TIMEOUT_MS,
-                "CLOSE_TIMEOUT_MAX_S": tools.tabs.CLOSE_TIMEOUT_MAX_S, "DOWNLOAD_TIMEOUT_MS": tools.download.DOWNLOAD_TIMEOUT_MS,
-                "SCROLL_DELTA_Y": tools.actions.SCROLL_DELTA_Y}
-    return required, optional
-
-
-def check_base_numbers() -> None:
-    """[CT2] limits.json keeps the numbers BASE uses (ipc.py, host.py, tools/*) while BASE is still here."""
-    if not BASE:
-        print("SKIP [CT2] limits.json against BASE's numbers: BASE's modules are gone (after the swap the goldens hold them)")
-        return
-    required, optional = base_numbers()
-    for name, want in required.items():
-        assert lim(LIMITS, name) == want, f"{name}: contract {lim(LIMITS, name)}, BASE {want}"
-    # The contract carries these too (under these names): dropping or changing one is caught here
-    seen = list(optional)
-    for name in seen:
-        assert lim(LIMITS, name) == optional[name], f"{name}: contract {lim(LIMITS, name)}, BASE {optional[name]}"
-    # The ranges BASE clamps these to, where the contract writes them
-    num = numbers(LIMITS)
-    ranges = (("ACTION_TIMEOUT_MS", *tools.schemas.OBSERVE_TIMEOUT_RANGE_MS),
-              ("SCRIPT_TIMEOUT_MS", tools.script.SCRIPT_TIMEOUT_MIN_MS, tools.script.SCRIPT_TIMEOUT_MAX_MS),
-              ("PAGE_TEXT_MAX_CHARS", *tools.page.PAGE_TEXT_CHARS_RANGE), ("PAGE_TEXT_TIMEOUT_MS", *tools.page.TIMEOUT_RANGE_MS),
-              ("OPEN_TIMEOUT_MS", tools.tabs.OPEN_TIMEOUT_MIN_MS, tools.tabs.OPEN_TIMEOUT_MAX_MS),
-              ("HANDLE_TIMEOUT_MS", tools.tabs.HANDLE_TIMEOUT_MIN_MS, tools.tabs.HANDLE_TIMEOUT_MAX_MS),
-              ("DOWNLOAD_TIMEOUT_MS", *tools.download.DOWNLOAD_TIMEOUT_RANGE_MS), ("PAINT_MS", *tools.actions.PAINT_RANGE_MS),
-              ("WAIT_TIMEOUT_MS", 0, tools.page.WAIT_MAX_MS), ("VISIBLE_MS", None, tools.actions.VISIBLE_MAX_MS))
-    checked = 0
-    for name, lo, hi in ranges:
-        entry = LIMITS.get(limit_key(LIMITS, name) or "")
-        if not isinstance(entry, dict) or ("min" not in entry and "max" not in entry):
-            continue
-        checked += 1
-        bound = lambda b: eval_expr(b, num.__getitem__)
-        if lo is not None and "min" in entry:
-            assert bound(entry["min"]) == lo, (name, entry, lo)
-        if "max" in entry:
-            assert bound(entry["max"]) == hi, (name, entry, hi)
-    print(f"PASS [CT2] limits.json keeps BASE's numbers: {len(required)} §3.2 limits, {len(seen)} more, {checked} ranges")
-
-
-def check_base_rules() -> None:
-    """[CT2] rules.json keeps BASE's server-side rules (classifier, new-tab URLs, stale hours, handle names)."""
-    if not BASE:
-        print("SKIP [CT2] rules.json against BASE's rules: BASE's modules are gone")
-        return
-    assert (RULES["coldStart"]["decisions"], RULES["coldStart"]["minPerOutcome"]) == (analysis.COLD_START_DECISIONS, analysis.MIN_PER_OUTCOME)
-    assert (RULES["disposeThreshold"], RULES["highConfidenceDecisions"]) == (analysis.DISPOSE_THRESHOLD, analysis.HIGH_CONFIDENCE_DECISIONS)
-    assert RULES["newTabUrls"] == analysis.NEW_TAB_URLS, (RULES["newTabUrls"], analysis.NEW_TAB_URLS)
-    assert RULES["staleHours"] == tools.tabs.STALE_HOURS
-    ours = re.compile(RULES["handleName"]["pattern"])
-    for name in ("a", "work", "a.b-c_d", "x" * 40, "x" * 41, "1abc", "Abc", "", "a b", "-a", "a" + "9" * 39):
-        assert bool(ours.search(name)) == bool(tools.handles.HANDLE_RE.fullmatch(name)), name
-    print("PASS [CT2] rules.json keeps BASE's classifier numbers, new-tab URLs, stale hours and handle-name rule")
-
-
 def check_rules() -> None:
     """[CT2] rules.failureFields holds every failure field §3.1 names, and not error."""
     fields = RULES.get("failureFields")
@@ -570,8 +507,8 @@ def check_fake_extension() -> None:
 
 def main() -> None:
     failed = []
-    for check in (check_action_names, check_tables, check_limits_and_rules, check_host_copies, check_python39, check_gen_all,
-                  check_regenerated_value, check_inequalities, check_base_numbers, check_base_rules, check_rules, check_reply, check_port,
+    for check in (check_action_names, check_typed_boundary, check_tables, check_limits_and_rules, check_host_copies, check_python39, check_gen_all,
+                  check_regenerated_value, check_inequalities, check_rules, check_reply, check_port,
                   check_fake_clock, check_fake_extension):
         try:
             check()

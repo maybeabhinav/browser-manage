@@ -38,7 +38,7 @@
  {
   "name": "browser_get_tabs_ext",
   "hidden": false,
-  "description": "List tabs (tab_id, title, url, group, handle...; id = tab_id until v4.0). Filters: group (exact title), url_contains, title_contains.",
+  "description": "List tabs (tab_id, title, url, group, handle...; id = tab_id until v5.0). Filters: group (exact title), url_contains, title_contains.",
   "input_schema": {
    "type": "object",
    "properties": {
@@ -97,56 +97,6 @@
   "input_schema": {
    "type": "object",
    "properties": {
-    "profile": {
-     "type": "string",
-     "description": "Required: popup name or key"
-    }
-   },
-   "additionalProperties": false
-  }
- },
- {
-  "name": "browser_get_memory",
-  "hidden": true,
-  "description": "Get memory usage per tab with memory hog detection. Returns tabs sorted by memory.",
-  "input_schema": {
-   "type": "object",
-   "properties": {
-    "profile": {
-     "type": "string",
-     "description": "Required: popup name or key"
-    }
-   },
-   "additionalProperties": false
-  }
- },
- {
-  "name": "browser_get_tab_activity",
-  "hidden": true,
-  "description": "Get tab activity data: open duration, last visited, idle time for each tab.",
-  "input_schema": {
-   "type": "object",
-   "properties": {
-    "profile": {
-     "type": "string",
-     "description": "Required: popup name or key"
-    }
-   },
-   "additionalProperties": false
-  }
- },
- {
-  "name": "browser_get_stale_tabs",
-  "hidden": true,
-  "description": "Find tabs not visited in X hours. Default threshold is 2 hours.",
-  "input_schema": {
-   "type": "object",
-   "properties": {
-    "threshold_hours": {
-     "type": "number",
-     "description": "Hours of inactivity to consider stale",
-     "default": 2
-    },
     "profile": {
      "type": "string",
      "description": "Required: popup name or key"
@@ -347,56 +297,6 @@
   }
  },
  {
-  "name": "browser_smart_cleanup",
-  "hidden": true,
-  "description": "Auto-categorize tabs: checks GitHub PR merge status, finds duplicates, sign-in pages, search results, one-time tabs. Returns categorized report with tab IDs ready for closing.",
-  "input_schema": {
-   "type": "object",
-   "properties": {
-    "check_prs": {
-     "type": "boolean",
-     "description": "Check GitHub PR statuses via gh CLI (slower but accurate)",
-     "default": true
-    },
-    "profile": {
-     "type": "string",
-     "description": "Required: popup name or key"
-    }
-   },
-   "additionalProperties": false
-  }
- },
- {
-  "name": "browser_get_decision_log",
-  "hidden": true,
-  "description": "Get raw decision log (last 500 tab close/keep decisions with features).",
-  "input_schema": {
-   "type": "object",
-   "properties": {
-    "profile": {
-     "type": "string",
-     "description": "Required: popup name or key"
-    }
-   },
-   "additionalProperties": false
-  }
- },
- {
-  "name": "browser_get_domain_stats",
-  "hidden": true,
-  "description": "Get per-domain aggregates: close rate, avg lifespan, avg activations.",
-  "input_schema": {
-   "type": "object",
-   "properties": {
-    "profile": {
-     "type": "string",
-     "description": "Required: popup name or key"
-    }
-   },
-   "additionalProperties": false
-  }
- },
- {
   "name": "browser_record_cleanup",
   "hidden": true,
   "description": "Record cleanup results for learning: call AFTER closing tabs. The kept tabs are logged as 'kept' decisions (closed tabs are already logged when they close, so `closed` is only counted).",
@@ -417,21 +317,6 @@
       "type": "object"
      }
     },
-    "profile": {
-     "type": "string",
-     "description": "Required: popup name or key"
-    }
-   },
-   "additionalProperties": false
-  }
- },
- {
-  "name": "browser_get_predictions",
-  "hidden": true,
-  "description": "Get dispose probability for all current tabs. Shows which tabs the model predicts you'll close.",
-  "input_schema": {
-   "type": "object",
-   "properties": {
     "profile": {
      "type": "string",
      "description": "Required: popup name or key"
@@ -478,6 +363,121 @@
    "required": [
     "kind"
    ]
+  }
+ },
+ {
+  "name": "browser_smart_cleanup",
+  "hidden": true,
+  "description": "Auto-categorize tabs: checks GitHub PR merge status, finds duplicates, sign-in pages, search results, one-time tabs. Returns categorized report with tab IDs ready for closing.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "check_prs": {
+     "type": "boolean",
+     "description": "Check GitHub PR statuses via gh CLI (slower but accurate)",
+     "default": true
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_memory",
+  "hidden": true,
+  "description": "Get memory usage per tab with memory hog detection. Returns tabs sorted by memory.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_tab_activity",
+  "hidden": true,
+  "description": "Get tab activity data: open duration, last visited, idle time for each tab.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_stale_tabs",
+  "hidden": true,
+  "description": "Find tabs not visited in X hours. Default threshold is 2 hours.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "threshold_hours": {
+     "type": "number",
+     "description": "Hours of inactivity to consider stale",
+     "default": 2
+    },
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_decision_log",
+  "hidden": true,
+  "description": "Get raw decision log (last 500 tab close/keep decisions with features).",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_domain_stats",
+  "hidden": true,
+  "description": "Get per-domain aggregates: close rate, avg lifespan, avg activations.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "name": "browser_get_predictions",
+  "hidden": true,
+  "description": "Get dispose probability for all current tabs. Shows which tabs the model predicts you'll close.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "profile": {
+     "type": "string",
+     "description": "Required: popup name or key"
+    }
+   },
+   "additionalProperties": false
   }
  },
  {

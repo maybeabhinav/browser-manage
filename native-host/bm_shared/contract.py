@@ -7,7 +7,8 @@
 # typing names that exist on 3.9 are used
 from __future__ import annotations
 
-from typing import Any, Final, Literal, Optional, TypedDict, Union
+from collections.abc import Mapping
+from typing import Any, Final, Literal, Optional, Protocol, TypeVar, TypedDict, Union, overload
 
 ActionName = Literal["ping", "getTabs", "getTabsWithMemory", "closeTabs", "action", "screenshot", "runScript", "getScriptInfo", "openTabs", "createGroup", "addToGroup", "getTabActivity", "getStaleTabs", "getDecisionLog", "getDomainStats", "getTabTracking", "recordCleanupResult", "reloadExtension", "readPage", "findInPage", "getPageText", "waitFor", "uploadFiles", "debugCapture", "readConsole", "readNetwork", "setViewport", "tabHandle", "resolveTab", "download", "setProfileName"]
 SubActionName = Literal["click", "type", "key", "scroll", "activate", "navigate", "back", "forward", "reload", "paint", "visible", "dialog"]
@@ -2179,3 +2180,782 @@ REPLY_TYPES: Final[dict[str, Any]] = {
     "download": DownloadReply,
     "setProfileName": SetProfileNameReply,
 }
+
+
+# The typed boundary: one overload per action, its payload (or reply) TypedDict
+_Ctx_contra = TypeVar("_Ctx_contra", contravariant=True)
+_Out_co = TypeVar("_Out_co", covariant=True)
+_T = TypeVar("_T")
+
+
+class Ask(Protocol[_Ctx_contra, _Out_co]):
+    """ask(ctx, action, payload, args, *, expect=dict, extra_s=0), each action's payload typed: tools/context.py can type ask as Ask[ToolContext, Failed]."""
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["ping"], payload: PingPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["ping"], payload: PingPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabs"], payload: GetTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabs"], payload: GetTabsPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabsWithMemory"], payload: GetTabsWithMemoryPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabsWithMemory"], payload: GetTabsWithMemoryPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["closeTabs"], payload: CloseTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["closeTabs"], payload: CloseTabsPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["action"], payload: ActionPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["action"], payload: ActionPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["screenshot"], payload: ScreenshotPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["screenshot"], payload: ScreenshotPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["runScript"], payload: RunScriptPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["runScript"], payload: RunScriptPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getScriptInfo"], payload: GetScriptInfoPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getScriptInfo"], payload: GetScriptInfoPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["openTabs"], payload: OpenTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["openTabs"], payload: OpenTabsPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["createGroup"], payload: CreateGroupPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["createGroup"], payload: CreateGroupPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["addToGroup"], payload: AddToGroupPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["addToGroup"], payload: AddToGroupPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabActivity"], payload: GetTabActivityPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabActivity"], payload: GetTabActivityPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getStaleTabs"], payload: GetStaleTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getStaleTabs"], payload: GetStaleTabsPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getDecisionLog"], payload: GetDecisionLogPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getDecisionLog"], payload: GetDecisionLogPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getDomainStats"], payload: GetDomainStatsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getDomainStats"], payload: GetDomainStatsPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabTracking"], payload: GetTabTrackingPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabTracking"], payload: GetTabTrackingPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["recordCleanupResult"], payload: RecordCleanupResultPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["recordCleanupResult"], payload: RecordCleanupResultPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["reloadExtension"], payload: ReloadExtensionPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["reloadExtension"], payload: ReloadExtensionPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readPage"], payload: ReadPagePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readPage"], payload: ReadPagePayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["findInPage"], payload: FindInPagePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["findInPage"], payload: FindInPagePayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getPageText"], payload: GetPageTextPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getPageText"], payload: GetPageTextPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["waitFor"], payload: WaitForPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["waitFor"], payload: WaitForPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["uploadFiles"], payload: UploadFilesPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["uploadFiles"], payload: UploadFilesPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["debugCapture"], payload: DebugCapturePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["debugCapture"], payload: DebugCapturePayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readConsole"], payload: ReadConsolePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readConsole"], payload: ReadConsolePayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readNetwork"], payload: ReadNetworkPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readNetwork"], payload: ReadNetworkPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["setViewport"], payload: SetViewportPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["setViewport"], payload: SetViewportPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["tabHandle"], payload: TabHandlePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["tabHandle"], payload: TabHandlePayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["resolveTab"], payload: ResolveTabPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["resolveTab"], payload: ResolveTabPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["download"], payload: DownloadPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["download"], payload: DownloadPayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["setProfileName"], payload: SetProfileNamePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> Union[dict[str, Any], _Out_co]: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["setProfileName"], payload: SetProfileNamePayload, args: Mapping[str, Any], *,
+                 expect: type[_T], extra_s: float = ...) -> Union[_T, _Out_co]: ...
+
+
+class AskRaw(Protocol[_Ctx_contra, _Out_co]):
+    """ask_raw(ctx, action, payload, args, *, extra_s=0), each action's payload typed: tools/context.py can type ask_raw as AskRaw[ToolContext, Reply]."""
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["ping"], payload: PingPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabs"], payload: GetTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabsWithMemory"], payload: GetTabsWithMemoryPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["closeTabs"], payload: CloseTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["action"], payload: ActionPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["screenshot"], payload: ScreenshotPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["runScript"], payload: RunScriptPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getScriptInfo"], payload: GetScriptInfoPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["openTabs"], payload: OpenTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["createGroup"], payload: CreateGroupPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["addToGroup"], payload: AddToGroupPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabActivity"], payload: GetTabActivityPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getStaleTabs"], payload: GetStaleTabsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getDecisionLog"], payload: GetDecisionLogPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getDomainStats"], payload: GetDomainStatsPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getTabTracking"], payload: GetTabTrackingPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["recordCleanupResult"], payload: RecordCleanupResultPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["reloadExtension"], payload: ReloadExtensionPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readPage"], payload: ReadPagePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["findInPage"], payload: FindInPagePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["getPageText"], payload: GetPageTextPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["waitFor"], payload: WaitForPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["uploadFiles"], payload: UploadFilesPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["debugCapture"], payload: DebugCapturePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readConsole"], payload: ReadConsolePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["readNetwork"], payload: ReadNetworkPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["setViewport"], payload: SetViewportPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["tabHandle"], payload: TabHandlePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["resolveTab"], payload: ResolveTabPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["download"], payload: DownloadPayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+    @overload
+    def __call__(self, ctx: _Ctx_contra, action: Literal["setProfileName"], payload: SetProfileNamePayload, args: Mapping[str, Any], *,
+                 extra_s: float = ...) -> _Out_co: ...
+
+
+class ReplyFields(Protocol):
+    """reply_fields(action, value), answering each action's reply TypedDict (an item's, for a list)."""
+
+    @overload
+    def __call__(self, action: Literal["getTabs"], value: Mapping[str, Any]
+                 ) -> GetTabsReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getTabsWithMemory"], value: Mapping[str, Any]
+                 ) -> GetTabsWithMemoryReply: ...
+
+    @overload
+    def __call__(self, action: Literal["closeTabs"], value: Mapping[str, Any]
+                 ) -> CloseTabsReply: ...
+
+    @overload
+    def __call__(self, action: Literal["action"], value: Mapping[str, Any]
+                 ) -> ActionReply: ...
+
+    @overload
+    def __call__(self, action: Literal["screenshot"], value: Mapping[str, Any]
+                 ) -> ScreenshotReply: ...
+
+    @overload
+    def __call__(self, action: Literal["runScript"], value: Mapping[str, Any]
+                 ) -> RunScriptReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getScriptInfo"], value: Mapping[str, Any]
+                 ) -> GetScriptInfoReply: ...
+
+    @overload
+    def __call__(self, action: Literal["openTabs"], value: Mapping[str, Any]
+                 ) -> OpenTabsReply: ...
+
+    @overload
+    def __call__(self, action: Literal["createGroup"], value: Mapping[str, Any]
+                 ) -> CreateGroupReply: ...
+
+    @overload
+    def __call__(self, action: Literal["addToGroup"], value: Mapping[str, Any]
+                 ) -> AddToGroupReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getTabActivity"], value: Mapping[str, Any]
+                 ) -> GetTabActivityReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getStaleTabs"], value: Mapping[str, Any]
+                 ) -> GetStaleTabsReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getDecisionLog"], value: Mapping[str, Any]
+                 ) -> GetDecisionLogReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getDomainStats"], value: Mapping[str, Any]
+                 ) -> GetDomainStatsReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getTabTracking"], value: Mapping[str, Any]
+                 ) -> GetTabTrackingReply: ...
+
+    @overload
+    def __call__(self, action: Literal["recordCleanupResult"], value: Mapping[str, Any]
+                 ) -> RecordCleanupResultReply: ...
+
+    @overload
+    def __call__(self, action: Literal["reloadExtension"], value: Mapping[str, Any]
+                 ) -> ReloadExtensionReply: ...
+
+    @overload
+    def __call__(self, action: Literal["readPage"], value: Mapping[str, Any]
+                 ) -> ReadPageReply: ...
+
+    @overload
+    def __call__(self, action: Literal["findInPage"], value: Mapping[str, Any]
+                 ) -> FindInPageReply: ...
+
+    @overload
+    def __call__(self, action: Literal["getPageText"], value: Mapping[str, Any]
+                 ) -> GetPageTextReply: ...
+
+    @overload
+    def __call__(self, action: Literal["waitFor"], value: Mapping[str, Any]
+                 ) -> WaitForReply: ...
+
+    @overload
+    def __call__(self, action: Literal["uploadFiles"], value: Mapping[str, Any]
+                 ) -> UploadFilesReply: ...
+
+    @overload
+    def __call__(self, action: Literal["debugCapture"], value: Mapping[str, Any]
+                 ) -> DebugCaptureReply: ...
+
+    @overload
+    def __call__(self, action: Literal["readConsole"], value: Mapping[str, Any]
+                 ) -> ReadConsoleReply: ...
+
+    @overload
+    def __call__(self, action: Literal["readNetwork"], value: Mapping[str, Any]
+                 ) -> ReadNetworkReply: ...
+
+    @overload
+    def __call__(self, action: Literal["setViewport"], value: Mapping[str, Any]
+                 ) -> SetViewportReply: ...
+
+    @overload
+    def __call__(self, action: Literal["tabHandle"], value: Mapping[str, Any]
+                 ) -> TabHandleReply: ...
+
+    @overload
+    def __call__(self, action: Literal["resolveTab"], value: Mapping[str, Any]
+                 ) -> ResolveTabReply: ...
+
+    @overload
+    def __call__(self, action: Literal["download"], value: Mapping[str, Any]
+                 ) -> DownloadReply: ...
+
+    @overload
+    def __call__(self, action: Literal["setProfileName"], value: Mapping[str, Any]
+                 ) -> SetProfileNameReply: ...
+
+    @overload
+    def __call__(self, action: ActionName, value: Mapping[str, Any]
+                 ) -> Mapping[str, object]: ...
+
+
+# (action, payload, extra_s, seconds): the IPC wait scripts/gen/lib/budget.mjs budgetS gives each sample call, the
+# formula the validator checks BU1 with; transport/budget.py budget_s must agree on every row (TR3)
+BUDGET_SAMPLES: Final[tuple[tuple[str, dict[str, Any], float, float], ...]] = (
+    ("ping", {}, 0, 10),
+    ("ping", {}, 2.5, 12.5),
+    ("ping", {}, 500, 150),
+    ("getTabs", {}, 0, 10),
+    ("getTabs", {}, 2.5, 12.5),
+    ("getTabs", {}, 500, 150),
+    ("getTabsWithMemory", {}, 0, 10),
+    ("getTabsWithMemory", {}, 2.5, 12.5),
+    ("getTabsWithMemory", {}, 500, 150),
+    ("closeTabs", {}, 0, 10),
+    ("closeTabs", {"tabIds": []}, 0, 10),
+    ("closeTabs", {"tabIds": [1]}, 0, 10.5),
+    ("closeTabs", {"tabIds": [1, 1, 1, 1, 1, 1, 1]}, 0, 13.5),
+    ("closeTabs", {"tabIds": [1] * 1000}, 0, 120),
+    ("closeTabs", {}, 2.5, 12.5),
+    ("closeTabs", {}, 500, 150),
+    ("action", {}, 0, 65),
+    ("action", {"wait": 0}, 0, 65),
+    ("action", {"wait": -1}, 0, 65),
+    ("action", {"wait": 1000000000}, 0, 95),
+    ("action", {"wait": True}, 0, 65),
+    ("action", {"wait": "5"}, 0, 65),
+    ("action", {"wait": 2.5}, 0, 65.0025),
+    ("action", {"wait": 30000}, 0, 95),
+    ("action", {"timeoutMs": 0}, 0, 51),
+    ("action", {"timeoutMs": 0, "wait": 0}, 0, 51),
+    ("action", {"timeoutMs": 0, "wait": -1}, 0, 51),
+    ("action", {"timeoutMs": 0, "wait": 1000000000}, 0, 81),
+    ("action", {"timeoutMs": 0, "wait": True}, 0, 51),
+    ("action", {"timeoutMs": 0, "wait": "5"}, 0, 51),
+    ("action", {"timeoutMs": 0, "wait": 2.5}, 0, 51.0025),
+    ("action", {"timeoutMs": 0, "wait": 30000}, 0, 81),
+    ("action", {"timeoutMs": -1}, 0, 51),
+    ("action", {"timeoutMs": -1, "wait": 0}, 0, 51),
+    ("action", {"timeoutMs": -1, "wait": -1}, 0, 51),
+    ("action", {"timeoutMs": -1, "wait": 1000000000}, 0, 81),
+    ("action", {"timeoutMs": -1, "wait": True}, 0, 51),
+    ("action", {"timeoutMs": -1, "wait": "5"}, 0, 51),
+    ("action", {"timeoutMs": -1, "wait": 2.5}, 0, 51.0025),
+    ("action", {"timeoutMs": -1, "wait": 30000}, 0, 81),
+    ("action", {"timeoutMs": 1000000000}, 0, 110),
+    ("action", {"timeoutMs": 1000000000, "wait": 0}, 0, 110),
+    ("action", {"timeoutMs": 1000000000, "wait": -1}, 0, 110),
+    ("action", {"timeoutMs": 1000000000, "wait": 1000000000}, 0, 140),
+    ("action", {"timeoutMs": 1000000000, "wait": True}, 0, 110),
+    ("action", {"timeoutMs": 1000000000, "wait": "5"}, 0, 110),
+    ("action", {"timeoutMs": 1000000000, "wait": 2.5}, 0, 110.0025),
+    ("action", {"timeoutMs": 1000000000, "wait": 30000}, 0, 140),
+    ("action", {"timeoutMs": True}, 0, 65),
+    ("action", {"timeoutMs": True, "wait": 0}, 0, 65),
+    ("action", {"timeoutMs": True, "wait": -1}, 0, 65),
+    ("action", {"timeoutMs": True, "wait": 1000000000}, 0, 95),
+    ("action", {"timeoutMs": True, "wait": True}, 0, 65),
+    ("action", {"timeoutMs": True, "wait": "5"}, 0, 65),
+    ("action", {"timeoutMs": True, "wait": 2.5}, 0, 65.0025),
+    ("action", {"timeoutMs": True, "wait": 30000}, 0, 95),
+    ("action", {"timeoutMs": "5"}, 0, 65),
+    ("action", {"timeoutMs": "5", "wait": 0}, 0, 65),
+    ("action", {"timeoutMs": "5", "wait": -1}, 0, 65),
+    ("action", {"timeoutMs": "5", "wait": 1000000000}, 0, 95),
+    ("action", {"timeoutMs": "5", "wait": True}, 0, 65),
+    ("action", {"timeoutMs": "5", "wait": "5"}, 0, 65),
+    ("action", {"timeoutMs": "5", "wait": 2.5}, 0, 65.0025),
+    ("action", {"timeoutMs": "5", "wait": 30000}, 0, 95),
+    ("action", {"timeoutMs": 2.5}, 0, 51),
+    ("action", {"timeoutMs": 2.5, "wait": 0}, 0, 51),
+    ("action", {"timeoutMs": 2.5, "wait": -1}, 0, 51),
+    ("action", {"timeoutMs": 2.5, "wait": 1000000000}, 0, 81),
+    ("action", {"timeoutMs": 2.5, "wait": True}, 0, 51),
+    ("action", {"timeoutMs": 2.5, "wait": "5"}, 0, 51),
+    ("action", {"timeoutMs": 2.5, "wait": 2.5}, 0, 51.0025),
+    ("action", {"timeoutMs": 2.5, "wait": 30000}, 0, 81),
+    ("action", {"timeoutMs": 15000}, 0, 65),
+    ("action", {"timeoutMs": 15000, "wait": 0}, 0, 65),
+    ("action", {"timeoutMs": 15000, "wait": -1}, 0, 65),
+    ("action", {"timeoutMs": 15000, "wait": 1000000000}, 0, 95),
+    ("action", {"timeoutMs": 15000, "wait": True}, 0, 65),
+    ("action", {"timeoutMs": 15000, "wait": "5"}, 0, 65),
+    ("action", {"timeoutMs": 15000, "wait": 2.5}, 0, 65.0025),
+    ("action", {"timeoutMs": 15000, "wait": 30000}, 0, 95),
+    ("action", {"timeoutMs": 60000}, 0, 110),
+    ("action", {"timeoutMs": 60000, "wait": 0}, 0, 110),
+    ("action", {"timeoutMs": 60000, "wait": -1}, 0, 110),
+    ("action", {"timeoutMs": 60000, "wait": 1000000000}, 0, 140),
+    ("action", {"timeoutMs": 60000, "wait": True}, 0, 110),
+    ("action", {"timeoutMs": 60000, "wait": "5"}, 0, 110),
+    ("action", {"timeoutMs": 60000, "wait": 2.5}, 0, 110.0025),
+    ("action", {"timeoutMs": 60000, "wait": 30000}, 0, 140),
+    ("action", {}, 2.5, 67.5),
+    ("action", {}, 500, 150),
+    ("screenshot", {}, 0, 60),
+    ("screenshot", {}, 2.5, 62.5),
+    ("screenshot", {}, 500, 150),
+    ("runScript", {}, 0, 50),
+    ("runScript", {"full": True}, 0, 80),
+    ("runScript", {"timeoutMs": 0}, 0, 50),
+    ("runScript", {"timeoutMs": 0, "full": True}, 0, 80),
+    ("runScript", {"timeoutMs": -1}, 0, 50),
+    ("runScript", {"timeoutMs": -1, "full": True}, 0, 80),
+    ("runScript", {"timeoutMs": 1000000000}, 0, 90),
+    ("runScript", {"timeoutMs": 1000000000, "full": True}, 0, 120),
+    ("runScript", {"timeoutMs": True}, 0, 50),
+    ("runScript", {"timeoutMs": True, "full": True}, 0, 80),
+    ("runScript", {"timeoutMs": "5"}, 0, 50),
+    ("runScript", {"timeoutMs": "5", "full": True}, 0, 80),
+    ("runScript", {"timeoutMs": 2.5}, 0, 31),
+    ("runScript", {"timeoutMs": 2.5, "full": True}, 0, 61),
+    ("runScript", {"timeoutMs": 20000}, 0, 50),
+    ("runScript", {"timeoutMs": 20000, "full": True}, 0, 80),
+    ("runScript", {"timeoutMs": 60000}, 0, 90),
+    ("runScript", {"timeoutMs": 60000, "full": True}, 0, 120),
+    ("runScript", {}, 2.5, 52.5),
+    ("runScript", {}, 500, 150),
+    ("getScriptInfo", {}, 0, 10),
+    ("getScriptInfo", {}, 2.5, 12.5),
+    ("getScriptInfo", {}, 500, 150),
+    ("openTabs", {}, 0, 10),
+    ("openTabs", {"waitUntil": "load"}, 0, 30),
+    ("openTabs", {"waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": 0}, 0, 10),
+    ("openTabs", {"timeoutMs": 0, "waitUntil": "load"}, 0, 11),
+    ("openTabs", {"timeoutMs": 0, "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": -1}, 0, 10),
+    ("openTabs", {"timeoutMs": -1, "waitUntil": "load"}, 0, 11),
+    ("openTabs", {"timeoutMs": -1, "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": 1000000000}, 0, 10),
+    ("openTabs", {"timeoutMs": 1000000000, "waitUntil": "load"}, 0, 70),
+    ("openTabs", {"timeoutMs": 1000000000, "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": True}, 0, 10),
+    ("openTabs", {"timeoutMs": True, "waitUntil": "load"}, 0, 30),
+    ("openTabs", {"timeoutMs": True, "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": "5"}, 0, 10),
+    ("openTabs", {"timeoutMs": "5", "waitUntil": "load"}, 0, 30),
+    ("openTabs", {"timeoutMs": "5", "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": 2.5}, 0, 10),
+    ("openTabs", {"timeoutMs": 2.5, "waitUntil": "load"}, 0, 11),
+    ("openTabs", {"timeoutMs": 2.5, "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": 20000}, 0, 10),
+    ("openTabs", {"timeoutMs": 20000, "waitUntil": "load"}, 0, 30),
+    ("openTabs", {"timeoutMs": 20000, "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {"timeoutMs": 60000}, 0, 10),
+    ("openTabs", {"timeoutMs": 60000, "waitUntil": "load"}, 0, 70),
+    ("openTabs", {"timeoutMs": 60000, "waitUntil": "not-load"}, 0, 10),
+    ("openTabs", {}, 2.5, 12.5),
+    ("openTabs", {}, 500, 150),
+    ("createGroup", {}, 0, 10),
+    ("createGroup", {}, 2.5, 12.5),
+    ("createGroup", {}, 500, 150),
+    ("addToGroup", {}, 0, 10),
+    ("addToGroup", {}, 2.5, 12.5),
+    ("addToGroup", {}, 500, 150),
+    ("getTabActivity", {}, 0, 10),
+    ("getTabActivity", {}, 2.5, 12.5),
+    ("getTabActivity", {}, 500, 150),
+    ("getStaleTabs", {}, 0, 10),
+    ("getStaleTabs", {}, 2.5, 12.5),
+    ("getStaleTabs", {}, 500, 150),
+    ("getDecisionLog", {}, 0, 10),
+    ("getDecisionLog", {}, 2.5, 12.5),
+    ("getDecisionLog", {}, 500, 150),
+    ("getDomainStats", {}, 0, 10),
+    ("getDomainStats", {}, 2.5, 12.5),
+    ("getDomainStats", {}, 500, 150),
+    ("getTabTracking", {}, 0, 10),
+    ("getTabTracking", {}, 2.5, 12.5),
+    ("getTabTracking", {}, 500, 150),
+    ("recordCleanupResult", {}, 0, 10),
+    ("recordCleanupResult", {}, 2.5, 12.5),
+    ("recordCleanupResult", {}, 500, 150),
+    ("reloadExtension", {}, 0, 10),
+    ("reloadExtension", {}, 2.5, 12.5),
+    ("reloadExtension", {}, 500, 150),
+    ("readPage", {}, 0, 30),
+    ("readPage", {}, 2.5, 32.5),
+    ("readPage", {}, 500, 150),
+    ("findInPage", {}, 0, 30),
+    ("findInPage", {}, 2.5, 32.5),
+    ("findInPage", {}, 500, 150),
+    ("getPageText", {}, 0, 45),
+    ("getPageText", {"timeoutMs": 0}, 0, 31),
+    ("getPageText", {"timeoutMs": -1}, 0, 31),
+    ("getPageText", {"timeoutMs": 1000000000}, 0, 90),
+    ("getPageText", {"timeoutMs": True}, 0, 45),
+    ("getPageText", {"timeoutMs": "5"}, 0, 45),
+    ("getPageText", {"timeoutMs": 2.5}, 0, 31),
+    ("getPageText", {"timeoutMs": 15000}, 0, 45),
+    ("getPageText", {"timeoutMs": 60000}, 0, 90),
+    ("getPageText", {}, 2.5, 47.5),
+    ("getPageText", {}, 500, 150),
+    ("waitFor", {}, 0, 40),
+    ("waitFor", {"timeoutMs": 0}, 0, 30),
+    ("waitFor", {"timeoutMs": -1}, 0, 30),
+    ("waitFor", {"timeoutMs": 1000000000}, 0, 90),
+    ("waitFor", {"timeoutMs": True}, 0, 40),
+    ("waitFor", {"timeoutMs": "5"}, 0, 40),
+    ("waitFor", {"timeoutMs": 2.5}, 0, 30.002499999999998),
+    ("waitFor", {"timeoutMs": 10000}, 0, 40),
+    ("waitFor", {"timeoutMs": 60000}, 0, 90),
+    ("waitFor", {}, 2.5, 42.5),
+    ("waitFor", {}, 500, 150),
+    ("uploadFiles", {}, 0, 65),
+    ("uploadFiles", {"timeoutMs": 0}, 0, 51),
+    ("uploadFiles", {"timeoutMs": -1}, 0, 51),
+    ("uploadFiles", {"timeoutMs": 1000000000}, 0, 110),
+    ("uploadFiles", {"timeoutMs": True}, 0, 65),
+    ("uploadFiles", {"timeoutMs": "5"}, 0, 65),
+    ("uploadFiles", {"timeoutMs": 2.5}, 0, 51),
+    ("uploadFiles", {"timeoutMs": 15000}, 0, 65),
+    ("uploadFiles", {"timeoutMs": 60000}, 0, 110),
+    ("uploadFiles", {}, 2.5, 67.5),
+    ("uploadFiles", {}, 500, 150),
+    ("debugCapture", {}, 0, 50),
+    ("debugCapture", {"durationMs": 0}, 0, 50),
+    ("debugCapture", {"durationMs": -1}, 0, 50),
+    ("debugCapture", {"durationMs": 1000000000}, 0, 110),
+    ("debugCapture", {"durationMs": True}, 0, 50),
+    ("debugCapture", {"durationMs": "5"}, 0, 50),
+    ("debugCapture", {"durationMs": 2.5}, 0, 50.0025),
+    ("debugCapture", {"durationMs": 60000}, 0, 110),
+    ("debugCapture", {}, 2.5, 52.5),
+    ("debugCapture", {}, 500, 150),
+    ("readConsole", {}, 0, 50),
+    ("readConsole", {}, 2.5, 52.5),
+    ("readConsole", {}, 500, 150),
+    ("readNetwork", {}, 0, 50),
+    ("readNetwork", {"full": True}, 0, 80),
+    ("readNetwork", {}, 2.5, 52.5),
+    ("readNetwork", {}, 500, 150),
+    ("setViewport", {}, 0, 50),
+    ("setViewport", {}, 2.5, 52.5),
+    ("setViewport", {}, 500, 150),
+    ("tabHandle", {}, 0, 25),
+    ("tabHandle", {"timeoutMs": 0}, 0, 11),
+    ("tabHandle", {"timeoutMs": -1}, 0, 11),
+    ("tabHandle", {"timeoutMs": 1000000000}, 0, 70),
+    ("tabHandle", {"timeoutMs": True}, 0, 25),
+    ("tabHandle", {"timeoutMs": "5"}, 0, 25),
+    ("tabHandle", {"timeoutMs": 2.5}, 0, 11),
+    ("tabHandle", {"timeoutMs": 15000}, 0, 25),
+    ("tabHandle", {"timeoutMs": 60000}, 0, 70),
+    ("tabHandle", {}, 2.5, 27.5),
+    ("tabHandle", {}, 500, 150),
+    ("resolveTab", {}, 0, 10),
+    ("resolveTab", {}, 2.5, 12.5),
+    ("resolveTab", {}, 500, 150),
+    ("download", {}, 0, 88),
+    ("download", {"timeoutMs": 0}, 0, 59),
+    ("download", {"timeoutMs": -1}, 0, 59),
+    ("download", {"timeoutMs": 1000000000}, 0, 148),
+    ("download", {"timeoutMs": True}, 0, 88),
+    ("download", {"timeoutMs": "5"}, 0, 88),
+    ("download", {"timeoutMs": 2.5}, 0, 59),
+    ("download", {"timeoutMs": 30000}, 0, 88),
+    ("download", {"timeoutMs": 90000}, 0, 148),
+    ("download", {}, 2.5, 90.5),
+    ("download", {}, 500, 150),
+    ("setProfileName", {}, 0, 10),
+    ("setProfileName", {}, 2.5, 12.5),
+    ("setProfileName", {}, 500, 150),
+)

@@ -1,4 +1,4 @@
-"""[CT5] README's tables are docs.py's; removal promises name a later version. Run: uv run tests/unit/test_docs.py"""
+"""[CT5] README's tables and the tools/list golden are docs.py's; removal promises name a later version. Run: uv run tests/unit/test_docs.py"""
 
 # Spec §4.3 CT5 (bug class 6, stale texts): README's tool table, hidden-tool list and test table come from the tool
 # registry and the test tree through scripts/gen/docs.py, so a hand edit, a new test file or a changed description
@@ -26,10 +26,11 @@ SERVER = os.path.dirname(TESTS)
 ROOT = os.path.dirname(SERVER)
 sys.path.insert(0, SERVER)
 
-from browser_manage.tools import catalog  # noqa: E402
+from browser_manage.app import App  # noqa: E402
 from browser_manage.tools.registry import REGISTRY, listed  # noqa: E402
 
 DOCS_PY = os.path.join("scripts", "gen", "docs.py")
+TOOLS_LIST = os.path.join("mcp-server", "tests", "component", "tools_list.golden.json")
 # What a copy of the tree leaves out: VCS, environments, caches (nothing docs.py reads)
 COPY_SKIP = shutil.ignore_patterns(".git", ".venv", "node_modules", "__pycache__", ".mypy_cache", ".ruff_cache",
                                    ".coverage*", ".DS_Store")
@@ -245,6 +246,25 @@ def check_registry_change() -> None:
     print(f"PASS [CT5] changing {name}'s description in its tool module fails --check")
 
 
+def check_tools_list() -> None:
+    """[CT5] tools_list.golden.json is the registry as tools/list shows it; a hand edit or a changed description fails --check, docs.py writes it back."""
+    golden = json.loads(read(ROOT, TOOLS_LIST))
+    shown = [t.name for t in App.list_tools()]
+    assert [g["name"] for g in golden if not g["hidden"]] == shown, "the golden's listed tools are not tools/list's"
+    assert [g["name"] for g in golden] == list(REGISTRY), "the golden is not every registered tool, in order"
+    with tree_copy() as root:
+        text = read(root, TOOLS_LIST)
+        write(root, TOOLS_LIST, text.replace(f'"{shown[0]}"', f'"{shown[0]}_edited"', 1))
+        refused(root, "a tool renamed in the golden by hand", "tools_list.golden.json")
+        p = docs(root)
+        assert p.returncode == 0 and read(root, TOOLS_LIST) == text, f"docs.py did not write the golden back\n{said(p)}"
+        name, path, head = description_source(root)
+        edit_file(path, head, "Edited " + head)
+        refused(root, f"{name}'s description changed", "tools_list.golden.json")
+    print(f"PASS [CT5] tools_list.golden.json lists all {len(golden)} registered tools as tools/list does; a hand edit or a "
+          "changed description fails --check")
+
+
 def line_of(text: str, at: int) -> str:
     """The whole line of text holding offset `at`."""
     end = text.find("\n", at)
@@ -363,9 +383,9 @@ def check_promises() -> None:
 
 def main() -> None:
     """Run every check; list the failures at the end."""
-    assert catalog.MODULES and len(REGISTRY) > len(listed()) > 0, "the tool registry is empty"
+    assert len(REGISTRY) > len(listed()) > 0, "the tool registry is empty"
     failed = []
-    for check in (check_current, check_write_is_a_no_op, check_hand_edits, check_test_tree, check_registry_change,
+    for check in (check_current, check_write_is_a_no_op, check_hand_edits, check_test_tree, check_registry_change, check_tools_list,
                   check_promise_refused, check_readme_content, check_promises):
         try:
             check()

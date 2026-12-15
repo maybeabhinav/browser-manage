@@ -1,15 +1,15 @@
 # browser-manage architecture (extension + MCP server + native host)
 
-The full rewrite's design (`quality/full-rewrite-spec.md`), kept as the architecture reference and updated to the
-owner's decisions (§6) and to what was built: each workstream's names, decisions and open questions are in
-`docs/rewrite-notes.md`. Invariant IDs in bold (**C3**, **TR2**…) are test obligations: `scripts/lint/invariants.mjs`
-(CT6, `scripts/test.sh lint`) fails while one has no test titled `[ID] …`. "As built" notes mark where the code
-took a choice this design left open or worded differently.
+The reference for how the code is built: processes and boundaries (§1), each module's API and invariants (§2), the
+rules every module follows (§3) and how all of it is tested (§4). Invariant IDs in bold (**C3**, **TR2**…) are test
+obligations: `scripts/lint/invariants.mjs` (CT6, `scripts/test.sh lint`) fails while one has no test titled `[ID] …`.
+How the design came about (the bug classes it answers, the workstreams that built it, the owner's decisions D1–D14) and
+each workstream's notes: `docs/rewrite-notes.md`.
 
-**Basis.** BASE = v3.5.0 (067e129): v3.4.0 (snapshot `quality/design-v340`) plus the r5 branches
-`quality/r5-{js,py,tests}`. BASE is the oracle for every tool result, error text, `isError` flag and extension answer this
-doc calls "unchanged". File:line refs are to v3.4.0 unless marked r5. The 4.0.0 swap (§5.1) removed BASE's files: a
-name like `main.js`, `ipc.py`, `preview.js` or `gen-page.mjs` here is BASE's file, for provenance, not one in this tree.
+**Basis.** BASE = v3.5.0 (067e129, tag `v3.5.0`), the last release before the rewrite. The goldens were recorded on it,
+so BASE is the oracle for every tool result, error text, `isError` flag and extension answer this doc calls "unchanged";
+the tag holds its sources. A "(from …)" in a module row names the BASE file the module replaced (`main.js`, `ipc.py`,
+`preview.js`, …), for provenance: those files are gone since 4.0.0.
 **Contract (unchanged):** the 24 listed + 12 hidden tools (`browser_smart_cleanup`, `_get_stale_tabs`, `_get_tab_activity`,
 `_get_memory`, `_get_predictions`, `_get_decision_log`, `_get_domain_stats`, `_record_cleanup`, `_close_duplicates`,
 `_script_info`, `_batch`, `_record`), their names, arguments, result texts/shapes/key order, error texts and `isError`;
@@ -17,40 +17,6 @@ the launch command (`uv run --directory mcp-server server.py`), `install.sh`'s h
 The `id` alias and the hidden tools (all but `browser_record`) are promised to go in v5.0 (D1).
 **Limits:** no new runtime dependency; server Python 3.10+; host (and what it imports) Python 3.9 (`/usr/bin/python3`);
 `minimum_chrome_version` stays 103 (so no JSON module imports in the worker).
-**Rules for every agent:** own worktree off BASE; never the live checkout, a live browser, browser MCP tools or mcp-call
-(the merger runs the live e2e once, background tab, personal profile); heavy suites under `nice -n 15`, one at a time;
-keep comments that explain *why*; 1-line docstrings; no lazy imports; one-line commit messages.
-
----
-
-## 0. What went wrong, and what makes each class hard to write again
-
-Five review rounds plateaued at 8–8.5 (code) and 7–7.5 (tests/process). The findings fall into twelve classes; each gets
-a mechanism, not a rule to remember.
-
-| # | Bug class (evidence) | Mechanism in this design |
-|---|---|---|
-| 1 | JS↔Python drift: limits, traits, payload keys, timeouts, classifier constants, READ_ONLY/IN_PAGE/NOT_RETRIED lists; kept in step by 43 regex reads that freeze source layout (rescore4-structure §1) | `contract/*.json` is the only place these facts live; a generator writes JS and Python constants from it; no test reads source text (§1.2) |
-| 2 | Fallback paths diverge: DOM `type` ignores `clear`, `pageEval` runs a script twice, upload counts light DOM only, three text matchers (rescore4-js B1/B2, #10, #13) | Channels are declared per sub-action with the fields each honours; a real-Chrome parity sweep drives every field on every channel; one in-page matcher (§2.1, §4.4) |
-| 3 | Lifecycle races: pin/unpin, check-then-pin, startup storage overwrite, duplicate ports, one-shot timer ending a newer capture (review-js #1–#24, rescore2-js B1/B2) | One owner module per `chrome.*` namespace; per-key serialization primitives; `store.js` with serialized read-modify-write and a ready gate; interleaving tests on a stateful fake (§2.1, §3.3) |
-| 4 | Error idioms: 3 Python idioms + 20 raw sends, silent partial results, false success, swallowed catches (rescore4-python B2, rescore4-structure §1) | A branded `Failure` and one `classify()` boundary in JS; one `ask()` in Python; a partial result carries `errors`; a lint check for catch blocks (§3.1) |
-| 5 | Unvalidated boundary data: casts to TypedDicts, `IndexError` on `data:`, wrong-typed registry entries (rescore4-python B3, Types 1–2) | Reply decoders generated from the contract; registry entries decoded once; `data:` URLs parsed in one helper (§2.3) |
-| 6 | Stale texts: "until v3.3" at 3.4.0, CLAUDE.md counts, roadmap (rescore4 B5, Readability 1) | README tool/test tables generated from the registry and the test tree; removal promises checked against the version (§2.3, §4.3) |
-| 7 | Seams that tests can't reach: transport bound per module, a hand-listed module set in the odd-results sweep (Extensibility 1) | `ToolContext` injected into every handler; every sweep iterates `REGISTRY` or the contract, never a list (§2.3) |
-| 8 | Wall-clock tests and flakes (test_page_tools.py:455 flaked CI; real-time race in debug.test) | Virtual clock in JS (kept), an injected `Clock` in Python; a layout test bans `time.sleep`/`monotonic` outside `core/clock.py` and test harnesses (§4.1) |
-| 9 | Unpinned behaviour: text-click choice, idle detach, 1 MiB boundary survived mutation (rescore4-tests §3) | A checked-in curated mutant list that must all die, in CI weekly and on release (§4.7) |
-| 10 | Process: half of CI advisory, admin bypass, 2-minute merges with no review, release published before checks, red intermediate tips (rescore4-tests P1–P6, xreview-rewrite R1) | Integration branch, one green squashed commit per workstream, review summary posted on the PR, all jobs required, draft-then-publish releases (§5) |
-| 11 | Path/file edges: firmlink bypass, `$XDG_RUNTIME_DIR`, FAT exec bit, non-atomic overwrite, quarantine (rescore2-py B1, rescore4-py Sec 1–3) | `files/policy.py` + `files/store.py` keep BASE's rules as named, individually tested properties (§2.3) |
-| 12 | Focus/load gates opt-in per handler; status reads reloading discarded tabs (rescore4-structure Ext 3, xreview-r4 R1) | `focus` and `inPage` are contract traits that dispatch applies; handlers can't skip them (§3.6, §3.7) |
-
-**Kept from BASE (praised), stated explicitly:** one module owns `chrome.debugger` (generalised: every `chrome.*` namespace
-has one owner); in-page code written once in `page-src/` and generated into `page.js` (extended to the server's in-page
-snippets); trait-declared registries (traits move into the contract, handlers stay in code); the path policy and safe writes;
-the virtual clock; the real-extension smoke test with the real host (r5); `browser_action` as one pipeline; refcounted
-debugger sessions with owned pins; serial loading of unloaded tabs. **Replaced with a better design:** regex drift tests →
-generated contract; module-global transport patching → injected context; async handlers run on threads → plain sync
-handlers; the hand-copied `runtime_dir` in host.py/ipc.py → one 3.9-safe source copied by the generator; report functions that
-return Content and are parsed back → functions that return data; capture.py owning record.py's files → `files/store.py`.
 
 ---
 
@@ -104,13 +70,19 @@ closeTabs). A call site may add `extra_s` (wait_for slices, sheets' doubled acti
 
 ### 1.3 Generators (dev-only, node:* or stdlib only, outputs checked in)
 `scripts/gen/contract.mjs` → `extension/src/gen/contract.js`, `mcp-server/browser_manage/shared/contract.py`, its copy and the
-`shared/` copies in `native-host/bm_shared/`. `scripts/gen/page.mjs` (BASE's gen-page.mjs, moved; same grammar and errors) →
-`extension/src/gen/page.js` and, for files under `page-src/server/`, `mcp-server/browser_manage/gen/page_fns.py`.
-`scripts/gen/docs.py` (run with uv) → README tool table, hidden-tool list and test table, between `<!-- BEGIN GENERATED`
-markers. `scripts/gen/all --check` exits 1 naming any stale file. As built: the lint target runs it (lint is the one CI
-job with both node and uv); the generators' own tests (CT1) check their outputs in the js and py targets.
-Generated files start with a GENERATED header and are excluded from
-style metrics. Generated Python is 3.9-syntax (`from __future__ import annotations`, `typing.Final`, `TypedDict`).
+`shared/` copies in `native-host/bm_shared/`; its parts are in `scripts/gen/lib/`: `types.mjs` (the type mini-language
+and its Python, JSDoc and JSON Schema forms), `limits.mjs` (limit expressions), `budget.mjs` (the IPC wait formula and
+the sample payloads), `validate.mjs` (CT2, BU1–BU5), `render.mjs` (the two modules' text). Besides the contract's data,
+the generated modules carry the typed boundary (CT7): `<Action>Payload` JSDoc typedefs and `Payloads` in contract.js;
+payload/reply TypedDicts, the `Ask`/`AskRaw`/`ReplyFields` overload Protocols and `BUDGET_SAMPLES` (the generator's own
+`budgetS` on sample calls, which `transport/budget.py` must equal: TR3) in contract.py. `scripts/gen/page.mjs` (BASE's
+gen-page.mjs, moved; same grammar and errors) → `extension/src/gen/page.js` and, for files under `page-src/server/`,
+`mcp-server/browser_manage/gen/page_fns.py`. `scripts/gen/docs.py` (run with uv) → README tool table, hidden-tool list
+and test table, between `<!-- BEGIN GENERATED` markers, and `mcp-server/tests/component/tools_list.golden.json` (CT5).
+`scripts/gen/all --check` exits 1 naming any stale file; the lint target runs it (lint is the one CI job with both node
+and uv), and the generators' own tests (CT1) check their outputs in the js and py targets. Generated files start with a
+GENERATED header and are excluded from style metrics; the generators themselves pass every gate (§3.8). Generated
+Python is 3.9-syntax (`from __future__ import annotations`, `typing.Final`, `TypedDict`).
 
 ### 1.4 Extension layers (`extension/`)
 ```
@@ -120,7 +92,7 @@ src/features/…                     L3 one module per area; features never impo
 src/services/…                     L2 mechanisms several features share
 src/platform/…                     L1 the only modules that touch chrome.* — one owner per namespace
 src/core/…  src/gen/…              L0 pure: no chrome.*, nothing runs at import; importable by node tests and the popup
-                                   (as built: core/traits.js reads the contract's traits for dispatch and the action pipeline)
+                                   (core/traits.js reads the contract's traits for dispatch and the action pipeline)
 page-src/  popup/  test/{harness,unit,component,chrome,smoke,golden}/
 ```
 Rules (enforced by `test/unit/layers.test.mjs`, which parses `import … from` lines, no deps, plus ESLint `no-restricted-properties`
@@ -171,7 +143,7 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 | `core/classifier.js` (shared.js, preview.js:128-150, analysis.py:151-195) | hog list, `tabFeatures`, `centroid`, `distance`, `coldStart(decisions)`, `disposeProbability` | **CL1** popup and server use the same cold-start rule and threshold (both from `rules.json`); **CL2** `features.fixture.json` gives equal vectors in JS and Python |
 | `core/allowlist.js` (script.js:43) | `hostAllowed(host, list)` | **AL1** exact or `.`-suffix match only; **AL2** a non-list allows nothing; **AL3** `'*'` allows all |
 | `core/diff.js` (observe.js diffState, minus, targetChange) | `diffState(before, after, extras)` | **DF1** multiset diff; **DF2** `#fragment`-only change = same document; **DF3** a dialog-blocked *before* diffs the after page as a new document (r5); **DF4** removed target reported |
-| `core/traits.js` (as built; main.js IN_PAGE_WHEN, util.js focus gate) | `inPageCall(action, payload)`, `isTabLevel`, `wantsFocus`, `focusBlocked(payload, ctx, what)` | the contract's `inPage`/`focus` forms read in one place (LD3, AC4, FO1 test them) |
+| `core/traits.js` (main.js IN_PAGE_WHEN, util.js focus gate) | `inPageCall(action, payload)`, `isTabLevel`, `wantsFocus`, `focusBlocked(payload, ctx, what)` | the contract's `inPage`/`focus` forms read in one place (LD3, AC4, FO1 test them) |
 
 **L1 platform** (tested against `test/harness/fake-chrome.mjs`)
 | Module (from) | API | Invariants |
@@ -181,7 +153,7 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 | `platform/tabs.js` (util.js, tabs.js, handles.js, main.js chrome.tabs/windows/tabGroups) | `getTab` (null when gone), `queryTabs`, `editTabs` (drag retry), `isPainting`, `waitForComplete`, `focusTab` (the only call that sets active/focused), group ops | **T1** drag errors retried ≤ ~5 s, others thrown. **T2** painting = active ∧ window focused. **T3** `waitForComplete` false for a gone tab. **T4** `focusTab` is called only from dispatch-gated paths (component sweep, §3.6) |
 | `platform/store.js` (handles.js, tracking.js, script.js storage code) | `key(name, {area, fallback, validate})` → `{get, update(fn), set}`; `bootId()` (storage.session) | **ST1** concurrent `update`s on one key lose nothing. **ST2** a failed write rejects `update` and leaves the cached value as it was. **ST3** a value failing `validate` reads as `fallback` |
 | `platform/native.js` (main.js port code) | `startNative(onCall, identify)`, `postRename(name)`, `sizedReply(id, result, max)` | **N1** at most one port (keepalive + pending reconnect can't open two). **N2** backoff 2 s→30 s, reset by any message. **N3** a reply over 64 MiB → BASE size error; non-JSON (BigInt, cycle) → BASE encode error. **N4** a reply to a dead port is dropped with a warning. **N5** `identify` carries browser, profile, name, `version`, `protocol` |
-| `platform/runtime.js` (as built; main.js reloadExtension) | `reloadExtensionSoon(ms)` | the one owner of `chrome.runtime.reload` |
+| `platform/runtime.js` (main.js reloadExtension) | `reloadExtensionSoon(ms)` | the one owner of `chrome.runtime.reload` |
 
 **L2 services**
 | Module (from) | API | Invariants |
@@ -194,22 +166,51 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 | `services/targets.js` (read.js refSelector/targetSelector/notFound, target.js) | `refSelector`, `targetSelector`, `notFound`, `resolveTextTarget` → `{q, release}` | **TG1** the text mark is released on every path; **TG2** bad ref → `bad ref: <ref>` |
 | `services/wait.js` (read.js waitFor) | `waitFor(tabId, p)` | **W1** one matcher with click `text=` (page-src `lib/text.js`); **W2** probe errors other than a gone tab are reported, `lastError` kept only while nothing was compared |
 | `services/navigation.js` (navigation.js afterNavigation/followNavigation) | `afterNavigation`, `followNavigation` | **NV1** waits load then settle within the budget; not finishing is a warning, not an error; warnings joined with `; ` |
-| `services/report.js` (report.js) | `reportAround(tabId, q, act, opts)`, `expectation`, `expectError`, `expectFailure`, `assemble` | **RP1** result key order as BASE (`quality/rewrite-spec.md` §2.3); **RP2** an unmet expectation is an error that keeps `changed` and ends "don't repeat it blindly"; **RP3** a nav started by an input is followed within what is left of `timeout_ms`, not behind a dialog |
-| `services/evaluate.js` (as built; script.js run path) | `runScriptCapped`, the `scriptAllowlist`/`scriptLog` keys | run_script's path, shared by script and download (SC1–SC4 test it through them) |
+| `services/report.js` (report.js) | `reportAround(tabId, q, act, opts)`, `expectation`, `expectError`, `expectFailure`, `assemble` | **RP1** result key order as BASE (the table below); **RP2** an unmet expectation is an error that keeps `changed` and ends "don't repeat it blindly"; **RP3** a nav started by an input is followed within what is left of `timeout_ms`, not behind a dialog |
+| `services/evaluate.js` (script.js run path) | `runScriptCapped`, the `scriptAllowlist`/`scriptLog` keys | run_script's path, shared by script and download (SC1–SC4 test it through them) |
 
 **L3 features** — each exports handlers `(payload, ctx) → data | Failure`; payload keys come from the contract.
 | Module (from) | Handles | Invariants |
 |---|---|---|
-| `features/action/` (actions.js, input.js, navigation.js runs) | `action` | **AC1** every BASE validation row fires before any chrome call (table in `quality/rewrite-spec.md` §2.3). **AC2** channel choice table unchanged (cdp / cdp hidden / dom hidden / dom unavailable; modes verbatim). **AC3** every field in `honors[channel]` changes the page the same way on every channel (parity sweep). **AC4** the focus gate comes from the sub-action trait, at BASE's point (after validation). **AC5** `reload` without a debugger stays `unsupported` (D12) |
+| `features/action/` (actions.js, input.js, navigation.js runs) | `action` | **AC1** every BASE validation row fires before any chrome call (the table below). **AC2** channel choice table unchanged (cdp / cdp hidden / dom hidden / dom unavailable; modes verbatim). **AC3** every field in `honors[channel]` changes the page the same way on every channel (parity sweep). **AC4** the focus gate comes from the sub-action trait, at BASE's point (after validation). **AC5** `reload` without a debugger stays `unsupported` (D12) |
+| `features/action/{pointer,typing,result}.js` (actions.js drivers) | the input sub-actions' drivers: `aimPoint`/`clickAt`/`wheel` (mouse through the debugger), `aimTyping`/`aimKey`/`typeText`/`pressKey` (keys), `settled`/`domResult` (an input's answer, the DOM fallback's as one) | AC2, AC3, DG1, DG2 test them through `action` |
 | `features/read.js`, `features/upload.js` (read.js) | `readPage`, `findInPage`, `getPageText`, `waitFor`, `uploadFiles` | **RD1** shadow-root matches counted where the input was found (r5); **RD2** page text paging/offset texts as BASE |
-| `features/capture.js` | `screenshot` | **CP1** oversized captures refused before Chrome (as built: one call captures one tile; tiles ≤ `MAX_TILES` is the server's loop); **CP2** crop/clip/scroll restored on every path |
+| `features/capture.js` | `screenshot` | **CP1** oversized captures refused before Chrome (one call captures one tile; tiles ≤ `MAX_TILES` is the server's loop); **CP2** crop/clip/scroll restored on every path |
 | `features/script.js` | `runScript`, `getScriptInfo` | **SC1** allowlist checked at run and again right after a frozen-tab wake; **SC2** DOM fallback retries parse errors only, never a rejected awaited value (r5); **SC3** a storage failure never turns a finished run into an error; **SC4** the log RMW is serialized |
-| `features/download.js` | `download` | **DL1** one budget for find + fetch; **DL2** size cap from contract both modes; blob: refused in extension mode only (as built, BASE kept: page mode still fetches blob: URLs the page made) |
+| `features/download.js` | `download` | **DL1** one budget for find + fetch; **DL2** size cap from contract both modes; blob: refused in extension mode only (as BASE: page mode still fetches blob: URLs the page made) |
 | `features/debug.js` | `debugCapture`, `readConsole`, `readNetwork` | **DB1** a one-shot timer stops only its own capture; **DB2** `clear` resets dropped counts; **DB3** `limit` clamps (≤0 → []) |
 | `features/handles.js` | `tabHandle`, `resolveTab`, row `handle` | **HD1** boot id: ids from another browser session are re-found by URL; **HD2** default match drops a trailing slash; **HD3** re-pointing keeps a custom match that covers the new URL; **HD4** ≤ 100 handles, LRU |
 | `features/tabs.js` | listing, open/close/group, memory | **TB1** memory scan ≤ 4 attaches at once, `keep: false`, skips unloaded/discarded/browser pages; **TB2** gone ids in close are `alreadyClosed`, not an error |
 | `features/tracking/{state,listeners,reports}.js` | activity, stale, decisions, domains, cleanup record, checkpoint | **TK1** listeners registered synchronously at import, each awaits `ready`; **TK2** nothing loaded from storage overwrites events recorded before load; **TK3** entries from another boot carry over only to a tab still on their domain (r5); **TK4** decision log capped (contract) |
 | `features/profile.js` (main.js getBrowserInfo/setProfileName) | identity, `setProfileName` (popup-only) | **PF1** browser name from a UA-token table (Edg/ → edge, else chrome) |
+| `features/runtime.js` (main.js ping/reloadExtension) | `ping`, `reloadExtension` | the reload acks first, then reloads through `platform/runtime.js` |
+
+**AC1's validation table** (BASE's `validateAction`, first match wins, "given" = `!= null`; texts verbatim):
+
+| # | Condition | Error |
+|---|---|---|
+| 1 | `typeof tabId !== 'number'` | `tabId (number) required` |
+| 2 | action not a sub-action of `contract/sub_actions.json` | `unknown action: <action>` |
+| 3 | x, then y, given and not a number in 0..MAX_COORD (NaN, '5', -1, 1e9) | `<k> must be a number of CSS px in 0..100000` |
+| 4 | deltaX, then deltaY, given and not in ±MAX_COORD (Infinity, 1e7) | `<k> must be a number of px within ±100000` |
+| 5 | wait given and not in 0..MAX_WAIT_MS | `wait must be 0..30000 ms` |
+| 6 | key: no key / the key or chord unknown | `key needs key (e.g. Enter, Tab, Escape, ArrowDown, Shift+Tab, Meta+a)` / `unknown key "Escp"`, `unknown modifier "Ctl"` |
+| 7 | ref given and not a ref | `bad ref: <ref>` |
+| 8 | navigate, url not `^https?://` | `navigate needs an http(s) url` |
+| 9 | click, no selector/ref, x not given, text not a non-blank string | `click needs a target: selector, ref, text or x/y` |
+| 10 | click, no selector/ref, x given, y not given | `click needs x,y, selector or ref` |
+| 11 | type, `typeof text !== 'string'` | `type needs text` |
+
+**RP1's key order** of a successful reported action (JSON order is what agents read):
+
+| actionKeys | Keys in order |
+|---|---|
+| true (`action`) | `ok`, `action`, `tab_id`, `url` (the tab's pendingUrl ‖ url ‖ the result's url; null without a tab), `title`, `ready` (the result's, else the tab's status), then the result's own keys minus ok/url in their order, then `painted` (when known; in place if the result had it), `tabClosed: true` (tab gone), `changed`, `expect` |
+| false (`uploadFiles`) | `ok`, the result's keys minus ok/url, then the same tail |
+
+A click whose mode starts `dom-fallback` and whose `changed.nothing` is true gets the nothing-changed `warning` (in place
+of the synthetic-events one). An unmet expectation answers `{ error, changed?, expect: { met: false, last }, url, title }`
+(RP2).
 
 **L4/L5**: `registry.js` builds `ACTIONS` from `CONTRACT.actions` and the handler map; at import it throws if either side has a
 name the other lacks (smoke and unit tests catch it at worker start). `dispatch(action, payload, ctx)` → wire value; order is
@@ -219,17 +220,20 @@ results) / `classify(throw)`. **DI1** never rejects. **DI2** a success with a to
 failure and logged; tests fail on it. `worker.js` wires `startNative(dispatch, identify)`, `runtime.onMessage` (popup, same dispatch), alarms
 (keepalive reconnect; checkpoint with `.catch`).
 
-**page-src** (kept): `lib/dom.js`, `lib/snapshot.js`, new `lib/text.js` (`normText`, `textMatch(hay, needle, smartCase)` — the one matcher for
-click `text=`, `wait_for`/`expect_text` (smart case), find fallback), entries by caller, `server/sheets.js` (D7). **PS1** click `text=` prefers exact
+**page-src**: entries by caller (`capture.js`, `input.js`, `observe.js`, `read.js`, `script.js`, `upload.js`), shared
+helpers in `lib/` (`dom.js`, `snapshot.js`, `state.js`, `input.js`, `text.js`: `normText`, `textMatch(hay, needle,
+smartCase)`, the one matcher for click `text=`, `wait_for`/`expect_text` (smart case) and the find fallback;
+`geometry.js`: cropBox's element and clip boxes; `pagetext.js`: get_page_text's tidy text, main-content pick and
+paging), `server/sheets.js` (D7). **PS1** click `text=` prefers exact
 over partial and visible over hidden; **PS2** DOM `type clear=true` selects first; **PS3** `pageEval` evaluates synchronously to detect
 parse errors and never re-runs after a rejection.
 
 **popup/** (preview.html/js, 463 lines on module state): `popup.html`, `api.js` (sendMessage; a failure reply throws), `state.js` (one state
 object), `views.js` (pure renderers through an escaping `html` tag), `main.js`. Imports only `core/`. **PU1** every interpolated
-string escaped; **PU2** no network requests (as built: favicons from the browser's own cache, `_favicon/?pageUrl=…`; a `favIconUrl` is
-fetched from the site); **PU3** classifier from `core/classifier.js`; **PU4** the
-allowlist is written only here (as built: `api.updateAllowlist`, chrome.storage in one read-modify-write queue, since
-the popup imports only core/), never by a native-reachable action.
+string escaped; **PU2** no network requests (favicons come from the browser's own cache, `_favicon/?pageUrl=…`; a
+`favIconUrl` would be fetched from the site); **PU3** classifier from `core/classifier.js`; **PU4** the allowlist is
+written only here (`api.updateAllowlist`, chrome.storage in one read-modify-write queue, since the popup imports only
+core/), never by a native-reachable action.
 
 ### 2.2 Host (`native-host/host.py` + `bm_host/`, 3.9)
 | Class | Responsibility | Invariants |
@@ -249,7 +253,7 @@ the server (§1.2). Host `main()`: umask 077, private run dir or exit 1 with std
 | `core/results.py` (tools/results.py) | `Content`, `Failed`, `text`, `as_json`, `fail(message, fields)` | **R1** `fail` puts `Error: …` first, then non-`error` fields as one JSON line (BASE) |
 | `core/numbers.py` | `clamp(v, lo, hi, default)` — the only clamp (7 inline copies in BASE) | layout test: no `min(max(` in `tools/` |
 | `core/clock.py` | `Clock` protocol (`monotonic`, `time`, `sleep`), `SYSTEM` | only module importing `time` for those |
-| `core/reply.py` (new; WS0) | `ExtensionPort` Protocol (`call(action, payload, *, profile, extra_s) → Reply`, `profiles() → list[ProfileInfo]`), `Ok`, `ExtFailure(message, fields)`, `Reply` | the one boundary type: `ExtensionClient` and `FakeExtension` both implement it |
+| `core/reply.py` (new) | `ExtensionPort` Protocol (`call(action, payload, *, profile, extra_s) → Reply`, `profiles() → list[ProfileInfo]`), `Ok`, `ExtFailure(message, fields)`, `Reply` | the one boundary type: `ExtensionClient` and `FakeExtension` both implement it |
 | `transport/profiles.py` (ipc.py) | `ProfileEntry` TypedDict, `active_profiles(clock)`, `match`, `resolve`, `label` | **TR1** owner-checked registry; wrong-typed or stale entries skipped; no default profile; ambiguous refused (BASE texts) |
 | `transport/sock.py` (ipc._send_to_socket) | `request(path, line, budget, clock, connect=socket factory)` | **TR2** one deadline per call; while bytes flow each gap ≤ `REPLY_IDLE_S`, total ≤ cap; newline searched only in new chunks |
 | `transport/budget.py` | `budget_s(action, payload, extra_s=0)` from the contract formula | **TR3** equals BASE's per-site timeouts for every golden call (call log comparison) |
@@ -278,8 +282,8 @@ tool: ask() → value | Failed(fail(...)) ──▶ pipeline: exception → Fail
 ```
 Rules: (1) a JS handler signals failure only with `fail()`; a top-level `error` key in a success is caught at runtime (DI2),
 and the component sweep runs every golden through dispatch, so a hand-built `{error}` fails a test; (2) every `catch` rethrows,
-returns a `Failure`, or carries a `// swallow: <why>` comment (lint script
-`scripts/lint/catches.mjs`; Python: ruff `BLE001`/`S110` plus `contextlib.suppress` only with named exceptions); (3) a result that
+returns a `Failure`, or carries a `// swallow: <why>` comment (a review item: no lint script checks it; Python: ruff
+`BLE001`/`S110` plus `contextlib.suppress` only with named exceptions); (3) a result that
 is partial (some profiles, some tabs) is a success with an `errors` field naming what failed, or a failure when nothing worked;
 (4) failure field names come from `rules.failureFields` (`retryable`, `extension_alive`, `gone`, `unsupported`, `browserPage`,
 `frozen`, `changed`, `expect`, `url`, `title`, `opened_tab_ids`, …): adding one is a contract edit.
@@ -308,7 +312,7 @@ synchronously at import and await `ready` (MV3 delivers wake events before async
 handlers sync; shared state only in `RunDirFiles` and the recordings map (one `threading.Lock`); the transport opens one connection
 per request. Host: one thread, `selectors`, never blocks on a client. Tests: interleavings on FakeChrome by controlling when each
 fake promise resolves (`fake.hold(method)` / `fake.release(method)`).
-As built: `tabHandle` calls are serialized per handle name (two finds of one name can't both open a tab); the script
+`tabHandle` calls are serialized per handle name (two finds of one name can't both open a tab); the script
 allowlist is read fresh from storage on every run (`store.key` option `fresh`), never from a cached copy, since the popup
 writes it from another context.
 
@@ -320,7 +324,7 @@ anywhere: the sheets snippets become page-src functions, D7). Script allowlist: 
 Native messaging caps (1 MiB to the extension, 64 MiB from it) refused before sending on both sides. `install.sh` validates the
 extension id and escapes the host path. `gh` is called with an argv list. Contract test **SE1**: no native-reachable action writes
 `scriptAllowlist`; **SE2**: no `Runtime.evaluate`/`executeScript` argument built from a template literal outside `pageCall`.
-As built, SE2 has one exception: run_script's caller code is wrapped in an async function with a template literal, as BASE
+SE2 has one exception: run_script's caller code is wrapped in an async function with a template literal, as BASE
 did (`services/evaluate.js` `asFunctionBody`); the string is the caller's own code, no data is spliced into it.
 
 ### 3.5 Privacy
@@ -333,8 +337,8 @@ sizes and errors, never payloads, page text or results (log helpers accept an al
 ### 3.6 Focus
 Focus changes happen only in `platform/tabs.focusTab`. Traits: `openTabs.focus = {whenKey: "active"}`, sub-action `activate.focus
 = true`. Dispatch (actions) and the action pipeline (sub-actions, after validation, as BASE) apply `focusBlocked` from the trait:
-native calls need `allowFocus === true`; popup calls are a human (as built, fail closed: dispatch treats any caller
-whose `ctx.source` isn't `popup` as native). **FO1** a sweep over every action and sub-action from `native`
+native calls need `allowFocus === true`; popup calls are a human (fail closed: dispatch treats any caller whose
+`ctx.source` isn't `popup` as native). **FO1** a sweep over every action and sub-action from `native`
 without `allowFocus` records zero `tabs.update({active})`/`windows.update({focused})` calls except refused ones. Visible mode
 and focus emulation never change the user's focused tab (**FO2**).
 
@@ -350,15 +354,16 @@ lines and complexity ≤ 10 (ESLint `max-lines-per-function`, `complexity`; ruff
 sources included (BASE's 52–65-line in-page functions split into lib helpers); ESLint `no-magic-numbers` (ignore −1…2 and the
 unit factors 1000/1024) in `src/` and a Python AST check for literals ≥ 100 in `tools/` outside constants; mypy
 `--strict`; JS `// @ts-check` + `tsc --noEmit --checkJs` with JSDoc types (D5); generated files excluded from all metrics.
-As built (`scripts/test.sh lint`): ESLint in `scripts/lint/eslint.config.mjs` (the gates on `src/{core,platform,services,
-features}/`, `src/{registry,dispatch,worker}.js`, `popup/`, `page-src/`; `no-magic-numbers` and the `chrome.*` owners on
-the `src/` part); tsc strict with pinned `typescript` and `@types/chrome` (`scripts/lint/{package.json,tsconfig.json}`) on
-`src/` and `popup/`, where every file opts in with `// @ts-check` (`scripts/lint/tscheck.mjs` fails one that doesn't, so
-the generated `src/gen/*.js` they import stay unchecked); page-src is linted and run in Chrome, not type-checked; ruff
-(`ruff.toml`: E501 at 120, C901 10, PLR0913 6, PLR0915, BLE001, S110) and mypy `--strict` (`mypy.ini`) on
-`browser_manage/`, `native-host/` and `scripts/`; `scripts/lint/py_numbers.py` for the literals. Tests, harnesses and
-BASE's files until the swap are not measured by the size gates. §3.1's `scripts/lint/catches.mjs` is not built (see
-`docs/rewrite-notes.md`, WS6): a catch's reason is a review item (§5.4), BLE001/S110 on the Python side.
+`scripts/test.sh lint` runs them: ESLint in `scripts/lint/eslint.config.mjs` (the gates on `src/{core,platform,services,
+features}/`, `src/{registry,dispatch,worker}.js`, `popup/`, `page-src/` and the generators `scripts/gen/**/*.mjs`;
+`no-magic-numbers` and the `chrome.*` owners on the `src/` part); tsc strict with pinned `typescript`, `@types/chrome`
+and `@types/node` (`scripts/lint/package.json`) through `scripts/lint/tsconfig.json` on `src/` and `popup/` and
+`tsconfig.gen.json` on the contract generator and `scripts/gen/lib/`, where every file opts in with `// @ts-check`
+(`scripts/lint/tscheck.mjs` fails one that doesn't, so the generated `src/gen/*.js` they import stay unchecked); page-src
+is linted and run in Chrome, not type-checked; ruff (`ruff.toml`: E501 at 120, C901 10, PLR0913 6, PLR0915, BLE001,
+S110) and mypy `--strict` (`mypy.ini`) on `browser_manage/`, `native-host/` and `scripts/`; `scripts/lint/py_numbers.py`
+for the literals. Tests and harnesses are not measured by the size gates. A catch's reason (§3.1) is a review item; on
+the Python side BLE001/S110 check it.
 
 ---
 
@@ -368,51 +373,59 @@ BASE's files until the swap are not measured by the size gates. §3.1's `scripts
 | Layer | Where | Harness | Runs in |
 |---|---|---|---|
 | unit | `extension/test/unit/*.test.mjs`, `mcp-server/tests/unit/` | none (pure modules); FakeClock | `js`, `py` |
-| component (extension) | `extension/test/component/` | `test/harness/fake-chrome.mjs`: stateful tabs/windows/groups/storage/scripting/debugger, CDP answers scripted per method, page functions answered by `func.name` (seed: `quality/tmp-rw/b/diff/diff.mjs`), `hold/release` for interleavings, call log; `virtual-clock.mjs` (kept) | `js` |
+| component (extension) | `extension/test/component/` | `test/harness/fake-chrome.mjs`: stateful tabs/windows/groups/storage/scripting/debugger, CDP answers scripted per method, page functions answered by `func.name`, `hold/release` for interleavings, call log; `virtual-clock.mjs` (kept) | `js` |
 | component (server) | `mcp-server/tests/component/` | `tests/fakes.py`: `FakeExtension` (per-action scripted replies; validates every payload against the contract schema with `additionalProperties: false`; records `(action, payload, wait_s)`), `FakeClock`, `tmp_run_dir` | `py` |
 | integration | `mcp-server/tests/integration/` | host.py as a subprocess with a fake extension on its stdio + the real transport; `server.py` over stdio | `py`, `py39` (host) |
-| real browser | `extension/test/chrome/` | headless Chrome; `chrome-bridge.mjs` runs worker modules with `chrome.debugger` bridged to the real CDP; fixture pages | `chrome` |
-| smoke | `extension/test/smoke/extension.smoke.mjs` | Chrome for Testing + the unpacked extension (or `EXT_DIR` = the release zip) + real host.py + `transport.client` (r5) | `smoke` |
-| live e2e | `scripts/e2e/` (`e2e.sh` + `site/`) | the owner's personal profile, background tab, manual | merger only |
+| real browser | `extension/test/chrome/` | headless Chrome; `chrome-bridge.mjs` runs worker modules with `chrome.debugger` bridged to the real CDP; fixture pages; under `PAGE_COVERAGE=1` page-src's coverage in the pages (`test/harness/page-coverage.mjs`) | `chrome` |
+| smoke | `extension/test/smoke/extension.smoke.mjs` | Chrome for Testing + the unpacked extension (or `EXT_DIR` = the release zip) + real host.py + `transport.client`: ping, getTabs and a page action (`action` click, `getPageText`) on a 127.0.0.1 fixture | `smoke` |
+| live e2e | `scripts/e2e/` (`e2e.sh` + `site/`) | the owner's personal profile, background tab, manual | once per release (docs/releasing.md) |
 
-As built (`scripts/test.sh`): BASE's suite (`extension/*.test.*`, `extension/*.smoke.mjs`, `mcp-server/tests/test_*.py`)
-runs beside these layers until the swap deletes it. py39 runs `tests/unit/test_{host,shared}*.py` in-process under 3.9
-and `tests/integration/test_host*.py` with the host under 3.9.
+`scripts/test.sh` runs each layer by glob; py39 runs `tests/unit/test_{host,shared}*.py` in-process under 3.9 and
+`tests/integration/test_host*.py` with the host under 3.9; the Python tests' scratch dir is under HOME (the tool golden
+written `~/…` replays only from there). **TL1** running a target fails when one of its layer
+globs matches no file (a moved or renamed test dir can't drop a layer silently), unless the glob is written `?glob`
+(optional); `scripts/test.sh list` prints what there is.
 
-No test patches a module global; no test reads source text; no test sleeps or compares wall-clock time except integration and
+No test patches a project module global (a stdlib function patched in one scoped test, as `os.fstat` in test_store, is
+restored after it); no test reads source text; no test sleeps or compares wall-clock time except integration and
 Chrome tests, whose bounds are ceilings ≥ 3× the expected time and far from the failure mode (r5 pattern).
 
 ### 4.2 Golden (differential) acceptance — the proof the contract is unchanged
-Recorded once on BASE by WS0, checked in, replayed by the new code: (a) **tool goldens** `mcp-server/tests/golden/tools/*.json`:
+Recorded once on BASE, checked in, replayed by the new code: (a) **tool goldens** `mcp-server/tests/golden/tools/*.json`:
 `{tool, args, replies: [{action, reply}], clock}` → `{content: [text | image-marker], is_error, calls: [(action, payload, wait_s)]}`
 (`wait_s` = the effective IPC wait, after the load wait and the cap: BASE is recorded by patching `ipc.send_to_entry`);
 sources: every row of BASE's Python tests, the odd-results set (`test_result_shapes` ODD × every tool), timeout/recovery paths on
 FakeClock. (b) **extension goldens** `extension/test/golden/*.json`: `{action, payload, ctx, world}` → `{wire result (JSON with key
-order), mutating chrome calls in order}`; sources: B's 83 `browser_action` scenarios (`quality/tmp-rw/b/diff/diff.mjs`) and the
-cross-reviewer's 30 (listed in `xreview-rewrite.md`, "Behaviour checks"; their files are gone) × {debugger, none, foreign frame},
+order), mutating chrome calls in order}`; sources: the 83 `browser_action` scenarios of the v3.4.0 pipeline rewrite and 30 more from its cross-review ×
+{debugger, none, foreign frame},
 ≥ 3 per action (happy, failure, odd input), every BASE dispatch guard. Comparison: byte-equal results and
 texts; equal mutating call sequences (tabs.update/create/remove/reload, debugger attach/detach/Input.*, scripting); reads and
 virtual elapsed time compared only where a scenario says `timing: exact`. A golden changes only with an owner-approved entry in
-`tests/golden/CHANGES.md` (expected: none, except D11's skew hint and D12 if accepted).
+`tests/golden/CHANGES.md` (the release workflow refuses to publish while a row there still says pending).
 
 ### 4.3 Contract tests
 **CT1** generated files are current (`gen/all --check`). **CT2** validator: BU1–BU6, every action has a budget and reply spec, every
 sub-action has all traits and `honors`, `domLimits` lists every cdp-only field. **CT3** registry completeness both ways (JS import-time
 check; Python: every action Python can send is in the contract — enforced by `ask`'s argument type `ActionName = Literal[...]`
 generated). **CT4** payload keys: FakeExtension rejects unknown keys (server side); the JS component sweep runs every golden payload
-through a `Proxy` that records key reads and asserts reads ⊆ declared keys (extension side). **CT5** README tables equal
-`gen/docs.py` output; removal promises in descriptions/README name a version > manifest (both `scripts/gen/docs.py
---check`). **CT6** every invariant ID in this doc (bold where it is defined) appears in a test title, i.e. at the start of a
-string literal, `'[ID] …'` / `"""[ID] …` (`scripts/lint/invariants.mjs`).
+through a `Proxy` that records key reads and asserts reads ⊆ declared keys (extension side). **CT5** README tables and
+`mcp-server/tests/component/tools_list.golden.json` (every registered tool as tools/list shows it; test_app.py compares
+the app with it) equal `gen/docs.py` output; removal promises in descriptions/README name a version > manifest (both
+`scripts/gen/docs.py --check`). **CT6** every invariant ID in this doc (bold where it is defined) appears in a test title, i.e. at the start of a
+string literal, `'[ID] …'` / `"""[ID] …` (`scripts/lint/invariants.mjs`). **CT7** the typed boundary is generated: `src/gen/contract.js` has a
+JSDoc `<Action>Payload` typedef per action (a property per payload key, an optional one also `null`) and `Payloads`
+(action name → payload type), and `shared/contract.py` the Protocols `Ask` and `AskRaw` (an `@overload` per action
+taking its `<Action>Payload` TypedDict) and `ReplyFields` (one per action whose reply has fields, answering its
+`<Action>Reply`); handlers annotate their payload with them, `tools/context.py` binds `ask`/`ask_raw`/`reply_fields`.
 
-### 4.4 Real-browser parity sweep (kills class 2)
+### 4.4 Real-browser parity sweep (fallback paths that diverge: bug class 2)
 For each input sub-action and each field in `honors`, a fixture page exposes the effect (value, clicked element, scroll
 position, key log). The sweep runs the action on three channels — cdp visible (`visible` mode), cdp hidden, dom (debugger
 absent via the bridge) — and asserts the same effect, or the `domLimits` reason. (Visible mode streams frames but never
 focuses the tab, so the sweep stays background-only.) Plus PS1–PS3 fixtures ("Save" vs "Save draft",
 hidden + visible duplicates, `fetch().json()` on an HTML page that must run once).
 
-### 4.5 How a test agent writes tests from this spec alone
+### 4.5 How to write a module's tests from this doc alone
 1. Take one module row; for each invariant ID write one test titled `[ID] <behaviour>` at the layer the row's harness names.
 2. Use only the APIs in that row, the harnesses in §4.1 and the contract (import constants from the generated modules; never
    restate a number). 3. Behaviour that agents see is covered by goldens — add a golden only for new paths, recorded on BASE when
@@ -421,16 +434,21 @@ hidden + visible duplicates, `fetch().json()` on an HTML page that must run once
    that returns nothing, and must fail).
 
 ### 4.6 Floors
-Python branch coverage ≥ 90 (BASE 87, floor 82; `mcp-server/.coveragerc`); JS c8 lines ≥ 85 on `src/` minus `gen/`
-(`COVERAGE=1 scripts/test.sh js`; BASE's modules keep their own report and floor until the swap); page-src measured in Chrome tests via
-`Profiler.takePreciseCoverage` (report only, floor decided after the first measurement).
+Python branch coverage ≥ 90 (`mcp-server/.coveragerc` `fail_under`; BASE had 87); JS c8 lines ≥ 85 on `src/` minus
+`gen/` (`COVERAGE=1 scripts/test.sh js`). page-src runs inside the Chrome tests' pages, where node's coverage can't see
+it: `PAGE_COVERAGE=1 scripts/test.sh chrome` (CI job `page-coverage`, not required) reports V8's precise coverage there (`extension/test/harness/page-coverage.mjs`,
+started by `chrome-bridge.mjs`, taken before each navigation the bridge makes): the bytes of each page function's source
+that ran, and the page-src functions that never ran. Report only; a floor once CI has measured it.
 
 ### 4.7 Mutation targets (curated list `scripts/mutants.json`; `scripts/mutate.py` applies each, runs the named target, expects a failure)
-As built: each entry names its file, the exact text and its replacement, and the `scripts/test.sh` target with the test
-files that must fail (`ONLY_TESTS`); several mutations of one row are entries `M3a`, `M3b`…. `scripts/mutate.py` copies
-the tracked tree to a throwaway dir, runs each named target there once unmutated (a red baseline is reported, never
-counted as a kill), then each mutant, and exits 1 on a survivor. CI runs it weekly (`mutants` job, not required) and the
-release workflow's checks job runs it before anything is published (D10).
+Each entry names its file, the exact text and its replacement, and the `scripts/test.sh` target with the test files
+that must fail (`ONLY_TESTS`); several mutations of one row are entries `M3a`, `M3b`…. `scripts/mutate.py` copies the
+tracked tree to a throwaway dir, runs each named target there once unmutated (a red baseline is reported, never counted
+as a kill), then each mutant, and exits 1 on a survivor. CI's `mutants` job (Linux and macOS: a kill can depend on the
+OS) runs, on a PR into main, the mutants the PR touches (`--only-touched <base>`: their file or tests, their entry, a
+generator or harness they use; all of them when `mutate.py` or `test.sh` changed), and all of them weekly; the
+`python-macos` job runs the policy and store mutants (M19, M20) on every push; the release workflow runs every mutant
+before anything is published (D10).
 | ID | Mutation | ID | Mutation |
 |---|---|---|---|
 | M1 | allowlist `'.'+d` → `d` | M15 | script: storage failure after run → error |
@@ -447,95 +465,17 @@ release workflow's checks job runs it before anything is published (D10).
 | M12 | `assemble` key order swapped | M26 | tiles `>`→`>=` at `MAX_TILES` |
 | M13 | handle default match keeps `/`; repoint drops covering match | M27 | budget omits the load wait for inPage |
 | M14 | one-shot stop ends a newer capture; `clear` keeps dropped | M28 | keys: `Control+A` adds Shift |
-A mutant that survives blocks the workstream's merge; an equivalent mutant is removed from the list with a one-line reason.
+A mutant that survives blocks the merge; an equivalent mutant is removed from the list with a one-line reason.
 
-### 4.8 Disposition of BASE's suite (the acceptance contract)
-| BASE test | Kind | Fate |
-|---|---|---|
-| `test_protocol.py`, `extension.smoke.mjs`, `page.test.mjs`, `page_gen.test.mjs`, `e2e.sh` | black-box (stdio, real extension, page functions by name, generator API, live) | kept; paths updated (`gen/page.js`, `test/chrome/`); smoke gains `EXT_DIR` for the zip; page_gen gains the `server/` output |
-| `capture.test.mjs` | worker modules on a CDP bridge | same assertions, driven through `dispatch` on the bridge (`test/chrome/capture.test.mjs`) |
-| `keys.test.mjs`, `shared.test.mjs`, `features.fixture.json` | pure units | kept, imports → `core/keys.js`, `core/classifier.js`; shared.test's source regex → CT1/CT5 |
-| `test_args.py`, `test_analysis.py`, `test_classifier.py`, `test_download.py`, `test_sheets.py`, `test_page_tools.py`, `test_p2_tools.py`, `test_result_shapes.py` | patch module transports | every assertion ported to `FakeExtension` + `run_tool`; outputs become tool goldens; `_landed`/`_first_cell` → unit tests of `tools/sheets` helpers |
-| `test_host_ipc.py` | host subprocess + ipc internals | host half kept as integration; ipc half → `transport` component tests on FakeClock + one real-socket integration |
-| `test_host_frames.py` | host internals | → unit tests of `ExtensionLink`/`ClientHub`/`RegistryFile`/`Log` under 3.9 |
-| `test_extension_drift.py`, `test_contract.py`, `registry.test.mjs` (Python enum regex), `host_allowed.test.js` (source eval) | source parsing | deleted; replaced by CT1–CT6 and `core/allowlist` unit tests; registry/focus/unloaded-tab cases → dispatch component tests |
-| `test_tools_layout.py` | layering | rewritten for §1.5 (`tests/unit/test_layers.py`) |
-| `actions.test.mjs`, `cdp.test.mjs`, `debug.test.mjs`, `download.test.mjs`, `handles.test.mjs`, `observe.test.mjs`, `read.test.mjs`, `script.test.mjs`, `tabs.test.mjs`, `tracking.test.mjs`, `popup.test.mjs` | import internals with ad-hoc stubs | each assertion re-homed: pure parts → unit; the rest → component tests via `dispatch` + FakeChrome (cdp: `platform/cdp.js`'s API, whose surface is stable); every scenario also recorded as an extension golden |
+### 4.8 BASE's suite
+Where each of BASE's tests went (kept, re-homed as unit/component tests, or replaced by CT1–CT6): `docs/rewrite-notes.md`,
+"Design history".
 
 ---
 
-## 5. Migration
-
-### 5.1 Strategy: build beside, swap once (D3)
-New code lands in new paths (`extension/src/{core,platform,services,features,gen}/`, `src/worker.js`, `src/dispatch.js`,
-`src/registry.js`, `popup/`, `extension/test/`, `mcp-server/browser_manage/`, `native-host/bm_shared/`) while BASE's files keep
-running and keep their tests green. page-src is shared: BASE's `gen-page.mjs` keeps writing `src/page.js` (it ignores
-`page-src/server/`) and the new generator writes `src/gen/page.js`, both checked, until the swap deletes the old pair. Every merge into
-the integration branch `rewrite/integration` is green because the live code didn't change; goldens prove the new stacks equal BASE
-before anything points at them. The **swap** (WS7) is one small commit: manifest → `src/worker.js` and `popup/popup.html`,
-`server.py`/`bm.py` → shims, host.py → the new host, delete BASE files and the replaced tests, README regenerated. Done in
-4.0.0 (a few commits rather than one; `docs/rewrite-notes.md`, WS7).
-
-### 5.2 Workstreams (code agent + separate test agent; disjoint files)
-| WS | Code agent owns | Test agent owns | Needs |
-|---|---|---|---|
-| WS0 contract + harness | `contract/**`, `scripts/gen/{contract.mjs,all}`, generated contract files, `browser_manage/core/reply.py`, `extension/test/harness/**`, `mcp-server/tests/{fakes.py,golden/**}`, golden recorders (run on BASE) | generator tests, validator CT2, recorder self-test (BASE replays its own goldens) | — |
-| WS1 extension L0–L2 | `src/core/**`, `src/platform/{cdp,scripting,tabs,store}.js`, `src/services/**` | `test/unit/{core,layers}*`, `test/component/{platform,services}*` | WS0 |
-| WS2 extension features | `src/features/**`, `src/registry.js`, `src/dispatch.js`, `src/worker.js` | `test/component/{features,dispatch}*`, extension goldens replay | WS1, WS3, WS4 (codes against §2.1 APIs from day one; rebases) |
-| WS3 page-src + popup | `page-src/**` (incl. `lib/text.js`, `server/sheets.js`), `scripts/gen/page.mjs`, `src/gen/page.js`, `gen/page_fns.py`, `popup/**` | `test/chrome/**` incl. parity sweep, `test/unit/popup*`, `page_gen` tests | WS0 |
-| WS4 wire | `native-host/**`, `browser_manage/shared/{runtime,wire}.py`, `browser_manage/transport/**`, `src/platform/native.js` | `tests/{unit,integration}/` host + transport, py39, smoke with real host | WS0 |
-| WS5 server | `browser_manage/{core,tools,files,analysis}/**`, `app.py`, `cli.py`, pyproject build section | `tests/{unit,component}/` tools/files/analysis, tool goldens replay, CT3–CT4 | WS3 (`page_fns.py`), WS4 (`ExtensionClient`); codes against `core/reply.py` from day one |
-| WS6 process + docs | `.github/**`, `scripts/test.sh`, `scripts/lint/**`, `scripts/mutate.py`, `scripts/mutants.json`, `scripts/e2e/**`, `scripts/gen/docs.py`, README/CLAUDE.md/CONTRIBUTING/CHANGELOG, `docs/architecture.md` (this doc) | CT5, CT6, a CI dry run on the integration branch | all |
-| WS7 swap | merger: manifest, shims, deletions | merger: `test.sh all`, mutants, smoke on the zip, live e2e (with and without `WITH_BACK`) | all |
-
-### 5.3 Merge order and gates
-Every workstream starts once WS0 has merged (all code against this doc's APIs); merges go WS0 → {WS1, WS3, WS4} → {WS2, WS5}
-→ WS6 → WS7. Each workstream is one PR into `rewrite/integration`, squash-merged
-(code and tests together: no red tip ever, unlike R1), body = what changed + golden/mutant evidence. Gate per merge:
-`scripts/test.sh all` green in a clean worktree, goldens for the workstream's surface green, its mutants dead, cross-review
-(§5.4) posted on the PR. The integration branch reaches `main` by rebase-merge (≈ 8 commits, each green: bisectable by
-workstream).
-
-### 5.4 Cross-review checklist (an independent agent per workstream; reads code + this doc, not the author's summary)
-- [ ] Diff touches only the workstream's owned files (`git diff --stat`); no runtime dependency added; host imports stay 3.9.
-- [ ] `gen/all --check` clean; layers test green; no cycles; `chrome.*` owners respected; failures only through `fail()` (DI2 sweep green).
-- [ ] Every invariant ID of the workstream's rows has a `[ID]` test that fails when the code is stubbed out.
-- [ ] Goldens: zero diffs, or each listed in `CHANGES.md` with the owner's approval.
-- [ ] Mutants for the workstream all die; equivalents justified.
-- [ ] Style gates (§3.8) green with no new suppression; every `catch`/`except` has a reason.
-- [ ] Error texts: a literal extraction of BASE's strings for the replaced files is all present (script from tmp-rw/b/diff/literals.mjs).
-- [ ] Timeouts: the call log shows BASE's budgets (TR3); no wall-clock assertion added.
-- [ ] Security/privacy/focus/load checks of §3.4–3.7 that touch the workstream re-run; no URL literal outside the PV1 allowlist.
-- [ ] CHANGELOG bullet; README/docs regenerated, not hand-edited.
-
-### 5.5 Release plan
-1. WS7 merged on `rewrite/integration`; merger runs `test.sh all`, `mutate.py`, smoke against the built zip, the live e2e.
-2. PR `rewrite/integration` → `main` with the cross-review summaries and e2e log as a PR comment; all 14 CI jobs required,
-   `enforce_admins` on (D9). 3. Release workflow changed to: tag push → checks (incl. smoke on the unzipped asset) → create the
-   GitHub release as a draft with the zip → publish as the last step. 4. Version **4.0.0** (D1, the owner's decision): the tool contract is
-   identical and the wire change is additive (an old extension still works with the new host and server; it only lacks
-   `ext_version`); the major marks the rewrite, and the removals it used to promise (the `id` alias, the hidden tools) now
-   say v5.0. 5. Rollback = reload BASE's tag (host and server are files on disk; the
-   extension reload picks the matching host).
-
----
-
-## 6. Decisions for the owner
-All decided: the recommendation stands for every row but D1, where the owner chose 4.0.0.
-
-| # | Decision | Recommendation (decision) |
-|---|---|---|
-| D1 | Version of the rewrite: next minor (3.6.0) vs 4.0.0 | Recommended 3.6.0 (identical tool contract, additive wire). **Decided: 4.0.0**, the external tool contract unchanged; the "removals in v4.0" promises (the `id` alias, the hidden tools) say v5.0 |
-| D2 | Wire: (A) unchanged framing + `version`/`protocol` in identify, vs (B) a v2 envelope `{ok, result \| error}` with kinds and version negotiation | **A.** DI2 gives B's unambiguity inside the extension; B adds host translation code on the 3.9 critical path for no external gain |
-| D3 | Build beside + one swap vs replacing modules in place | **Build beside.** Every intermediate tip stays green and the goldens compare old and new side by side; in-place repeats R1 |
-| D4 | Python: package `browser_manage/`, sync handlers, `ToolContext` injection (tests stop patching module globals) | **Yes.** Fixes Extensibility 1, the transport idioms and the async-on-threads oddity in one move |
-| D5 | JS types: `// @ts-check` + JSDoc + `tsc --checkJs` (dev-only: pinned `typescript`, `@types/chrome` in `scripts/lint/`) | **Yes.** Gives the JS side the type axis Python has with mypy, without a build step |
-| D6 | Generated files checked in (contract JS/Py, host copies, page.js, page_fns.py, README tables) | **Yes** (as page.js today): the unpacked extension and `uv run` need no build |
-| D7 | Sheets' JS snippets move to `page-src/server/sheets.js`, generated into Python and called with JSON-encoded args | **Yes.** Removes `%`/f-string-built JS; ESLint and Chrome tests then cover it. Same allowlist behaviour (still runScript) |
-| D8 | `bm.py`: kept as a tested `cli.py` with aliases from `BROWSER_MANAGE_ALIASES`, or deleted | **Keep and test** one run per command on FakeExtension; no hard-coded profile ids |
-| D9 | GitHub settings (owner-only): require all 14 jobs, `enforce_admins`, draft-then-publish releases, review summary comment before merge | **Yes**; it is most of the process score (P1–P3) |
-| D10 | Mutation gate: curated list must all die, weekly CI + release | **Yes**; cheap (≈ 10 min, `nice`) and it is what found the text-click survivors |
-| D11 | Skew hint: when the registry's `ext_version` ≠ the server's version, append "the extension runs X: reload it (browser_reload_extension)" to `Unknown action` errors only | **Yes**; the only new text, and only in a state that today gives a bare "Unknown action" |
-| D12 | `reload` without a debugger: fall back to `chrome.tabs.reload` (today: `unsupported`) | **Not in the rewrite** (it changes a result); queue for 3.7 |
-| D13 | Popup rewrite in scope (463 lines on module state, a classifier copy) | **Yes**, as part of WS3; smallest risk, removes the last drift pair |
-| D14 | Coverage floors: Python 90 branch, JS 85 lines | **Yes**; page-src floor after one measured run |
+## 5. Migration, and 6. Decisions for the owner
+History: the build-beside-and-swap plan, the workstreams, their merge gates, the cross-review checklist and the owner's
+decisions D1–D14 are in `docs/rewrite-notes.md`, "Design history". The decisions this doc cites: D1 (version 4.0.0), D2
+(wire: unchanged framing plus `version`/`protocol` in identify), D5 (JSDoc types checked by tsc), D7 (Sheets' snippets
+as page-src functions), D10 (the mutation gate), D11 (the skew hint), D12 (`reload` without a debugger stays
+`unsupported`).

@@ -265,81 +265,6 @@ await check('[CT2] every sub-action has all traits and honors; domLimits lists e
   }
 });
 
-// While BASE's modules are still here (until the swap, WS7), they are the oracle for the numbers and rules the contract
-// took from them
-const baseFile = rel => existsSync(join(ROOT, rel));
-if (baseFile('extension/src/limits.js') && baseFile('extension/src/shared.js') && baseFile('extension/src/util.js')) {
-  const base = {
-    ...(await import(pathToFileURL(join(ROOT, 'extension/src/limits.js')).href)),
-    ...(await import(pathToFileURL(join(ROOT, 'extension/src/util.js')).href)),
-    ...(await import(pathToFileURL(join(ROOT, 'extension/src/shared.js')).href)),
-  };
-  await check('[CT2] limits.json keeps the numbers BASE\'s extension exports (limits.js, util.js)', () => {
-    const num = numbers(limits);
-    const bound = b => evalExpr(b, n => num[n]);
-    const same = [['ACTION_TIMEOUT_MS', 'ACTION_TIMEOUT_MS'], ['MAX_COORD', 'MAX_COORD'], ['MAX_WAIT_MS', 'MAX_WAIT_MS'],
-      ['SETTLE_MS', 'SETTLE_MS'], ['SCROLL_DELTA_Y', 'SCROLL_DELTA_Y'], ['PAINT_MS', 'PAINT_MS'], ['UPLOAD_PAUSE_MS', 'UPLOAD_PAUSE_MS'],
-      ['CDP_MS', 'CDP_TIMEOUT_MS']];
-    for (const [ours, theirs] of same) assert.strictEqual(lim(limits, ours), base[theirs], `${ours} vs BASE ${theirs}`);
-    for (const [ours, lo, hi] of [['ACTION_TIMEOUT_MS', 'ACTION_TIMEOUT_MIN_MS', 'ACTION_TIMEOUT_MAX_MS'], ['PAINT_MS', 'PAINT_MIN_MS', 'PAINT_MAX_MS']]) {
-      assert.deepStrictEqual([bound(limits[ours].min), bound(limits[ours].max)], [base[lo], base[hi]], `${ours} range`);
-    }
-  });
-  await check('[CT2] rules.json keeps BASE\'s shared rules (shared.js: hogs in order, new-tab URLs, features, classifier)', () => {
-    assert.deepStrictEqual(Object.entries(rules.hogPatterns), Object.entries(base.HOG_REASONS));
-    assert.deepStrictEqual(rules.newTabUrls, base.NEW_TAB_URLS);
-    assert.deepStrictEqual(rules.featureKeys, base.FEATURE_KEYS);
-    assert.deepStrictEqual([rules.coldStart.decisions, rules.coldStart.minPerOutcome, rules.disposeThreshold],
-      [base.COLD_START_DECISIONS, base.MIN_PER_OUTCOME, base.DISPOSE_THRESHOLD]);
-    assert.deepStrictEqual(rules.scriptAllowlistDefault, [...base.SCRIPT_ALLOWLIST_DEFAULT]);
-  });
-  await check('[CT2] rules.browserPage calls the same URLs browser pages as BASE\'s isBrowserPage', () => {
-    const re = new RegExp(rules.browserPage.pattern);
-    const ours = url => !!url && !(rules.browserPage.except ?? []).includes(url) && re.test(url);
-    const urls = ['chrome://settings/', 'edge://newtab/', 'about:blank', 'about:newtab', 'about:version', 'devtools://devtools/x',
-      'view-source:https://example.com/', 'chrome-untrusted://print/', 'chrome-extension://abc/popup.html', 'file:///tmp/a.html',
-      'https://chromewebstore.google.com/detail/x', 'https://chrome.google.com/webstore/detail/x', 'https://chrome.google.com/search',
-      'https://microsoftedge.microsoft.com/addons/detail/x', 'https://microsoftedge.microsoft.com/', 'https://example.com/chrome://x',
-      'http://chromewebstore.google.com/', 'data:text/html,x', 'blob:https://example.com/1', ''];
-    const differ = urls.filter(u => ours(u) !== base.isBrowserPage(u));
-    assert.deepStrictEqual(differ, [], `the contract's rule and BASE disagree on ${differ}`);
-  });
-  if (baseFile('extension/contract.json')) {
-    await check('[CT2] actions.json keeps BASE\'s actions with their payload keys, inPage and resend (extension/contract.json)', () => {
-      const old = readJson(ROOT, 'extension/contract.json').actions;
-      assert.deepStrictEqual(Object.keys(actions).sort(), Object.keys(old).sort(), 'not the same actions');
-      for (const [name, t] of Object.entries(old)) {
-        const a = actions[name];
-        assert.deepStrictEqual(Object.keys(a.payload).sort(), [...t.keys].sort(), `${name}: payload keys`);
-        const inPage = t.inPage === 'payload' ? isObj(a.inPage) : a.inPage === t.inPage;
-        assert(inPage, `${name}: inPage ${JSON.stringify(a.inPage)}, BASE ${JSON.stringify(t.inPage)}`);
-        // readOnly (resent after a lost answer) is resend safe, or safe unless a key is set (readConsole clear=true)
-        assert.strictEqual(a.resend !== 'unsafe', t.readOnly, `${name}: resend ${JSON.stringify(a.resend)}, BASE readOnly ${t.readOnly}`);
-      }
-    });
-  }
-  // BASE's actions.js registers chrome listeners at import (through its imports): a do-nothing chrome for the import only
-  const noop = new Proxy(function () {}, { get: (_, k) => (k === 'then' ? undefined : noop), apply: () => noop });
-  globalThis.chrome = noop;
-  let baseSubs;
-  try {
-    ({ SUB_ACTIONS: baseSubs } = await import(pathToFileURL(join(ROOT, 'extension/src/actions.js')).href));
-  } catch (e) {
-    console.log(`note: BASE's actions.js did not load (${e.message})`);
-  } finally { delete globalThis.chrome; }
-  await check('[CT2] sub_actions.json keeps BASE\'s sub-actions and their input/tabLevel/navigation/reported traits', () => {
-    assert(baseSubs, 'BASE\'s src/actions.js SUB_ACTIONS did not load');
-    assert.deepStrictEqual(Object.keys(subActions).sort(), Object.keys(baseSubs).sort());
-    for (const [name, t] of Object.entries(baseSubs)) {
-      for (const trait of ['input', 'tabLevel', 'navigation', 'reported']) {
-        assert.strictEqual(subActions[name][trait], t[trait], `${name}.${trait}`);
-      }
-    }
-  });
-} else {
-  console.log('SKIP [CT2] contract against BASE\'s extension modules: they are gone (after the swap the goldens hold them)');
-}
-
 await check('[CT2] the focus traits are exactly §3.6\'s: openTabs focuses when active, the sub-action activate always', () => {
   const focusing = Object.entries(actions).filter(([, a]) => a.focus != null).map(([n, a]) => [n, a.focus]);
   assert.deepStrictEqual(focusing, [['openTabs', { whenKey: 'active' }]]);
@@ -400,6 +325,30 @@ await check('[CT1] contract.js holds every rule of contract/rules.json as writte
     assert(found.length && found.every(same), `${name} not in contract.js as written (found ${JSON.stringify(found).slice(0, 200)})`);
   }
   assert(Array.isArray(rules.failureFields) && rules.failureFields.length > 0, 'rules.failureFields is not a list');
+});
+
+// A contract type as the JSDoc type a payload typedef must give it (an optional key: absent, or null too)
+const JSDOC = { int: 'number', num: 'number', str: 'string', bool: 'boolean', obj: 'Record<string, any>', any: 'any', null: 'null' };
+function jsdocOf(spec) {
+  const optional = spec.endsWith('?');
+  const parts = (optional ? spec.slice(0, -1) : spec).split('|')
+    .map(p => (p.startsWith('list<') ? `Array<${JSDOC[p.slice(5, -1)]}>` : JSDOC[p]));
+  const types = [...new Set(parts)];
+  if (types.includes('any')) return 'any';
+  if (optional && !types.includes('null')) types.push('null');
+  return types.join(' | ');
+}
+await check('[CT7] contract.js types every action\'s payload: a JSDoc typedef per action, a property per key, and Payloads', () => {
+  const text = readFileSync(join(ROOT, JS_OUT), 'utf8');
+  const cap = n => n[0].toUpperCase() + n.slice(1);
+  for (const [name, a] of Object.entries(actions)) {
+    const block = new RegExp(`@typedef \\{object\\} ${cap(name)}Payload\\n((?: \\* @property .*\\n)*) \\*/`).exec(text);
+    assert(block, `no typedef ${cap(name)}Payload`);
+    const props = [...block[1].matchAll(/@property \{(.+)\} (\[?)(\w+)\]?/g)].map(m => [m[3], m[2] === '[', m[1]]);
+    const want = Object.entries(a.payload).map(([k, t]) => [k, t.endsWith('?'), jsdocOf(t)]);
+    assert.deepStrictEqual(props, want, `${cap(name)}Payload`);
+    assert.match(text, new RegExp(`^ \\*   ${name}: ${cap(name)}Payload,$`, 'm'), `Payloads lacks ${name}`);
+  }
 });
 
 // --- the generators on a copy of the checkout -----------------------------------------------------------------------------

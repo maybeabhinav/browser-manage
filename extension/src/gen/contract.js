@@ -1161,3 +1161,295 @@ export const HEARTBEAT_S = 30;
 export const CLOSE_PER_TAB_S = 0.5;
 // closeTabs IPC wait, longest
 export const CLOSE_TIMEOUT_MAX_S = 120;
+
+// The typed boundary: each action's payload as a JSDoc type, import('<path>/gen/contract.js').<Action>Payload
+/**
+ * The ping action's payload
+ * @typedef {object} PingPayload
+ */
+/**
+ * The getTabs action's payload
+ * @typedef {object} GetTabsPayload
+ */
+/**
+ * The getTabsWithMemory action's payload
+ * @typedef {object} GetTabsWithMemoryPayload
+ */
+/**
+ * The closeTabs action's payload
+ * @typedef {object} CloseTabsPayload
+ * @property {Array<number>} tabIds
+ */
+/**
+ * The action action's payload
+ * @typedef {object} ActionPayload
+ * @property {number} tabId
+ * @property {string} action
+ * @property {number | null} [x]
+ * @property {number | null} [y]
+ * @property {string | null} [selector]
+ * @property {string | number | null} [ref]
+ * @property {string | null} [text]
+ * @property {boolean | null} [clear]
+ * @property {string | null} [key]
+ * @property {string | null} [url]
+ * @property {number | null} [deltaX]
+ * @property {number | null} [deltaY]
+ * @property {boolean | null} [double]
+ * @property {string | null} [button]
+ * @property {boolean | null} [real]
+ * @property {boolean | null} [hard]
+ * @property {boolean | null} [accept]
+ * @property {number | null} [ms]
+ * @property {string | null} [method]
+ * @property {number | null} [wait]
+ * @property {boolean | null} [allowFocus]
+ * @property {number | null} [timeoutMs]
+ * @property {boolean | null} [paint]
+ * @property {boolean | null} [report]
+ * @property {string | null} [waitUntil]
+ * @property {string | null} [expectText]
+ * @property {string | null} [expectSelector]
+ * @property {string | null} [expectUrl]
+ * @property {boolean | null} [expectGone]
+ */
+/**
+ * The screenshot action's payload
+ * @typedef {object} ScreenshotPayload
+ * @property {number} tabId
+ * @property {boolean | null} [fullPage]
+ * @property {string | null} [format]
+ * @property {number | null} [quality]
+ * @property {string | null} [selector]
+ * @property {string | number | null} [ref]
+ * @property {Record<string, any> | null} [clip]
+ * @property {number | null} [tileY]
+ */
+/**
+ * The runScript action's payload
+ * @typedef {object} RunScriptPayload
+ * @property {number} tabId
+ * @property {string} code
+ * @property {number | null} [timeoutMs]
+ * @property {boolean | null} [full]
+ */
+/**
+ * The getScriptInfo action's payload
+ * @typedef {object} GetScriptInfoPayload
+ */
+/**
+ * The openTabs action's payload
+ * @typedef {object} OpenTabsPayload
+ * @property {Array<string>} urls
+ * @property {boolean | null} [active]
+ * @property {boolean | null} [allowFocus]
+ * @property {string | null} [waitUntil]
+ * @property {number | null} [timeoutMs]
+ */
+/**
+ * The createGroup action's payload
+ * @typedef {object} CreateGroupPayload
+ * @property {string} name
+ * @property {string | null} [color]
+ * @property {Array<number>} tabIds
+ */
+/**
+ * The addToGroup action's payload
+ * @typedef {object} AddToGroupPayload
+ * @property {number} groupId
+ * @property {Array<number>} tabIds
+ */
+/**
+ * The getTabActivity action's payload
+ * @typedef {object} GetTabActivityPayload
+ */
+/**
+ * The getStaleTabs action's payload
+ * @typedef {object} GetStaleTabsPayload
+ * @property {number | null} [thresholdHours]
+ */
+/**
+ * The getDecisionLog action's payload
+ * @typedef {object} GetDecisionLogPayload
+ */
+/**
+ * The getDomainStats action's payload
+ * @typedef {object} GetDomainStatsPayload
+ */
+/**
+ * The getTabTracking action's payload
+ * @typedef {object} GetTabTrackingPayload
+ */
+/**
+ * The recordCleanupResult action's payload
+ * @typedef {object} RecordCleanupResultPayload
+ * @property {Array<Record<string, any>> | null} [kept]
+ * @property {Array<Record<string, any>> | null} [closed]
+ */
+/**
+ * The reloadExtension action's payload
+ * @typedef {object} ReloadExtensionPayload
+ */
+/**
+ * The readPage action's payload
+ * @typedef {object} ReadPagePayload
+ * @property {number} tabId
+ * @property {string | null} [filter]
+ * @property {number | null} [maxChars]
+ * @property {string | number | null} [ref]
+ */
+/**
+ * The findInPage action's payload
+ * @typedef {object} FindInPagePayload
+ * @property {number} tabId
+ * @property {string} query
+ */
+/**
+ * The getPageText action's payload
+ * @typedef {object} GetPageTextPayload
+ * @property {number} tabId
+ * @property {string | null} [selector]
+ * @property {string | number | null} [ref]
+ * @property {number | null} [offset]
+ * @property {number | null} [maxChars]
+ * @property {number | null} [timeoutMs]
+ */
+/**
+ * The waitFor action's payload
+ * @typedef {object} WaitForPayload
+ * @property {number} tabId
+ * @property {string | null} [selector]
+ * @property {string | number | null} [ref]
+ * @property {string | null} [text]
+ * @property {string | null} [urlContains]
+ * @property {boolean | null} [gone]
+ * @property {number | null} [timeoutMs]
+ * @property {boolean | null} [paint]
+ */
+/**
+ * The uploadFiles action's payload
+ * @typedef {object} UploadFilesPayload
+ * @property {number} tabId
+ * @property {string | null} [selector]
+ * @property {string | number | null} [ref]
+ * @property {Array<string>} paths
+ * @property {Array<Record<string, any>> | null} [files]
+ * @property {number | null} [timeoutMs]
+ * @property {boolean | null} [paint]
+ * @property {boolean | null} [report]
+ * @property {string | null} [waitUntil]
+ * @property {string | null} [expectText]
+ * @property {string | null} [expectSelector]
+ * @property {string | null} [expectUrl]
+ * @property {boolean | null} [expectGone]
+ */
+/**
+ * The debugCapture action's payload
+ * @typedef {object} DebugCapturePayload
+ * @property {number} tabId
+ * @property {string | null} [mode]
+ * @property {boolean | null} [reload]
+ * @property {number | null} [durationMs]
+ */
+/**
+ * The readConsole action's payload
+ * @typedef {object} ReadConsolePayload
+ * @property {number} tabId
+ * @property {string | null} [pattern]
+ * @property {boolean | null} [onlyErrors]
+ * @property {number | null} [limit]
+ * @property {boolean | null} [clear]
+ * @property {boolean | null} [pageOnly]
+ */
+/**
+ * The readNetwork action's payload
+ * @typedef {object} ReadNetworkPayload
+ * @property {number} tabId
+ * @property {string | null} [urlPattern]
+ * @property {boolean | null} [onlyFailed]
+ * @property {number | null} [limit]
+ * @property {boolean | null} [clear]
+ * @property {string | null} [requestId]
+ * @property {boolean | null} [full]
+ */
+/**
+ * The setViewport action's payload
+ * @typedef {object} SetViewportPayload
+ * @property {number} tabId
+ * @property {number | null} [width]
+ * @property {number | null} [height]
+ * @property {number | null} [dpr]
+ * @property {boolean | null} [mobile]
+ * @property {boolean | null} [reset]
+ */
+/**
+ * The tabHandle action's payload
+ * @typedef {object} TabHandlePayload
+ * @property {string} op
+ * @property {string | null} [name]
+ * @property {string | null} [url]
+ * @property {string | null} [match]
+ * @property {string | null} [group]
+ * @property {string | null} [color]
+ * @property {number | null} [tabId]
+ * @property {boolean | null} [open]
+ * @property {string | null} [waitUntil]
+ * @property {number | null} [timeoutMs]
+ * @property {boolean | null} [paint]
+ */
+/**
+ * The resolveTab action's payload
+ * @typedef {object} ResolveTabPayload
+ * @property {string} name
+ */
+/**
+ * The download action's payload
+ * @typedef {object} DownloadPayload
+ * @property {number} tabId
+ * @property {string | null} [url]
+ * @property {string | null} [selector]
+ * @property {string | number | null} [ref]
+ * @property {string | null} [text]
+ * @property {number | null} [timeoutMs]
+ */
+/**
+ * The setProfileName action's payload
+ * @typedef {object} SetProfileNamePayload
+ * @property {string | null} [name]
+ */
+/**
+ * Every action's payload type, by action name
+ * @typedef {{
+ *   ping: PingPayload,
+ *   getTabs: GetTabsPayload,
+ *   getTabsWithMemory: GetTabsWithMemoryPayload,
+ *   closeTabs: CloseTabsPayload,
+ *   action: ActionPayload,
+ *   screenshot: ScreenshotPayload,
+ *   runScript: RunScriptPayload,
+ *   getScriptInfo: GetScriptInfoPayload,
+ *   openTabs: OpenTabsPayload,
+ *   createGroup: CreateGroupPayload,
+ *   addToGroup: AddToGroupPayload,
+ *   getTabActivity: GetTabActivityPayload,
+ *   getStaleTabs: GetStaleTabsPayload,
+ *   getDecisionLog: GetDecisionLogPayload,
+ *   getDomainStats: GetDomainStatsPayload,
+ *   getTabTracking: GetTabTrackingPayload,
+ *   recordCleanupResult: RecordCleanupResultPayload,
+ *   reloadExtension: ReloadExtensionPayload,
+ *   readPage: ReadPagePayload,
+ *   findInPage: FindInPagePayload,
+ *   getPageText: GetPageTextPayload,
+ *   waitFor: WaitForPayload,
+ *   uploadFiles: UploadFilesPayload,
+ *   debugCapture: DebugCapturePayload,
+ *   readConsole: ReadConsolePayload,
+ *   readNetwork: ReadNetworkPayload,
+ *   setViewport: SetViewportPayload,
+ *   tabHandle: TabHandlePayload,
+ *   resolveTab: ResolveTabPayload,
+ *   download: DownloadPayload,
+ *   setProfileName: SetProfileNamePayload,
+ * }} Payloads
+ */

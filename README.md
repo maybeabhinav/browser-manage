@@ -186,16 +186,19 @@ browser-manage/
 │                              #   results recorded on 3.5.0, CHANGES.md: the approved differences)
 ├── scripts/
 │   ├── test.sh                # every check, by target; CI runs the same targets
-│   ├── gen/                   # dev-only generators, `scripts/gen/all [--check]`: contract.mjs, page.mjs, docs.py
+│   ├── gen/                   # dev-only generators, `scripts/gen/all [--check]`: contract.mjs (its parts in lib/),
+│   │                          #   page.mjs, docs.py
 │   ├── lint/                  # pinned ESLint and tsc (package-lock.json), their configs, and the repo's own checks:
 │   │                          #   tscheck.mjs (D5), invariants.mjs (CT6), py_numbers.py (§3.8)
 │   ├── mutants.json, mutate.py # the curated mutants (docs/architecture.md §4.7) and their runner
 │   └── e2e/                   # the live e2e (manual, merger-only): e2e.sh + site/
-├── docs/architecture.md       # the design: layers, modules and their invariants, testing, migration, decisions
+├── docs/architecture.md       # the reference: layers, modules and their invariants, cross-cutting rules, testing
+├── docs/rewrite-notes.md      # how the 4.0.0 rewrite was built: each workstream's notes, the design's history
 ├── docs/releasing.md          # release steps, and the evidence a release PR carries
 ├── CHANGELOG.md               # one section per release
-└── .github/workflows/         # ci.yml (every PR and push to main, weekly; mutants weekly), release.yml (on a v* tag:
-                               #   checks and mutants, the zip smoke-tested, then a draft release published last)
+└── .github/workflows/         # ci.yml (every PR and push to main, weekly; mutants on PRs into main and weekly),
+                               #   release.yml (on a v* tag: checks and mutants, the zip smoke-tested, then a draft
+                               #   release published last)
 ```
 
 ## Debug
@@ -234,7 +237,8 @@ scripts/test.sh py         # mcp-server/tests/{unit,component,integration} (TAB_
 scripts/test.sh py39       # the host's classes and the shared codecs under Python 3.9, then the host under 3.9 on the
                            #   wire (PY39=/path, else python3.9 or /usr/bin/python3)
 scripts/test.sh list       # every test file and the target that runs it
-python3 scripts/mutate.py  # the curated mutants: each must make its named tests fail (CI: weekly, and on release)
+python3 scripts/mutate.py  # the curated mutants: each must make its named tests fail (CI: the ones a PR touches,
+                           #   --only-touched <base>; all of them weekly and on release)
 ```
 
 Test files are found by glob, one layer per directory, and CI calls these same targets, so a new test file runs in CI
@@ -247,8 +251,8 @@ with a perl watchdog.
 Tests wait on conditions, not time: browserless JS tests run on a virtual clock (`extension/test/harness/virtual-clock.mjs`:
 timers and `Date` advance 1ms per event-loop turn, so a 1s wait is measured exactly and takes no real time), Python tests on
 `tests/fakes.FakeClock` through the injected `Clock`; only the integration and Chrome tests see real time, with ceilings far
-from the failure. No test patches a module global or reads source text: handlers get a `ToolContext` (Python) or run
-through `dispatch` on FakeChrome (JS). The goldens (`mcp-server/tests/golden/`, `extension/test/golden/`) were recorded on
+from the failure. No test patches a project module global or reads source text: handlers get a `ToolContext` (Python)
+or run through `dispatch` on FakeChrome (JS). The goldens (`mcp-server/tests/golden/`, `extension/test/golden/`) were recorded on
 3.5.0 and pin every tool result and extension answer; a golden changes only with an approved row in
 `mcp-server/tests/golden/CHANGES.md`.
 
@@ -260,7 +264,8 @@ node-unit job).
 Generated files are checked in, so the unpacked extension and `uv run` need no build step: `scripts/gen/all` writes them
 (`contract/*.json` → `src/gen/contract.js`, `browser_manage/shared/contract.py` and the host copies; `page-src/` →
 `src/gen/page.js` and `browser_manage/gen/page_fns.py`, each in-page function with the helpers it uses copied in; the tool
-registry and the test tree → the tables in this README), and `--check` says what is stale. Read and measure the sources:
+registry and the test tree → the tables in this README and `tests/component/tools_list.golden.json`), and `--check`
+says what is stale. Read and measure the sources:
 the generated files repeat the helpers on purpose.
 
 Style gates (fail the lint target; none is suppressed): 120 columns, functions of at most 40 lines, complexity 10, at most 6
@@ -288,6 +293,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `extension/test/unit/core-urls.test.mjs` | js | core/urls.js and core/numbers.js (spec §2.1 L0): which pages the browser keeps extensions out of (rules.browserPage in the contract), a URL's domain, the two url/pendingUrl precedences (the only place that reads pendingUrl), and the one clamp. |
 | `extension/test/unit/ct6-invariants.test.mjs` | js | [CT6] (spec §4.3, §4.5): every invariant ID in docs/architecture.md appears in some test title ("[ID] &lt;behaviour>"); scripts/lint/invariants.mjs is the checker. |
 | `extension/test/unit/layers.test.mjs` | js | The extension's layers (spec §1.4, §3.8), from the `import … from` lines of extension/src (no dependencies): L0 core/, gen/ (pure) L1 platform/ (the only chrome.* users) L2 services/ L3 features/ L4 dispatch.js, registry.js L5 worker.js A module imports only its own layer or lower; a feature imports no other feature (modules of one feature's own folder may import each other); no import cycles; each chrome.* namespace has one owner module (debugger: platform/cdp.js, scripting: platform/scripting.js, tabs/windows/tabGroups: platform/tabs.js, storage: platform/store.js, runtime.connectNative: platform/native.js), other chrome.* only in platform/ and worker.js; `.pendingUrl` only in core/urls.js; L0 imports with no chrome at all and starts nothing at import. |
+| `extension/test/unit/page_coverage.test.mjs` | js | The page-coverage helper's take queue (extension/test/harness/page-coverage.mjs, report-only page-src coverage): a take asked for before a navigation waits its turn behind the one in flight, and the timer's take is skipped while one is in flight or queued, so a page that blocks takePreciseCoverage never piles takes up behind it (R6-R1). |
 | `extension/test/unit/page_gen.test.mjs` | js | scripts/gen/page.mjs (spec §1.3: BASE's gen-page.mjs moved, same grammar and errors) writes extension/src/gen/page.js from extension/page-src, and, from page-src/server/, mcp-server/browser_manage/gen/page_fns.py (D7: the server's in-page sources as Python strings, 3.9 syntax). |
 | `extension/test/unit/page_keys.test.mjs` | js | The no-debugger channel's key parsing (page-src/lib/input.js keyChord: in-page code can't import core/, so it is a second parser, over the same tables, page-src/lib/input-keys.js) against the CDP channel's (src/core/keys.js keyEvent), over every key name, alias, printable ASCII character and a few others, each bare and under 12 modifier prefixes (odd ones too): the same key, code, modifier bits and bare-modifier bit wherever keyEvent takes the spec. |
 | `extension/test/unit/page_probe.test.mjs` | js | Two in-page functions as extension/src/gen/page.js writes them, run in node over a stub document (3.5.0's read.test cases): waitProbe (wait_for text, expect_text) matches a substring with whitespace runs ignored, in smart case (case ignored for all lower case text, as click text= ignores it; case-sensitive once the text has a capital), and reads a tab that never painted (empty innerText) from its text nodes; describeUploadTarget counts the matches in open shadow roots too, where the input itself was found. |
@@ -339,24 +345,26 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `extension/test/chrome/page_fns.test.mjs` | chrome | The in-page functions as the generator writes them (extension/src/gen/page.js, and the server's sources in mcp-server/browser_manage/gen/page_fns.py), called by name in a real page served from 127.0.0.1 (spec §2.1 page-src, §4.4's PS fixtures): PS1 which element click text= marks, PS2 DOM type with clear, PS3 pageEval running code once, W1 one matcher (lib/text.js): click text= and wait_for agree on lower-case needles and keep v3.5.0's case split on capitals, every server function parsing in a page and the five Sheets functions behaving as BASE's snippets (D7, called through page_fns.js_call), and PV3 (no page function writes to the page's console). |
 | `extension/test/chrome/parity.test.mjs` | chrome | The real-browser parity sweep (spec §4.4, AC3): every field browser_action's input sub-actions honour (contract sub_actions.json `honors`) is driven through the action pipeline on three channels against one fixture page, and must change the page the same way on each, or be excused by its `domLimits` reason on the channel that can't: cdpVisible debugger present, background tab in visible mode (frames streamed, the tab never focused) cdpHidden debugger present, background tab: mouse input takes the DOM path, keys and text go in as CDP input dom no chrome.debugger at all: every input is synthetic DOM events through chrome.scripting The fixture exposes each effect: the clicked element (and isTrusted), double and context clicks, the mouse buttons pressed, a keydown log with modifiers, field values, submits, window and box scroll positions. |
 | `extension/test/chrome/popup.test.mjs` | chrome | The popup (extension/popup/popup.html, spec §2.1 popup/) in a real page: the extension directory served from 127.0.0.1 (module scripts don't load from file://), a chrome.* stub injected before its scripts run that answers the worker's actions and keeps storage, and every request the page makes watched over CDP. |
-| `extension/test/smoke/extension.smoke.mjs` | smoke | The real extension, loaded unpacked into a throwaway headless Chrome for Testing profile (branded Chrome ignores --load-extension), with the real native host (native-host/host.py): Chrome starts the host from the throwaway profile's own NativeMessagingHosts dir (Chromium's user-level dir), the worker identifies itself, the popup page's messages reach the worker (ping, getTabs, the decision log) and the popup renders, the host registers in a temp run dir, and the server's real transport (browser_manage.transport.client.ExtensionClient) sends ping and getTabs through it. |
-| `mcp-server/tests/unit/test_budget.py` | py | transport/budget.budget_s against BASE's recorded IPC waits and the contract's budget formula (TR3). |
+| `extension/test/smoke/extension.smoke.mjs` | smoke | The real extension, loaded unpacked into a throwaway headless Chrome for Testing profile (branded Chrome ignores --load-extension), with the real native host (native-host/host.py): Chrome starts the host from the throwaway profile's own NativeMessagingHosts dir (Chromium's user-level dir), the worker identifies itself, the popup page's messages reach the worker (ping, getTabs, the decision log) and the popup renders, the host registers in a temp run dir, and the server's real transport (browser_manage.transport.client.ExtensionClient) sends ping and getTabs through it, then a real page action: a click on a fixture page served from 127.0.0.1 (browser_action's `action` through the loaded extension's debugger path) and getPageText reading its effect back. |
+| `mcp-server/tests/unit/test_budget.py` | py | transport/budget.budget_s against BASE's recorded IPC waits and the generator's budget formula (TR3). |
 | `mcp-server/tests/unit/test_classifier.py` | py | analysis/classifier.py, the close-or-keep predictor: features (CL2), cold start (CL1), direction, confidence, top features, odd data. |
 | `mcp-server/tests/unit/test_cleanup.py` | py | analysis/cleanup.py: the duplicate rule (exact full URL; every new-tab page), the new-tab URLs and categorize_tabs on a mixed tab list. |
 | `mcp-server/tests/unit/test_core.py` | py | core/: results (R1), the one clamp, the clock. |
-| `mcp-server/tests/unit/test_docs.py` | py | [CT5] README's tables are docs.py's; removal promises name a later version. |
+| `mcp-server/tests/unit/test_docs.py` | py | [CT5] README's tables and the tools/list golden are docs.py's; removal promises name a later version. |
 | `mcp-server/tests/unit/test_gen_contract.py` | py | The generated Python contract (browser_manage/shared/contract.py, its native-host copy) and core/reply.py, against contract/*.json. |
 | `mcp-server/tests/unit/test_golden_base.py` | py | The goldens recorded on BASE (§4.2) against the contract (the rewrite replays them: tests/component/test_tool_goldens.py, extension/test/component/dispatch-goldens.test.mjs). |
 | `mcp-server/tests/unit/test_host.py` | py, py39 | The native host's classes in-process (ExtensionLink, ClientHub, Pending, RegistryFile, Listener, Log, Host), stdlib only: runs on Python 3.9. |
 | `mcp-server/tests/unit/test_layers.py` | py | The server package's layers (spec §1.5) and its layout rules (X1, X2, the one clamp), from each module's AST. |
+| `mcp-server/tests/unit/test_mutate.py` | py | [R6-TP-T5] scripts/mutate.py --only-touched: which curated mutants a change touches. |
 | `mcp-server/tests/unit/test_policy.py` | py | files/policy.py: the path policy every caller-given path passes, read or write (F1-F4). |
 | `mcp-server/tests/unit/test_prs.py` | py | analysis/prs.py: a PR tab's state through gh (the argv), cached per PR (final states for good, open for the TTL, unknown for a minute). |
 | `mcp-server/tests/unit/test_shared.py` | py, py39 | shared/runtime.py and shared/wire.py, both copies (the server's and native-host/bm_shared/), stdlib only: runs on Python 3.9 too. |
 | `mcp-server/tests/unit/test_store.py` | py | files/store.py: safe writes (F5-F8) and the run dir's own files (F9). |
+| `mcp-server/tests/unit/test_test_sh.py` | py | [TL1] scripts/test.sh fails a target whose test-layer glob matches no file, naming the glob. |
 | `mcp-server/tests/unit/test_tool_helpers.py` | py | Pure tool helpers: download file names (Content-Disposition, unsafe names, URL, MIME extension) and Sheets read-back (_first_cell, _landed). |
 | `mcp-server/tests/unit/test_transport.py` | py | transport/ (profiles, sock, client) on a FakeClock and a fake AF_UNIX world (TR1, TR2, TR4-TR7), BASE's after-timeout goldens. |
 | `mcp-server/tests/unit/test_version.py` | py | One version: extension/manifest.json; pyproject reads it, the installed package carries it, CHANGELOG.md has its section. |
-| `mcp-server/tests/component/test_app.py` | py | app.py: tools/list as BASE listed it, isError from Failed, and the bounded pool (AP1, AP2). |
+| `mcp-server/tests/component/test_app.py` | py | app.py: tools/list as its golden pins it, isError from Failed, and the bounded pool (AP1, AP2). |
 | `mcp-server/tests/component/test_cli.py` | py | cli.py (D8): every command once on FakeExtension, aliases from BROWSER_MANAGE_ALIASES (no profile id in the code), tool errors as exit messages. |
 | `mcp-server/tests/component/test_context.py` | py | tools/context.py: ask, ask_raw and reply_fields over FakeExtension (the one place tools reach the extension). |
 | `mcp-server/tests/component/test_contract_calls.py` | py | What Python sends the extension is the contract's (CT3, CT4), and every tool survives odd answers without leaking page data to stderr (PV3). |
