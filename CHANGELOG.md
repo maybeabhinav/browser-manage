@@ -6,6 +6,18 @@ the tag matches the manifest and the version has a section here).
 
 ## Unreleased
 
+- Extension: the reports built on tab tracking (`browser_tab_report` activity, stale and predictions,
+  `browser_record_cleanup`; cleanup leaves its predictions out with a warning) answer a retryable error while the
+  stored history can't be loaded, after trying the load themselves, instead of answering as if every tab had just
+  opened; a tab activated meanwhile keeps its stored domain, so its close is logged on it. Survivals are counted every
+  30 min even when the worker restarts more often (the checkpoint alarm is no longer made again at every start).
+  `browser_download` in page mode falls back to the extension's fetch when a timeout other than the page script's own
+  comes on its way (a slow debugger attach), and reads a body without a Content-Length only up to the size cap; in
+  both modes an HTTP error's text is read only as far as the start it quotes. Two offscreen `browser_screenshot`
+  captures of one tab run one after the other (the page was left scrolled); one that waited 20 s for its turn is
+  refused as retryable. A `browser_debug` one-shot whose tab closed says so (it read as superseded); `constructor` is
+  a handle name like any other; only the extension's own pages run as the popup; a storage write no longer caches its
+  value over a change another extension page made meanwhile.
 - Process: the generated Python contract is two modules: `shared/contract.py` holds the data both processes read (the
   native host imports its 1,200-line copy instead of 3,000 lines of the server's typing), and the server-only
   `gen/contract_types.py` holds the typed boundary (payload and reply TypedDicts, the `Ask`/`AskRaw`/`ReplyFields`
