@@ -2,7 +2,7 @@
 // features/tabs.js (architecture.md §2.1 L3, §3.7) through dispatch on FakeChrome. TB1: the memory scan (getTabsWithMemory) never
 // has more than MEMORY_SCAN_CONCURRENCY debugger attaches in flight (100+ at once stalled the owner's browser), leaves
 // no tab attached when it answers (keep: false, not the idle window), and never attaches to a discarded or unloaded tab
-// (attaching reloads it) or a browser/extension page. TB2: closeTabs lists ids already gone as alreadyClosed instead of
+// (attaching reloads it) or a browser/extension page, nor removes another extension's frame from a tab (C11). TB2: closeTabs lists ids already gone as alreadyClosed instead of
 // failing; a drag-in-progress refusal is retried (≤ ~5 s), any other error is the answer.
 import assert from 'node:assert';
 import { MEMORY_SCAN_CONCURRENCY } from '../../src/gen/contract.js';
@@ -66,6 +66,19 @@ await check('[TB1] discarded and unloaded tabs, browser pages and other extensio
   }
   assert.strictEqual(fake.tab(20).discarded, true, 'the discarded tab was woken');
   assert.strictEqual(fake.tab(21).status, 'unloaded', 'the unloaded tab was loaded');
+});
+
+await check('[TB1] a tab where another extension\'s frame refuses the debugger: the scan neither counts nor drops it', async () => {
+  world.errors['debugger.attach'] = 'Cannot access a chrome-extension:// URL of different extension';
+  world.page = { countForeignFrames: 1 };
+  const i = fake.log.length;
+  try {
+    await call('getTabsWithMemory');
+  } finally {
+    delete world.errors['debugger.attach'];
+    delete world.page;
+  }
+  assert.deepStrictEqual(fake.log.slice(i).filter(e => /ForeignFrames$/.test(e.fn ?? '')), []);
 });
 
 await check('[TB2] ids already gone are alreadyClosed, not an error; only the open ones are removed', async () => {

@@ -4,6 +4,14 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
 the tag matches the manifest and the version has a section here).
 
+## Unreleased
+
+- Extension: a tab where another extension has a frame (a password manager's inline menu on a focused field) no longer
+  loses every debugger tool. Chrome refuses the debugger there; the extension now removes other extensions' frames
+  (closed shadow roots included) and attaches again, only on a tab a tool names (never in the memory report's scan).
+  Before, `browser_run_script` fell back to page eval, which a strict page CSP refuses, and `type`, clicks and
+  screenshots failed.
+
 ## 4.0.2 (2026-12-16)
 
 - Extension: the reports built on tab tracking (`browser_tab_report` activity, stale and predictions,

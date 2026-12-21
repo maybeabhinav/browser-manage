@@ -29,6 +29,8 @@ const WS1_MODULES = [
 const OWNERS = {
   debugger: 'platform/cdp.js', scripting: 'platform/scripting.js', tabs: 'platform/tabs.js', windows: 'platform/tabs.js',
   tabGroups: 'platform/tabs.js', storage: 'platform/store.js', 'runtime.connectNative': 'platform/native.js',
+  // chrome.dom exists only in a content script's isolated world: page-src/frames.js's functions run there
+  dom: 'gen/page.js',
 };
 // Besides platform/, the entry may wire chrome.runtime (onMessage) and chrome.alarms itself
 const ENTRY_NAMESPACES = new Set(['runtime', 'alarms']);

@@ -40,6 +40,15 @@ const PAGES = {
 <script>window.sideClicks = []; document.querySelectorAll('.side').forEach(b => b.addEventListener('click', () => sideClicks.push(b.id)));</script>`),
   // W1: a page whose body each pair replaces
   '/w1': HTML('W1', '<p id="w1"></p>'),
+  // C11: another extension's iframe in a closed shadow root past an SVG, this extension's own iframe, a page iframe;
+  // chrome.dom stands in for the isolated world's, which throws for an element that can't host a shadow root
+  '/frames': HTML('Frames', `<svg width="10" height="10"><circle r="4"/></svg> <div id="host"></div>
+<iframe id="own" src="chrome-extension://ownextension/own.html"></iframe> <iframe id="plain" src="about:blank"></iframe>
+<script>const roots = new WeakMap(); window.chrome = { dom: { openOrClosedShadowRoot: el => {
+  if (!(el instanceof HTMLElement)) throw new TypeError('No matching signature'); return roots.get(el) ?? null; } } };
+const host = document.getElementById('host'); const root = host.attachShadow({ mode: 'closed' }); roots.set(host, root);
+const f = document.createElement('iframe'); f.id = 'foreign'; f.src = 'chrome-extension://otherextension/menu.html';
+root.appendChild(f); window.foreignLeft = () => root.querySelectorAll('iframe').length;</script>`),
   // PS3: an HTML answer to code that expects JSON
   '/count': '<!doctype html><html><body><p>not json</p></body></html>',
   // D7's Sheets functions: Sheets' name box, filter toggle and cell editor, dialogs put in by __dialog(html); clicks on
@@ -222,6 +231,17 @@ try {
     const r = await pageEval('window.__ps3d = 1; }{');
     assert(r?.ok === false && /SyntaxError/.test(r.err), JSON.stringify(r));
     assert.strictEqual(await page.eval('typeof window.__ps3d'), 'undefined');
+  });
+
+  await check('[C11] countForeignFrames / dropForeignFrames: another extension\'s iframe in a closed shadow root, past an SVG; '
+    + 'own and page iframes stay', async () => {
+    await page.goto(`${base}/frames`);
+    const own = 'chrome-extension://ownextension/';
+    assert.strictEqual(await call('countForeignFrames', own), 1);
+    assert.strictEqual(await call('dropForeignFrames', own), 1);
+    assert.strictEqual(await call('countForeignFrames', own), 0);
+    assert.deepStrictEqual(await page.eval('[...document.querySelectorAll("iframe")].map(f => f.id)'), ['own', 'plain']);
+    assert.strictEqual(await page.eval('foreignLeft()'), 0);
   });
 
   // What wait_for's probe and click text= each say for every [page text, needle] pair: 'needle on text: wait_for W,

@@ -101,6 +101,62 @@ export function cropBox(sel, clip, scroll) {
   return { ...r, sx: scrollX, sy: scrollY, inView, scale: pageScale() };
 }
 
+// How many other extensions' iframes this frame holds
+export function countForeignFrames(own) {
+  // shared helpers (generated from page-src/lib)
+  // Elements that load a document of their own, and where its URL is
+  const FRAME_URL = { iframe: 'src', frame: 'src', embed: 'src', object: 'data' };
+  // Other extensions' frames in this frame, closed shadow roots included. own: this extension's origin
+  // (chrome-extension://<id>/), whose frames are left alone. A frame sent to another extension's page without its URL
+  // attribute saying so (about:blank, then a navigation) is not found
+  const foreignFrames = own => {
+    const dom = globalThis.chrome?.dom;
+    const found = [];
+    const walk = root => {
+      for (const el of root.querySelectorAll('*')) {
+        const url = FRAME_URL[el.localName] && String(el[FRAME_URL[el.localName]] ?? '');
+        if (url && url.startsWith('chrome-extension://') && !url.startsWith(own)) found.push(el);
+        // openOrClosedShadowRoot throws for an element that can't host a shadow root (an SVG element, say)
+        const shadow = el instanceof HTMLElement ? (dom ? dom.openOrClosedShadowRoot(el) : el.shadowRoot) : null;
+        if (shadow) walk(shadow);
+      }
+    };
+    walk(document);
+    return found;
+  };
+  // end of shared helpers
+  return foreignFrames(own).length;
+}
+
+// Remove them; how many went
+export function dropForeignFrames(own) {
+  // shared helpers (generated from page-src/lib)
+  // Elements that load a document of their own, and where its URL is
+  const FRAME_URL = { iframe: 'src', frame: 'src', embed: 'src', object: 'data' };
+  // Other extensions' frames in this frame, closed shadow roots included. own: this extension's origin
+  // (chrome-extension://<id>/), whose frames are left alone. A frame sent to another extension's page without its URL
+  // attribute saying so (about:blank, then a navigation) is not found
+  const foreignFrames = own => {
+    const dom = globalThis.chrome?.dom;
+    const found = [];
+    const walk = root => {
+      for (const el of root.querySelectorAll('*')) {
+        const url = FRAME_URL[el.localName] && String(el[FRAME_URL[el.localName]] ?? '');
+        if (url && url.startsWith('chrome-extension://') && !url.startsWith(own)) found.push(el);
+        // openOrClosedShadowRoot throws for an element that can't host a shadow root (an SVG element, say)
+        const shadow = el instanceof HTMLElement ? (dom ? dom.openOrClosedShadowRoot(el) : el.shadowRoot) : null;
+        if (shadow) walk(shadow);
+      }
+    };
+    walk(document);
+    return found;
+  };
+  // end of shared helpers
+  const frames = foreignFrames(own);
+  for (const f of frames) f.remove();
+  return frames.length;
+}
+
 // type's target: focus it and report whether it really holds focus and takes text (self-contained: runs in the page)
 export function focusForTyping(sel) {
   // shared helpers (generated from page-src/lib)
