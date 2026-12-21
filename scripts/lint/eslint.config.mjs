@@ -15,7 +15,8 @@ const GATED = [...SRC, 'extension/popup/**/*.js', 'extension/page-src/**/*.js', 
 const GENERATED = ['extension/src/gen/**'];
 // chrome.* namespace -> its one owner module (§1.4; extension/test/unit/layers.test.mjs checks the same from imports)
 const OWNERS = [['debugger', 'platform/cdp.js'], ['scripting', 'platform/scripting.js'], ['tabs', 'platform/tabs.js'],
-  ['windows', 'platform/tabs.js'], ['tabGroups', 'platform/tabs.js'], ['storage', 'platform/store.js']];
+  ['windows', 'platform/tabs.js'], ['tabGroups', 'platform/tabs.js'], ['storage', 'platform/store.js'],
+  ['dom', 'gen/page.js']];
 const OWNER_FILES = [...new Set(OWNERS.map(([, owner]) => owner))];
 // One rule entry holds every restriction: ESLint keeps only the last config's options for a rule, so one config per
 // namespace would leave only the last one enforced

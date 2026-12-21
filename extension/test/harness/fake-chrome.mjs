@@ -43,6 +43,7 @@ export const EXPRESSIONS = [
 export const READ_ONLY_PAGE = new Set([
   'pageState', 'domSize', 'snapshotPage', 'pageText', 'waitProbe', 'linkTarget', 'describePoint', 'activeEditable', 'inEditor',
   'inputCount', 'uploadTarget', 'describeUploadTarget', 'visibility', 'hostname', 'viewportInfo', 'measure', 'taskProbe', 'busyProbe',
+  'countForeignFrames',
 ]);
 
 // Chrome API calls that change the browser (goldens compare these in order)

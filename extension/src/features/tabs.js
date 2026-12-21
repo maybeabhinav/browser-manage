@@ -60,15 +60,15 @@ export async function listTabs() {
 
 /**
  * The tab's JS heap in MB (tenths). keep=false: a whole-browser scan shouldn't leave every tab attached for the idle
- * window. Rejects when the tab can't be measured (debugger refused or missing, DevTools open on it, a timeout): a
- * failure is not 0 MB.
+ * window; dropFrames=false: nor remove another extension's frame from a tab no one named. Rejects when the tab can't
+ * be measured (debugger refused or missing, DevTools open on it, a timeout): a failure is not 0 MB.
  * @param {number} tabId
  */
 async function tabMemoryMb(tabId) {
   const result = await withDebugger(tabId, async cmd => {
     await cmd('Performance.enable');
     return cmd('Performance.getMetrics');
-  }, { keep: false });
+  }, { keep: false, dropFrames: false });
   const heap = result.metrics.find((/** @type {{ name: string }} */ m) => m.name === 'JSHeapUsedSize');
   return tenths(heap ? heap.value / MIB : 0);
 }

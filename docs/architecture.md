@@ -108,7 +108,9 @@ page-src/  popup/  test/{harness,unit,component,chrome,smoke,golden}/
 Rules (enforced by `test/unit/layers.test.mjs`, which parses `import … from` lines, no deps, plus ESLint `no-restricted-properties`
 per directory for `chrome.*`): a module imports only its own layer or lower; L3 → L3 forbidden; no cycles; `chrome.debugger`
 only in `platform/cdp.js`, `chrome.scripting` only in `platform/scripting.js`, `chrome.tabs|windows|tabGroups` only in
-`platform/tabs.js`, `chrome.storage` only in `platform/store.js`, `chrome.runtime.connectNative` only in `platform/native.js`;
+`platform/tabs.js`, `chrome.storage` only in `platform/store.js`, `chrome.runtime.connectNative` only in `platform/native.js`,
+`chrome.dom` only in `gen/page.js` (page-src `lib/frames.js`: it exists only in a content script's isolated world, where
+`countForeignFrames`/`dropForeignFrames` run; nothing in the worker calls it);
 `.pendingUrl` only in `core/urls.js`; `Runtime.evaluate` expressions only from `pageCall()` or a module constant. The
 entry wires `chrome.runtime.onMessage` and `chrome.alarms` itself (a review item: no ESLint owner names them), and the
 popup calls `chrome.runtime.sendMessage`/`getURL` from `popup/api.js`.
@@ -172,7 +174,7 @@ The invariants of the rows marked (below), one a line:
 **L1 platform** (tested against `test/harness/fake-chrome.mjs`)
 | Module (from) | API | Invariants |
 |---|---|---|
-| `platform/cdp.js` (cdp.js) | `withDebugger(tabId, fn, {keep, allowDialog})`, `pin/unpin(tabId, owner)`, `getDialog/clearDialog`, `onDebuggerEvent/onDetach`, `sendDebuggerCommand`, `evalValue`, `pageCall`, `HAS_DEBUGGER`, `onLeftoverCleanup` | C1–C10 (below) |
+| `platform/cdp.js` (cdp.js) | `withDebugger(tabId, fn, {keep, allowDialog, dropFrames})`, `pin/unpin(tabId, owner)`, `getDialog/clearDialog`, `onDebuggerEvent/onDetach`, `sendDebuggerCommand`, `evalValue`, `pageCall`, `HAS_DEBUGGER`, `onLeftoverCleanup` | C1–C11 (below) |
 | `platform/scripting.js` (cdp.js inPage/inEveryFrame) | `runInPage(tabId, fn, args, {ms, world})`, `runInFrames`; `ISOLATED` (the options of a page function that only reads the page: the extension's isolated world, where the page's own globals can't change what it sees, within `CDP_MS`) | **S1** an empty injection result → `PageScriptError('page returned nothing (not scriptable)')`; **S2** bounded → `TimeoutError` |
 | `platform/tabs.js` (util.js, tabs.js, handles.js, main.js chrome.tabs/windows/tabGroups) | `getTab` (null when gone), `queryTabs`, `editTabs` (drag retry), `isPainting`, `waitForComplete`, `focusTab` (the only call that sets active/focused), group ops | T1–T4 (below) |
 | `platform/store.js` (handles.js, tracking.js, script.js storage code) | `key(name, {area, fallback, validate})` → `{get, update(fn), set}`; `bootId()` (storage.session) | **ST1** concurrent `update`s on one key lose nothing. **ST2** a failed write rejects `update` and leaves the cached value as it was; a write caches a key only when no change to it was reported while storage took it (another page may have written it: the next read asks storage). **ST3** a value failing `validate` reads as `fallback` |
@@ -192,6 +194,11 @@ The invariants of the rows marked (below), one a line:
 - **C8** any other timeout drops the session at last release (last unpin when pinned)
 - **C9** worker start: leftover cleanups then detach every attached target, before the first acquire
 - **C10** no API → `DebuggerUnavailableError('missing')` from every entry; subscriptions no-op
+- **C11** an attach refused by another extension's frame counts other extensions' frames (page-src
+  `countForeignFrames`, read-only, isolated world, closed shadow roots included); none, a failed count or drop, or a
+  second refusal → `DebuggerUnavailableError('foreign-frame')`; else drops them and attaches once more, count, drop
+  and attach within one `CDP_MS`; `dropFrames: false` (the memory scan of every tab) counts nothing and drops nothing;
+  a caller that may drop and joins an attach under way, or comes right after a no-drop refusal, still gets the drop
 
 `platform/tabs.js`:
 - **T1** drag errors retried ≤ ~5 s, others thrown
@@ -246,7 +253,7 @@ The invariants of the rows marked (below), one a line:
 | `features/download.js` | `download` | **DL1** one budget for find + fetch; in page mode only the page script's own timeout times the download out, any other on its way (an attach, a host check) falls back to extension mode with what is left; **DL2** size cap from contract both modes, a body read only up to it and an HTTP error's text only as far as the start it quotes (page mode through page-src `lib/body.js`, the worker's reader's rule); blob: refused in extension mode only (as BASE: page mode still fetches blob: URLs the page made) |
 | `features/debug/{events,session,read}.js` | `debugCapture` (session.js: start/stop/status, the pinned session), `readConsole`, `readNetwork` (read.js); events.js folds the debugger's events into a capture | **DB1** a one-shot timer stops only its own capture; one whose tab closed meanwhile says so (its capture went with the tab); **DB2** `clear` resets dropped counts; **DB3** `limit` clamps (≤0 → []) |
 | `features/handles.js` | `tabHandle`, `resolveTab`, row `handle` | **HD1** boot id: ids from another browser session are re-found by URL; **HD2** default match drops a trailing slash; **HD3** re-pointing keeps a custom match that covers the new URL; **HD4** ≤ 100 handles, LRU. A name is read as an own key only (`constructor`, a valid name, is no handle until made) |
-| `features/tabs.js` | listing, open/close/group, memory | **TB1** memory scan ≤ 4 attaches at once, `keep: false`, skips unloaded/discarded/browser pages; **TB2** gone ids in close are `alreadyClosed`, not an error |
+| `features/tabs.js` | listing, open/close/group, memory | **TB1** memory scan ≤ 4 attaches at once, `keep: false`, skips unloaded/discarded/browser pages, `dropFrames: false`; **TB2** gone ids in close are `alreadyClosed`, not an error |
 | `features/tracking/{state,listeners,reports}.js` | activity, stale, decisions, domains, cleanup record, checkpoint | TK1–TK4 (below) |
 | `features/profile.js` (main.js getBrowserInfo/setProfileName) | identity, `setProfileName` (popup-only) | identify's browser name from `core/urls.js` `browserName` (PF1) |
 | `features/runtime.js` (main.js ping/reloadExtension) | `ping`, `reloadExtension` | the reload acks first, then reloads through `platform/runtime.js` |
@@ -328,7 +335,8 @@ unknown action. The checkpoint alarm is created only when there is none with its
 the period, so a worker restarted more often would never reach one).
 
 **page-src**: entries by caller (`capture.js`, `input.js`, `observe.js`, `read.js`, `script.js`, `upload.js`,
-`visible.js`: fake visible mode's `spoof`/`unspoof`), shared helpers in `lib/` (`dom.js`, `snapshot.js`, `state.js`,
+`visible.js`: fake visible mode's `spoof`/`unspoof`; `frames.js`: the debugger attach's `countForeignFrames`/
+`dropForeignFrames`), shared helpers in `lib/` (`dom.js`, `frames.js`, `snapshot.js`, `state.js`,
 `input.js`, `input-keys.js`: `KEYS`, the keyboard tables, also written to `src/gen/keys.js` for core/keys.js; `text.js`:
 `normText`, `textMatch(hay, needle, smartCase)`, the one matcher for click `text=`, `wait_for`/`expect_text` (smart
 case) and the find fallback; `geometry.js`: cropBox's element and clip boxes, its in-view test, the scroll events of CP2;
