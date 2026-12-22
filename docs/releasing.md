@@ -21,7 +21,9 @@
    The `checks` job has a read-only token and runs every check and third-party tool, in this order:
    - the tag is `v` + the manifest's version, and CHANGELOG.md has that version's section;
    - every row of `mcp-server/tests/golden/CHANGES.md` says approved: every golden change the release ships has the
-     owner's sign-off (tick the rows before tagging);
+     owner's sign-off (tick the rows before tagging). The owner may hand the call to the maintainer for a release: the
+     cell then says so (`approved <date> (the owner delegated the call to <who>)`) and the release PR quotes the
+     owner's words;
    - `scripts/test.sh all` on the tagged commit (lint, browserless JS, headless Chrome, the smoke test, Python, the host
      under Python 3.9), skipping `capture.test.mjs` (`SKIP_TESTS`: headless Chrome on Linux never paints a hidden
      tab; `capture-macos` runs it);
