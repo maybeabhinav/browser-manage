@@ -12,6 +12,7 @@ the tag matches the manifest and the version has a section here).
   refused as off-screen), an element's screenshot shows it (it could come back blank, as a success) and the scroll
   positions are put back; the scroll and click used without the debugger act at once there too.
   A screenshot of an element inside a web component (an open shadow root) puts that component's scroll back.
+  Ending a `browser_set_viewport` emulation turns touch emulation off even when clearing the size fails.
 
 ## 4.0.3 (2026-12-22)
 

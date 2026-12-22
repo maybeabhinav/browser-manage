@@ -697,6 +697,7 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M70 | page: a text target's climb reads `parentElement` off the element, where a form's field of that name shadows it | M71 | page: a real click measures its point while a smooth page still scrolls |
 | M72 | page: a crop measures its box while a smooth pane still scrolls | M73 | page: a capture's scroll restore follows the page's smooth scrolling |
 | M74 | page: the DOM click or scroll follows the page's smooth scrolling | M75 | page: a capture saves no scroll position inside a shadow root |
+| M76 | viewport: a failed clear leaves touch emulation on | | |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
 equivalent, with the reason. A new mutant takes the next free number (M70; round 8 reserved M60-M69 for its extension fixes); IDs never reuse an invariant's (C1, C2…).

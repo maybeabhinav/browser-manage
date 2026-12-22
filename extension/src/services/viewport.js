@@ -37,13 +37,17 @@ const measure = cmd => evalValue(cmd, MEASURE);
 const CLEANUP_MS = 2000;
 
 /**
- * End the emulation in the tab's session.
+ * End the emulation in the tab's session: touch goes off even when clearing the size fails (that failure is the
+ * answer).
  * @param {Cmd} cmd
  * @param {number} [ms] a step's budget (default: the command's own)
  */
 async function clearOverride(cmd, ms) {
-  await cmd('Emulation.clearDeviceMetricsOverride', {}, ms);
-  await cmd('Emulation.setTouchEmulationEnabled', { enabled: false }, ms);
+  try {
+    await cmd('Emulation.clearDeviceMetricsOverride', {}, ms);
+  } finally {
+    await cmd('Emulation.setTouchEmulationEnabled', { enabled: false }, ms);
+  }
 }
 
 /**

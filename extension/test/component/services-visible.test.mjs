@@ -196,6 +196,33 @@ await check('[R8-B3] [VP1] a first set the user cancels (the debugger bar) does 
   assert.ok(!attached(12), 'the cleanup\'s own session stayed');
 });
 
+await check('[R9-J4] [VP1] ending the emulation turns touch off even when clearing the size fails (a failed set\'s cleanup, and reset)', async () => {
+  const cdp = await import('../../src/platform/cdp.js');
+  await cdp.pin(4, 'capture');
+  const touch = [];
+  const { sendCommand } = fake.chrome.debugger;
+  fake.chrome.debugger.sendCommand = (t, method, params) => {
+    if (method === 'Emulation.setTouchEmulationEnabled') touch.push(params.enabled);
+    return sendCommand(t, method, params);
+  };
+  world.cdp['Emulation.clearDeviceMetricsOverride'] = { $error: 'clear refused' };
+  world.page.measure = { $throw: 'Error: Execution context was destroyed.' };
+  try {
+    assert.match(String(wire(await viewport.setViewport(4, { width: 390, height: 844, mobile: true })).error), /destroyed/);
+    assert.deepStrictEqual(touch, [true, false], 'touch emulation stayed on after the failed set');
+    delete world.page.measure;
+    assert.strictEqual(wire(await viewport.setViewport(4, { width: 390, height: 844, mobile: true })).ok, true);
+    assert.match(String(wire(await viewport.setViewport(4, { reset: true })).error), /clear refused/, 'reset still says what failed');
+    assert.strictEqual(touch.at(-1), false);
+  } finally {
+    fake.chrome.debugger.sendCommand = sendCommand;
+    delete world.page.measure;
+    delete world.cdp['Emulation.clearDeviceMetricsOverride'];
+    await viewport.setViewport(4, { reset: true });
+    cdp.unpin(4, 'capture');
+  }
+});
+
 await check('viewport: a viewport out of bounds is refused before any CDP call', async () => {
   const i = fake.log.length;
   const r = wire(await viewport.setViewport(10, { width: 40000, height: 600 }));

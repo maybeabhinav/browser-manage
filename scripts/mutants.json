@@ -1315,6 +1315,17 @@
    "tests": [
     "extension/test/chrome/capture.test.mjs"
    ]
+  },
+  {
+   "id": "M76",
+   "row": "viewport: a failed clear leaves touch emulation on",
+   "file": "extension/src/services/viewport.js",
+   "find": "  } finally {\n    await cmd('Emulation.setTouchEmulationEnabled', { enabled: false }, ms);",
+   "replace": "    await cmd('Emulation.setTouchEmulationEnabled', { enabled: false }, ms);\n  } finally {",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-visible.test.mjs"
+   ]
   }
  ],
  "removed": [
