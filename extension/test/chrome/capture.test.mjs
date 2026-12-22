@@ -220,6 +220,37 @@ try {
     assert.deepStrictEqual(pngPixel(r.data, 5, 20), [0, 128, 0], 'the item, its clip in page coordinates (window scrolled)');
     assert.deepStrictEqual(await scrolls(2), { y: 50, shell: 0 }, 'container and window scroll restored');
   });
+  await check('[R9-J1] [CP2] on a page and pane with scroll-behavior: smooth, a crop shows its element and every scroll is back, on '
+    + 'both tabs', async () => {
+    for (const tab of [1, 2]) {
+      const before = await scrolls(tab);
+      await evaluate(tab, 'document.documentElement.style.scrollBehavior = document.getElementById("shell").style.scrollBehavior = "smooth"; 1');
+      try {
+        const r = await shot(tab, { selector: '#item' });
+        assert.deepStrictEqual([r.w, r.h], [150, 40], `tab ${tab}`);
+        assert.deepStrictEqual(pngPixel(r.data, 5, 20), [0, 128, 0], `tab ${tab}: the crop doesn't show the item`);
+        assert.deepStrictEqual(await scrolls(tab), before, `tab ${tab}: scrolled`);
+      } finally {
+        await evaluate(tab, 'document.documentElement.style.scrollBehavior = document.getElementById("shell").style.scrollBehavior = ""; 1');
+      }
+    }
+  });
+  await check('[R9-J1] [AC2] on a page with scroll-behavior: smooth, a real click on an element out of view lands the first time, on both '
+    + 'tabs', async () => {
+    for (const [tab, extra] of [[1, {}], [2, { real: true }]]) {
+      const y = (await scrolls(tab)).y;
+      await evaluate(tab, `document.documentElement.style.scrollBehavior = 'smooth'; window.farClicks = 0;
+        document.getElementById('far').onclick = () => farClicks++; 1`);
+      try {
+        const r = await act(tab, { action: 'click', selector: '#far', ...extra });
+        assert.ifError(r.error);
+        assert.strictEqual(await evaluate(tab, 'farClicks'), 1, `tab ${tab}: ${JSON.stringify(r)}`);
+      } finally {
+        await evaluate(tab, `document.getElementById('far').onclick = null; document.documentElement.style.scrollBehavior = '';
+          scrollTo(0, ${y}); 1`);
+      }
+    }
+  });
   await check('screenshot clip on the hidden tab; a selector that matches nothing and an empty clip are errors', async () => {
     const r = await shot(2, { clip: { x: 10, y: 20, width: 100, height: 50 } });
     assert.deepStrictEqual([r.w, r.h], [100, 50]);

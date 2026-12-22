@@ -39,7 +39,8 @@ export const scrollsTold = e => {
 export const elementBox = (sel, scroll) => {
   const e = deepQuery(sel);
   if (!e) return { error: 'not found' };
-  if (scroll && scrollClipped(e)) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // instant: under scroll-behavior: smooth the box below would be where e was before the scroll (a blank crop)
+  if (scroll && scrollClipped(e)) e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   if (scroll) scrollsTold(e);
   const b = e.getBoundingClientRect();
   return { x: b.x, y: b.y, width: b.width, height: b.height };

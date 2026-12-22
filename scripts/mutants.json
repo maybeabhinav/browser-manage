@@ -1253,6 +1253,57 @@
    "tests": [
     "extension/test/chrome/page_fns.test.mjs"
    ]
+  },
+  {
+   "id": "M71",
+   "row": "page: a real click measures its point while a smooth page still scrolls",
+   "file": "extension/page-src/input.js",
+   "find": "{block:'center', behavior: 'instant'}",
+   "replace": "{block:'center'}",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/capture.test.mjs"
+   ]
+  },
+  {
+   "id": "M72",
+   "row": "page: a crop measures its box while a smooth pane still scrolls",
+   "file": "extension/page-src/lib/geometry.js",
+   "find": "inline: 'nearest', behavior: 'instant' }",
+   "replace": "inline: 'nearest' }",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/capture.test.mjs"
+   ]
+  },
+  {
+   "id": "M73",
+   "row": "page: a capture's scroll restore follows the page's smooth scrolling",
+   "file": "extension/page-src/capture.js",
+   "find": "e.scrollTo({ top, left, behavior: 'instant' })",
+   "replace": "e.scrollTo({ top, left })",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/capture.test.mjs"
+   ]
+  },
+  {
+   "id": "M74",
+   "row": "page: the DOM click or scroll follows the page's smooth scrolling",
+   "file": "extension/page-src/lib/input.js",
+   "find": "top: p.deltaY, behavior: 'instant' }",
+   "replace": "top: p.deltaY }",
+   "more": [
+    {
+     "file": "extension/page-src/lib/input.js",
+     "find": "{block:'center', behavior: 'instant'}",
+     "replace": "{block:'center'}"
+    }
+   ],
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
   }
  ],
  "removed": [

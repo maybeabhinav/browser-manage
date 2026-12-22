@@ -53,7 +53,9 @@ export function unmarkText(mark) {
 export function selectorCenter(sel) {
   const e = pick(sel);
   if (!e) return null;
-  e.scrollIntoView({block:'center'});
+  // instant: under the page's scroll-behavior: smooth this would only start moving, and the point below would be where
+  // e was before it
+  e.scrollIntoView({block:'center', behavior: 'instant'});
   const r = e.getBoundingClientRect();
   const x = r.x + r.width / 2, y = r.y + r.height / 2;
   // What a real click at that point would hit (through open shadow roots): the caller refuses to click when it's

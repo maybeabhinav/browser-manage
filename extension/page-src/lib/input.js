@@ -11,17 +11,18 @@ export const domTarget = p => {
 // scroll: the element (selector), else the window, else the page's largest scrollable box (deltaX/deltaY as the action
 // pipeline filled them in: SCROLL_DELTA_Y when not given)
 export const domScroll = (p, el) => {
-  const dx = p.deltaX || 0, dy = p.deltaY;
-  if (p.selector && el) { el.scrollBy(dx, dy); return 'ok'; }
+  // instant: whether the window moved is read right after, and a hidden tab renders no frames for a smooth scroll
+  const by = { left: p.deltaX || 0, top: p.deltaY, behavior: 'instant' };
+  if (p.selector && el) { el.scrollBy(by); return 'ok'; }
   const se = document.scrollingElement, before = se.scrollTop;
-  se.scrollBy(dx, dy);
-  if (se.scrollTop !== before || !dy) return 'ok';
+  se.scrollBy(by);
+  if (se.scrollTop !== before || !by.top) return 'ok';
   // App-shell pages (Grafana, GCP console) scroll an inner container, not the window: use the largest scrollable box
   const box = [...document.querySelectorAll('*')]
     .filter(e => e.scrollHeight > e.clientHeight + 10 && /(auto|scroll)/.test(getComputedStyle(e).overflowY))
     .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
   // Page fits the viewport: a no-op, same as a wheel event would be
-  if (box) box.scrollBy(dx, dy);
+  if (box) box.scrollBy(by);
   return 'ok';
 };
 
@@ -44,7 +45,7 @@ export const clickedName = el => {
 // click: the sequence a mouse sends, not a bare click(): widgets that act on press never see click() alone
 // (react-select opens its menu on mousedown). Untrusted, but React and most libraries don't check
 export const domClick = (el, double) => {
-  el.scrollIntoView({block:'center'});
+  el.scrollIntoView({block:'center', behavior: 'instant'});
   const r = el.getBoundingClientRect();
   const base = {
     bubbles: true, cancelable: true, composed: true, view: window, clientX: r.x + r.width / 2,

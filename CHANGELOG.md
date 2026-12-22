@@ -8,6 +8,9 @@ the tag matches the manifest and the version has a section here).
 
 - Extension: `click text=` and `browser_download text=` no longer hang a page when the text is in a form that has a field
   named `parentElement`. 4.0.3 fixed the other climbs and said so as if for all of them; this was the last unbounded one.
+  On a page or pane with `scroll-behavior: smooth`, a real click on an element out of view lands the first time (it was
+  refused as off-screen), an element's screenshot shows it (it could come back blank, as a success) and the scroll
+  positions are put back; the scroll and click used without the debugger act at once there too.
 
 ## 4.0.3 (2026-12-22)
 

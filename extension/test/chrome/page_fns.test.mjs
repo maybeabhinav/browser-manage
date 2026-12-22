@@ -498,6 +498,22 @@ try {
       await page.eval('document.getElementById("tf").remove(); 1');
     }
   });
+  await check('[R9-J1] on a page with scroll-behavior: smooth the DOM click fires at the element, scrolled into view, and the DOM '
+    + 'scroll moves the window at once (and only it)', async () => {
+    await page.eval(`document.documentElement.style.scrollBehavior = 'smooth'; document.body.insertAdjacentHTML('beforeend',
+        '<div id="sm"><div id="smbox" style="height:300px;width:300px;overflow:auto;scroll-behavior:smooth"><div style="height:3000px"></div></div>'
+        + '<div style="height:6000px"></div><button id="smb">Far</button></div>');
+      document.getElementById('smb').onclick = null;
+      document.getElementById('smb').addEventListener('mousedown', e => { window.smY = e.clientY; }); 1`);
+    try {
+      assert.strictEqual(await call('domAction', { action: 'scroll', deltaY: 120 }), 'ok');
+      assert.deepStrictEqual(await page.eval('[scrollY, document.getElementById("smbox").scrollTop]'), [120, 0]);
+      assert.strictEqual((await call('domAction', { action: 'click', selector: '#smb' })).ok, true);
+      assert.strictEqual(await page.eval('smY > 0 && smY < innerHeight'), true, 'the click was sent where the button had been');
+    } finally {
+      await page.eval('document.documentElement.style.scrollBehavior = ""; document.getElementById("sm").remove(); scrollTo(0, 0); 1');
+    }
+  });
   await check('[PV3] no page function wrote to the page\'s console', () => {
     assert.deepStrictEqual(consoleCalls, []);
   });

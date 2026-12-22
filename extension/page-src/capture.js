@@ -14,8 +14,9 @@ export function saveScroll() {
 export function restoreScroll() {
   const b = window.__bmScroll;
   if (!b) return;
-  for (const [e, t, l] of b.s) { e.scrollTop = t; e.scrollLeft = l; }
-  scrollTo(b.x, b.y);
+  // instant: back now, whatever the page's scroll-behavior (a hidden tab renders no frames to animate in)
+  for (const [e, top, left] of b.s) e.scrollTo({ top, left, behavior: 'instant' });
+  scrollTo({ top: b.y, left: b.x, behavior: 'instant' });
   delete window.__bmScroll;
 }
 

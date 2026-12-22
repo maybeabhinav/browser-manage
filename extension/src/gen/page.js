@@ -16,8 +16,9 @@ export function saveScroll() {
 export function restoreScroll() {
   const b = window.__bmScroll;
   if (!b) return;
-  for (const [e, t, l] of b.s) { e.scrollTop = t; e.scrollLeft = l; }
-  scrollTo(b.x, b.y);
+  // instant: back now, whatever the page's scroll-behavior (a hidden tab renders no frames to animate in)
+  for (const [e, top, left] of b.s) e.scrollTo({ top, left, behavior: 'instant' });
+  scrollTo({ top: b.y, left: b.x, behavior: 'instant' });
   delete window.__bmScroll;
 }
 
@@ -95,7 +96,8 @@ export function cropBox(sel, clip, scroll) {
   const elementBox = (sel, scroll) => {
     const e = deepQuery(sel);
     if (!e) return { error: 'not found' };
-    if (scroll && scrollClipped(e)) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // instant: under scroll-behavior: smooth the box below would be where e was before the scroll (a blank crop)
+    if (scroll && scrollClipped(e)) e.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     if (scroll) scrollsTold(e);
     const b = e.getBoundingClientRect();
     return { x: b.x, y: b.y, width: b.width, height: b.height };
@@ -274,17 +276,18 @@ export function domAction(p) {
   // scroll: the element (selector), else the window, else the page's largest scrollable box (deltaX/deltaY as the action
   // pipeline filled them in: SCROLL_DELTA_Y when not given)
   const domScroll = (p, el) => {
-    const dx = p.deltaX || 0, dy = p.deltaY;
-    if (p.selector && el) { el.scrollBy(dx, dy); return 'ok'; }
+    // instant: whether the window moved is read right after, and a hidden tab renders no frames for a smooth scroll
+    const by = { left: p.deltaX || 0, top: p.deltaY, behavior: 'instant' };
+    if (p.selector && el) { el.scrollBy(by); return 'ok'; }
     const se = document.scrollingElement, before = se.scrollTop;
-    se.scrollBy(dx, dy);
-    if (se.scrollTop !== before || !dy) return 'ok';
+    se.scrollBy(by);
+    if (se.scrollTop !== before || !by.top) return 'ok';
     // App-shell pages (Grafana, GCP console) scroll an inner container, not the window: use the largest scrollable box
     const box = [...document.querySelectorAll('*')]
       .filter(e => e.scrollHeight > e.clientHeight + 10 && /(auto|scroll)/.test(getComputedStyle(e).overflowY))
       .sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0];
     // Page fits the viewport: a no-op, same as a wheel event would be
-    if (box) box.scrollBy(dx, dy);
+    if (box) box.scrollBy(by);
     return 'ok';
   };
   // No target (activeElement is <body>) or a point over nothing: a click there does nothing, so say so instead of ok
@@ -304,7 +307,7 @@ export function domAction(p) {
   // click: the sequence a mouse sends, not a bare click(): widgets that act on press never see click() alone
   // (react-select opens its menu on mousedown). Untrusted, but React and most libraries don't check
   const domClick = (el, double) => {
-    el.scrollIntoView({block:'center'});
+    el.scrollIntoView({block:'center', behavior: 'instant'});
     const r = el.getBoundingClientRect();
     const base = {
       bubbles: true, cancelable: true, composed: true, view: window, clientX: r.x + r.width / 2,
@@ -587,7 +590,9 @@ export function selectorCenter(sel) {
   // end of shared helpers
   const e = pick(sel);
   if (!e) return null;
-  e.scrollIntoView({block:'center'});
+  // instant: under the page's scroll-behavior: smooth this would only start moving, and the point below would be where
+  // e was before it
+  e.scrollIntoView({block:'center', behavior: 'instant'});
   const r = e.getBoundingClientRect();
   const x = r.x + r.width / 2, y = r.y + r.height / 2;
   // What a real click at that point would hit (through open shadow roots): the caller refuses to click when it's
