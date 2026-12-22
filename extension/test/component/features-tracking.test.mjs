@@ -292,4 +292,14 @@ await check('[R7-J-3] [TK1] a report after storage recovered answers at once, ev
   assert.deepStrictEqual(later[0].map?.(t => [t.id, t.idle_duration_mins]), [[1, 182]], text(later));
 });
 
+await check('[R8-T-1] [TK2] reports that load the history after an outage merge it once: two at once share the load, and '
+  + 'the retry that was waiting never runs', async () => {
+  // The back-off is at its most (60 s) when the reports come; they come again 2 min later
+  const { later } = loadScenario({ mode: 'heldLoad', recover: true, outageMs: 120_000, settleMs: 0, againMs: 2 * MIN,
+    world: historyWorld({ 'storage.local.get': 'IO error: storage busy' }),
+    calls: [['getTabTracking', {}]], after: [['getTabTracking', {}], ['getTabTracking', {}]] });
+  assert.deepStrictEqual(later.map(r => [r.data?.[1]?.activationCount, r.data?.[1]?.totalFocusMs]),
+    Array(4).fill([9, 123456]), text(later));
+});
+
 finish('features-tracking.test');

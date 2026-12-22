@@ -194,7 +194,8 @@ for t in js chrome smoke py py39; do want "$t" && layers_found "$t"; done
 if want js; then
   node_coverage js
   n=0
-  for t in $(picked js); do check run bounded 120 node "$t"; n=$((n + 1)); done
+  # 300 s: ct4-keys and dispatch-goldens start a node process per golden (18 s normally, over 120 s on a slow CI runner)
+  for t in $(picked js); do check run bounded 300 node "$t"; n=$((n + 1)); done
   none_run js "$n"
   # Floors: architecture.md §4.6, the measure minus 2 (4.0.1's CI: lines 98.65, branches 92.34)
   unset NODE_V8_COVERAGE

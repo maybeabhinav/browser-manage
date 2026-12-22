@@ -8,7 +8,8 @@
 //   `close` close, and {decisions, statsDomains} are the decision log's domains and the domain stats' keys after.
 // - 'heldLoad': storage.local reads are held while the worker starts, the `calls` are made then, and the reads released;
 //   the `after` calls are made once those answered (when `recover` is set: after `outageMs` more of failing storage,
-//   its recovery, and `settleMs`, by default a load retry's time). Prints {answers, later: what each call answered}.
+//   its recovery, and `settleMs`, by default a load retry's time);
+//   with `againMs` the `after` calls are made all at once, and so again `againMs` later. Prints {answers, later: what each call answered}.
 import process from 'node:process';
 import { start } from './platform-kit.mjs';
 import { flush, sleep, json, NATIVE } from './dispatch-kit.mjs';
@@ -17,7 +18,7 @@ import { flush, sleep, json, NATIVE } from './dispatch-kit.mjs';
 const AFTER_PERSIST_MS = 8000;
 const {
   world, mode, activate, updates = 0, recover = false, calls = [], after = [], close = [], navigate = [], outageMs = 0,
-  settleMs = AFTER_PERSIST_MS,
+  settleMs = AFTER_PERSIST_MS, againMs = 0,
 } = JSON.parse(process.argv[2] ?? '{}');
 const fire = async ids => {
   for (const tabId of [ids ?? []].flat()) {
@@ -64,6 +65,11 @@ if (mode === 'activate') {
     await flush(10);
   }
   out.later = [];
-  for (const [action, payload] of after) out.later.push(json(await dispatch(action, payload ?? {}, NATIVE)));
+  const ask = async ([action, payload]) => json(await dispatch(action, payload ?? {}, NATIVE));
+  if (againMs) {
+    out.later.push(...await Promise.all(after.map(ask)));
+    await sleep(againMs);
+    out.later.push(...await Promise.all(after.map(ask)));
+  } else for (const call of after) out.later.push(await ask(call));
 }
 process.stdout.write(`${JSON.stringify(out)}\n`, () => process.exit(0));
