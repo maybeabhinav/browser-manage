@@ -1037,6 +1037,17 @@
    "tests": [
     "extension/test/component/services-foreign-frames.test.mjs"
    ]
+  },
+  {
+   "id": "M44f",
+   "row": "foreign frames: the warning lists every id the page's frames name",
+   "file": "extension/src/services/foreign-frames.js",
+   "find": "from.slice(0, IDS_SHOWN).join(', ')",
+   "replace": "from.join(', ')",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-foreign-frames.test.mjs"
+   ]
   }
  ],
  "removed": [
