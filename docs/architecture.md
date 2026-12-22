@@ -196,7 +196,7 @@ The invariants of the rows marked (below), one a line:
 - **C10** no API → `DebuggerUnavailableError('missing')` from every entry; subscriptions no-op
 - **C11** an attach refused by another extension's frame counts other extensions' frames (page-src
   `countForeignFrames`, read-only, isolated world, closed shadow roots included); none, a failed count or drop, or a
-  second refusal → `DebuggerUnavailableError('foreign-frame')`; else drops them and attaches once more, count, drop
+  second attach that fails for any reason → `DebuggerUnavailableError('foreign-frame')`; else drops them and attaches once more, count, drop
   and attach within one `CDP_MS`; `dropFrames: false` (the memory scan of every tab) counts nothing and drops nothing;
   a caller that may drop and joins an attach under way, or comes right after a no-drop refusal, still gets the drop
 

@@ -202,9 +202,10 @@ const endAttach = s => { s.attaching = null; s.dropFrames = false; };
  * @param {unknown} e
  * @param {Session | null} s the session whose attach this is, when a refusal over another extension's frame may drop
  *   such frames (its dropFrames says); null for the attach after a drop
+ * @param {number} [ms] how long the check of an "already attached" may take
  * @returns {Promise<void>}
  */
-async function attachFailed(tabId, raw, e, s) {
+async function attachFailed(tabId, raw, e, s, ms = CDP_MS) {
   if (isTimeout(e)) {
     // The attach can still land later, with no session here to own it (infobar stuck, no idle detach): detach it then,
     // unless a newer session for the tab exists by then (it adopts the attachment)
@@ -222,14 +223,14 @@ async function attachFailed(tabId, raw, e, s) {
   // "Another debugger is already attached"; a command only goes through an attachment that is ours, so the attachment
   // is adopted only when one does (one refused, e.g. "not attached", means someone else holds the tab)
   const d = /** @type {typeof chrome.debugger} */ (api);
-  const probe = withTimeout(d.sendCommand({ tabId }, 'Page.getNavigationHistory'), CDP_MS, 'debugger attach check');
+  const probe = withTimeout(d.sendCommand({ tabId }, 'Page.getNavigationHistory'), ms, 'debugger attach check');
   if (!(await probe.then(() => true, () => false))) throw e;
 }
 
 /**
  * Another extension's frame (a password manager's inline menu) makes Chrome refuse the attach: count such frames
  * (read-only), and only when there are some, drop them and attach once more, all within one CDP_MS. Nothing found, a
- * count or drop that fails, or a second refusal rejects with DebuggerUnavailableError, so callers take their
+ * count or drop that fails, or a second attach that fails rejects with DebuggerUnavailableError, so callers take their
  * debugger-free path.
  * @param {number} tabId
  * @param {unknown} e the refusal
@@ -254,7 +255,8 @@ async function attachDroppingForeignFrames(tabId, e) {
     throw err instanceof DebuggerUnavailableError ? err : refused();
   }
   const raw = /** @type {typeof chrome.debugger} */ (api).attach({ tabId }, DEBUGGER_VERSION);
-  return withTimeout(raw, left(), 'debugger attach').catch(e2 => attachFailed(tabId, raw, e2, null));
+  return withTimeout(raw, left(), 'debugger attach').catch(e2 => attachFailed(tabId, raw, e2, null, left()))
+    .catch(() => { throw refused(); }); // however it failed: the callers' debugger-free path still works
 }
 
 /** @param {number} tabId */
