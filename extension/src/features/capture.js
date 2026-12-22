@@ -13,6 +13,7 @@ import { MIB, clampNumber } from '../core/numbers.js';
 import { evalValue, pageCall, withDebugger } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
 import { captureVisibleTab, getWindow, requireTab } from '../platform/tabs.js';
+import { tellingDrops } from '../services/foreign-frames.js';
 import { flaglessCapture, pumpFrameAt } from '../services/paint.js';
 import { getViewportOverride, setViewport as emulate } from '../services/viewport.js';
 import { isVisibleMode } from '../services/visible.js';
@@ -84,14 +85,21 @@ const pageClip = b => ({ x: b.x + b.sx, y: b.y + b.sy, width: b.width, height: b
  * png. Every argument is checked before the debugger is asked.
  * @param {ScreenshotPayload} p
  */
-export async function screenshot(p) {
+export const screenshot = p => tellingDrops(onDrop => shoot(p, onDrop));
+
+/**
+ * @param {ScreenshotPayload} p
+ * @param {import('../platform/cdp.js').OnDrop} onDrop
+ * @returns {Promise<Record<string, any>>}
+ */
+async function shoot(p, onDrop) {
   const { tabId } = p;
   if (typeof tabId !== 'number') return fail('tabId (number) required');
   const shot = shotOf(p);
   if (isFailure(shot)) return shot;
   const viewport = getViewportOverride(tabId);
   try {
-    return await withDebugger(tabId, cmd => captureWith(tabId, cmd, shot, { tileY: p.tileY, viewport }));
+    return await withDebugger(tabId, cmd => captureWith(tabId, cmd, shot, { tileY: p.tileY, viewport }), { onDrop });
   } catch (e) {
     if (!isDebuggerUnavailable(e)) return fail(messageOf(e));
     return captureVisibleWindow(tabId, shot, e);

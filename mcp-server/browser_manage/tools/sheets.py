@@ -6,7 +6,7 @@ import csv
 import io
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -50,6 +50,8 @@ class Sheet:
     ctx: ToolContext
     args: Args
     tab_id: int
+    # What its page calls warned of (another extension's frames removed), each once
+    warnings: list[str] = field(default_factory=list)
 
 
 def _act(sh: Sheet, action: str, *, selector: str | None = None, clear: bool = False, text: str | None = None,
@@ -84,6 +86,8 @@ def _js(sh: Sheet, name: PageFnName, *fn_args: Any) -> tuple[Any, str | None]:
     r = ask(sh.ctx, "runScript", {"tabId": sh.tab_id, "code": js_call(name, *fn_args)}, sh.args)
     if isinstance(r, Failed):
         return None, text_of(r)
+    if (warned := r.get("warning")) and warned not in sh.warnings:
+        sh.warnings.append(warned)
     return r.get("result"), None
 
 
@@ -324,6 +328,7 @@ def browser_sheets_write(args: Args, ctx: ToolContext) -> Content:
     report = {ref: {"value": cells[ref], "read_back": progress.got.get(ref, ""), "landed": ref not in pending,
                     **(stops[ref] if ref in stops and ref in pending else {})} for ref in cells}
     summary = _summary(cells, progress, filter_on is True)
-    details = text(json.dumps({"ok": not pending, "filter_on": filter_on is True, "cells": report}))
+    warned = {"warnings": sh.warnings} if sh.warnings else {}
+    details = text(json.dumps({"ok": not pending, "filter_on": filter_on is True, "cells": report, **warned}))
     # A cell that didn't land fails the call (batch stops on it, MCP isError); the report stays the same
     return Failed([text(f"Error: {summary}"), details]) if pending else [text(summary), details]

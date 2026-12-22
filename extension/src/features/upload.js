@@ -7,6 +7,7 @@ import { UPLOAD_FALLBACK_MAX, UPLOAD_PAUSE_MS } from '../gen/contract.js';
 import { NOT_SCRIPTABLE, fail, isDebuggerUnavailable, messageOf, unavailableReason } from '../core/errors.js';
 import { pageCall, withDebugger } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
+import { tellingDrops } from '../services/foreign-frames.js';
 import { actionTimeout } from '../services/navigation.js';
 import { reportAround } from '../services/report.js';
 import { targetSelector } from '../services/targets.js';
@@ -24,21 +25,23 @@ export async function uploadFiles(p) {
   const { tabId } = p;
   if (typeof tabId !== 'number') return fail('tabId (number) required');
   const opts = { nav: false, timeoutMs: actionTimeout(p), target: targetSelector(p) ?? null, actionKeys: false };
-  return reportAround(tabId, { ...p, action: 'upload' }, () => setFiles(tabId, p), { ...opts, pause: UPLOAD_PAUSE_MS });
+  return tellingDrops(onDrop => reportAround(tabId, { ...p, action: 'upload' }, () => setFiles(tabId, p, onDrop),
+    { ...opts, pause: UPLOAD_PAUSE_MS }));
 }
 
 /**
  * The step that sets the files: through the debugger, else the in-page fallback.
  * @param {number} tabId
  * @param {UploadFilesPayload} p
+ * @param {import('../platform/cdp.js').OnDrop} onDrop
  */
-async function setFiles(tabId, p) {
+async function setFiles(tabId, p, onDrop) {
   const selector = targetSelector(p);
   if (!selector) return fail('upload needs ref or selector of the file input');
   if (!Array.isArray(p.paths) || !p.paths.length) return fail('paths required');
   let reason;
   try {
-    return await withDebugger(tabId, cmd => viaDebugger(cmd, selector, p.paths));
+    return await withDebugger(tabId, cmd => viaDebugger(cmd, selector, p.paths), { onDrop });
   } catch (e) {
     if (!isDebuggerUnavailable(e)) return fail(messageOf(e));
     reason = unavailableReason(e);

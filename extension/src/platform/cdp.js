@@ -12,10 +12,11 @@ import { runInFrames } from './scripting.js';
 
 /** @typedef {(method: string, params?: object, ms?: number, label?: string) => Promise<any>} Cmd */
 /** @typedef {{ type: string, message?: string, url?: string }} Dialog */
+/** @typedef {(ids: string[]) => void} OnDrop told of the frames dropped: the id of the extension each was from */
 /**
  * @typedef {{ tabId: number, refs: number, pinners: Set<string>, attached: boolean,
  *   attaching: Promise<void> | null, idleTimer: ReturnType<typeof setTimeout> | undefined,
- *   dropAfter: boolean, dropFrames: boolean }} Session (dropFrames: whether a caller of the attach under way may drop
+ *   dropAfter: boolean, droppers: Set<OnDrop> }} Session (droppers: the callers of the attach under way that may drop
  *   other extensions' frames, C11)
  */
 
@@ -138,7 +139,7 @@ function sessionFor(tabId) {
   if (!s) {
     s = {
       tabId, refs: 0, pinners: new Set(), attached: false, attaching: null, idleTimer: undefined, dropAfter: false,
-      dropFrames: false,
+      droppers: new Set(),
     };
     sessions.set(tabId, s);
   }
@@ -147,9 +148,9 @@ function sessionFor(tabId) {
 
 /**
  * @param {number} tabId
- * @param {boolean} [dropFrames] whether a refusal over another extension's frame may drop such frames (C11)
+ * @param {OnDrop} [onDrop] given: a refusal over another extension's frame may drop such frames, and tells it (C11)
  */
-async function acquire(tabId, dropFrames = true) {
+async function acquire(tabId, onDrop) {
   if (!api) throw missing();
   await reconciled;
   const s = sessionFor(tabId);
@@ -158,7 +159,7 @@ async function acquire(tabId, dropFrames = true) {
   try {
     if (!s.attached) {
       // A caller joining an attach under way can still allow the drop: the refusal reads it when it comes
-      s.dropFrames ||= dropFrames;
+      if (onDrop) s.droppers.add(onDrop);
       s.attaching ||= attach(s);
       await s.attaching;
     }
@@ -192,7 +193,7 @@ function attach(s) {
 }
 
 /** @param {Session} s */
-const endAttach = s => { s.attaching = null; s.dropFrames = false; };
+const endAttach = s => { s.attaching = null; s.droppers = new Set(); };
 
 /**
  * An attach that failed: resolves when the attachment is ours after all, else rejects (a foreign frame as
@@ -201,7 +202,7 @@ const endAttach = s => { s.attaching = null; s.dropFrames = false; };
  * @param {Promise<unknown>} raw the attach itself, which may still land
  * @param {unknown} e
  * @param {Session | null} s the session whose attach this is, when a refusal over another extension's frame may drop
- *   such frames (its dropFrames says); null for the attach after a drop
+ *   such frames (its droppers say); null for the attach after a drop
  * @param {number} [ms] how long the check of an "already attached" may take
  * @returns {Promise<void>}
  */
@@ -213,7 +214,7 @@ async function attachFailed(tabId, raw, e, s, ms = CDP_MS) {
     throw e;
   }
   if (FOREIGN_FRAME_RE.test(messageOf(e))) {
-    if (s?.dropFrames) return attachDroppingForeignFrames(tabId, e);
+    if (s?.droppers.size) return attachDroppingForeignFrames(tabId, e, s.droppers);
     // The frames stay: free the slot now, so a caller that may drop and comes from here on attaches on its own
     if (s) endAttach(s);
     throw new DebuggerUnavailableError('foreign-frame', messageOf(e));
@@ -231,12 +232,13 @@ async function attachFailed(tabId, raw, e, s, ms = CDP_MS) {
  * Another extension's frame (a password manager's inline menu) makes Chrome refuse the attach: count such frames
  * (read-only), and only when there are some, drop them and attach once more, all within one CDP_MS. Nothing found, a
  * count or drop that fails, or a second attach that fails rejects with DebuggerUnavailableError, so callers take their
- * debugger-free path.
+ * debugger-free path. The droppers are told as soon as frames went, whatever the second attach then does.
  * @param {number} tabId
  * @param {unknown} e the refusal
+ * @param {Set<OnDrop>} droppers
  * @returns {Promise<void>}
  */
-async function attachDroppingForeignFrames(tabId, e) {
+async function attachDroppingForeignFrames(tabId, e, droppers) {
   const deadline = Date.now() + CDP_MS;
   const left = () => Math.max(1, deadline - Date.now());
   const refused = () => new DebuggerUnavailableError('foreign-frame', messageOf(e));
@@ -248,7 +250,8 @@ async function attachDroppingForeignFrames(tabId, e) {
     const found = await inFrames(countForeignFrames);
     if (!found.some(n => n > 0)) throw refused();
     inTime();
-    await inFrames(dropForeignFrames);
+    const ids = (await inFrames(dropForeignFrames)).flatMap(r => r ?? []);
+    if (ids.length) droppers.forEach(told => told(ids));
     inTime();
   } catch (err) {
     // A tab that takes no scripts, or a count or drop that failed or ran out of time: the refusal stands
@@ -309,16 +312,17 @@ onDetach(({ tabId }) => {
  * detaches right after (bulk scans); any timeout drops the session at its last release, so a hung command dies with
  * it (a pinned session at its last unpin: detaching would take the pin owner's state with it). A dialog known to be
  * open fails the call at once with what it says, unless allowDialog (the call that handles it); a timeout with a
- * dialog open is reported as that dialog and keeps the session, so the dialog can be answered. dropFrames=false: an
- * attach refused over another extension's frame leaves the frame alone (a scan of tabs the caller didn't name).
+ * dialog open is reported as that dialog and keeps the session, so the dialog can be answered. onDrop: an
+ * attach refused over another extension's frame may remove such frames, and tells onDrop; without it they stay (calls
+ * that only read or watch the page).
  * @template T
  * @param {number} tabId
  * @param {(cmd: Cmd) => Promise<T>} fn
- * @param {{ keep?: boolean, allowDialog?: boolean, dropFrames?: boolean }} [opts]
+ * @param {{ keep?: boolean, allowDialog?: boolean, onDrop?: OnDrop }} [opts]
  * @returns {Promise<T>}
  */
-export async function withDebugger(tabId, fn, { keep = true, allowDialog = false, dropFrames = true } = {}) {
-  const s = await acquire(tabId, dropFrames);
+export async function withDebugger(tabId, fn, { keep = true, allowDialog = false, onDrop } = {}) {
+  const s = await acquire(tabId, onDrop);
   const d = /** @type {typeof chrome.debugger} */ (api);
   /** @type {Cmd} */
   const cmd = (method, params, ms = CDP_MS, label = method) =>

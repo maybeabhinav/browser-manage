@@ -16,7 +16,7 @@ from .schemas import TAB_ID, schema
 # A JSON string literal cut short can end inside an escape (é): up to this many trailing chars are dropped to parse it
 ESCAPE_MAX = 6
 # The result keys a file write reports beside path, bytes and type
-WRITE_KEYS = ("woke", "truncated", "length", "mode")
+WRITE_KEYS = ("woke", "truncated", "length", "mode", "warning")
 
 
 def _info(ctx: ToolContext, args: Args) -> Content:
@@ -61,7 +61,8 @@ def run_script(args: Args, ctx: ToolContext) -> Content:
     if out_path:
         return _write_result(ctx, result, out_path, args.get("out_encoding") or "text", overwrite)
     if args.get("raw"):
-        return _raw(result)
+        warned = [text(f"[warning: {result['warning']}]")] if result.get("warning") else []
+        return [*_raw(result), *warned]
     return as_json({**result, "hint": "rerun with out_path=/abs/file"} if result.get("truncated") else result)
 
 

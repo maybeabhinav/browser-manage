@@ -65,7 +65,7 @@
     "payload": {"tabId": "int", "code": "str", "timeoutMs": "int?", "full": "bool?"},
     "reply": {"is": "obj", "fields": {
       "result": "any?", "type": "str?", "truncated": "bool?", "length": "int?", "woke": "str?", "unserializable": "bool?",
-      "mode": "str?"}}
+      "mode": "str?", "warning": "str?"}}
   },
   "getScriptInfo": {
     "source": "native", "inPage": false, "resend": "safe", "focus": null,

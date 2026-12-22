@@ -23,9 +23,10 @@ import { onTabEvent, requireTab } from '../platform/tabs.js';
 import { pageEval } from '../gen/page.js';
 
 /** @typedef {import('../platform/cdp.js').Cmd} Cmd */
+/** @typedef {import('../platform/cdp.js').OnDrop} OnDrop */
 /** @typedef {import('../core/errors.js').Failure} Failure */
 /** @typedef {(host: string) => boolean} Allowed */
-/** @typedef {{ timeoutMs: number, allowed: Allowed, cap: number, away: () => boolean }} Run */
+/** @typedef {{ timeoutMs: number, allowed: Allowed, cap: number, away: () => boolean, onDrop?: OnDrop }} Run */
 
 // Wake: probes after the wake call, each bounded; a probe that never answers means frozen
 const WAKE_PROBES = 4;
@@ -139,8 +140,9 @@ function hostOf(tab) {
  * @param {unknown} code
  * @param {number} timeoutMs
  * @param {number} [cap]
+ * @param {OnDrop} [onDrop] given: the run may remove other extensions' frames that block the debugger, and tells it
  */
-export async function runScriptCapped(tabId, code, timeoutMs, cap = SCRIPT_RESULT_CAP) {
+export async function runScriptCapped(tabId, code, timeoutMs, cap = SCRIPT_RESULT_CAP, onDrop = undefined) {
   if (typeof tabId !== 'number' || typeof code !== 'string' || !code) {
     return fail('tabId (number) and code (non-empty string) required');
   }
@@ -157,7 +159,7 @@ export async function runScriptCapped(tabId, code, timeoutMs, cap = SCRIPT_RESUL
   const watch = watchHost(tabId, allowed);
   let out;
   try {
-    out = await evaluateIn(tabId, code, { timeoutMs, allowed, cap, away: watch.away });
+    out = await evaluateIn(tabId, code, { timeoutMs, allowed, cap, away: watch.away, onDrop });
   } finally {
     watch.stop();
   }
@@ -281,7 +283,7 @@ function evalWithDebugger(tabId, code, run) {
     if (run.away()) throw new Error(NAVIGATED);
     const out = await scriptOutcome(tabId, cmd, code, run);
     return woke && !isFailure(out) ? { ...out, woke: WOKE } : out;
-  });
+  }, { onDrop: run.onDrop });
 }
 
 /**

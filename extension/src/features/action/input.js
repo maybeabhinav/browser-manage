@@ -38,11 +38,13 @@ export const DRIVERS = {
  * the DOM fallback where the debugger is refused or missing.
  * @param {number} tabId
  * @param {Query} q
+ * @param {import('../../platform/cdp.js').OnDrop} [onDrop]
  */
-export async function runInput(tabId, q) {
+export async function runInput(tabId, q, onDrop) {
   let refused;
   try {
-    return await withDebugger(tabId, cmd => raceDialog(tabId, q.action, stop => viaDebugger(tabId, q, cmd, stop)));
+    return await withDebugger(tabId, cmd => raceDialog(tabId, q.action, stop => viaDebugger(tabId, q, cmd, stop)),
+      { onDrop });
   } catch (e) {
     if (!isDebuggerUnavailable(e)) return fail(messageOf(e));
     refused = e;

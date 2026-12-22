@@ -106,6 +106,8 @@ export function countForeignFrames(own) {
   // shared helpers (generated from page-src/lib)
   // Elements that load a document of their own, and where its URL is
   const FRAME_URL = { iframe: 'src', frame: 'src', embed: 'src', object: 'data' };
+  // The URL a frame element was given, or '' (any other element)
+  const frameUrl = el => (FRAME_URL[el.localName] ? String(el[FRAME_URL[el.localName]] ?? '') : '');
   // Other extensions' frames in this frame, closed shadow roots included. own: this extension's origin
   // (chrome-extension://<id>/), whose frames are left alone. A frame sent to another extension's page without its URL
   // attribute saying so (about:blank, then a navigation) is not found
@@ -114,8 +116,8 @@ export function countForeignFrames(own) {
     const found = [];
     const walk = root => {
       for (const el of root.querySelectorAll('*')) {
-        const url = FRAME_URL[el.localName] && String(el[FRAME_URL[el.localName]] ?? '');
-        if (url && url.startsWith('chrome-extension://') && !url.startsWith(own)) found.push(el);
+        const url = frameUrl(el);
+        if (url.startsWith('chrome-extension://') && !url.startsWith(own)) found.push(el);
         // openOrClosedShadowRoot throws for an element that can't host a shadow root (an SVG element, say)
         const shadow = el instanceof HTMLElement ? (dom ? dom.openOrClosedShadowRoot(el) : el.shadowRoot) : null;
         if (shadow) walk(shadow);
@@ -128,11 +130,13 @@ export function countForeignFrames(own) {
   return foreignFrames(own).length;
 }
 
-// Remove them; how many went
+// Remove them; the id of the extension each one was from
 export function dropForeignFrames(own) {
   // shared helpers (generated from page-src/lib)
   // Elements that load a document of their own, and where its URL is
   const FRAME_URL = { iframe: 'src', frame: 'src', embed: 'src', object: 'data' };
+  // The URL a frame element was given, or '' (any other element)
+  const frameUrl = el => (FRAME_URL[el.localName] ? String(el[FRAME_URL[el.localName]] ?? '') : '');
   // Other extensions' frames in this frame, closed shadow roots included. own: this extension's origin
   // (chrome-extension://<id>/), whose frames are left alone. A frame sent to another extension's page without its URL
   // attribute saying so (about:blank, then a navigation) is not found
@@ -141,8 +145,8 @@ export function dropForeignFrames(own) {
     const found = [];
     const walk = root => {
       for (const el of root.querySelectorAll('*')) {
-        const url = FRAME_URL[el.localName] && String(el[FRAME_URL[el.localName]] ?? '');
-        if (url && url.startsWith('chrome-extension://') && !url.startsWith(own)) found.push(el);
+        const url = frameUrl(el);
+        if (url.startsWith('chrome-extension://') && !url.startsWith(own)) found.push(el);
         // openOrClosedShadowRoot throws for an element that can't host a shadow root (an SVG element, say)
         const shadow = el instanceof HTMLElement ? (dom ? dom.openOrClosedShadowRoot(el) : el.shadowRoot) : null;
         if (shadow) walk(shadow);
@@ -154,7 +158,7 @@ export function dropForeignFrames(own) {
   // end of shared helpers
   const frames = foreignFrames(own);
   for (const f of frames) f.remove();
-  return frames.length;
+  return frames.map(f => frameUrl(f).split('/')[2]);
 }
 
 // type's target: focus it and report whether it really holds focus and takes text (self-contained: runs in the page)
