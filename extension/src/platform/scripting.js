@@ -53,7 +53,8 @@ export async function runInPage(tabId, fn, args = [], opts = {}) {
 export async function runInFrames(tabId, fn, args = [], { ms = CDP_MS, world = 'MAIN', now = false } = {}) {
   const target = { tabId, allFrames: true };
   const func = /** @type {any} */ (fn);
-  const injected = chrome.scripting.executeScript({ target, world, func, args, ...(now && { injectImmediately: true }) });
+  const when = now ? { injectImmediately: true } : {};
+  const injected = chrome.scripting.executeScript({ target, world, func, args, ...when });
   const rs = await withTimeout(injected, ms, 'executeScript');
   return rs.map(r => r?.result);
 }

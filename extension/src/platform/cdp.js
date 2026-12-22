@@ -16,8 +16,9 @@ import { runInFrames } from './scripting.js';
 /**
  * @typedef {{ tabId: number, refs: number, pinners: Set<string>, attached: boolean,
  *   attaching: Promise<void> | null, idleTimer: ReturnType<typeof setTimeout> | undefined,
- *   dropAfter: boolean, droppers: Set<OnDrop> }} Session (droppers: the callers of the attach under way that may drop
- *   other extensions' frames, C11)
+ *   dropAfter: boolean, droppers: Set<OnDrop>,
+ *   attachBy: number }} Session (droppers: the callers of the attach under way that may drop
+ *   other extensions' frames, C11; attachBy: when that attach, a drop and second try included, must have ended)
  */
 
 // --- The debugger API, or its absence ---
@@ -139,7 +140,7 @@ function sessionFor(tabId) {
   if (!s) {
     s = {
       tabId, refs: 0, pinners: new Set(), attached: false, attaching: null, idleTimer: undefined, dropAfter: false,
-      droppers: new Set(),
+      droppers: new Set(), attachBy: 0,
     };
     sessions.set(tabId, s);
   }
@@ -178,6 +179,7 @@ async function acquire(tabId, onDrop) {
 function attach(s) {
   const { tabId } = s;
   const d = /** @type {typeof chrome.debugger} */ (api);
+  s.attachBy = Date.now() + CDP_MS;
   const raw = d.attach({ tabId }, DEBUGGER_VERSION);
   // Bounded: an attach that never settles (tab mid-navigation, busy renderer) would hang the whole command
   const attaching = withTimeout(raw, CDP_MS, 'debugger attach')
@@ -214,7 +216,7 @@ async function attachFailed(tabId, raw, e, s, ms = CDP_MS) {
     throw e;
   }
   if (FOREIGN_FRAME_RE.test(messageOf(e))) {
-    if (s?.droppers.size) return attachDroppingForeignFrames(tabId, e, s.droppers);
+    if (s?.droppers.size) return attachDroppingForeignFrames(s, e);
     // The frames stay: free the slot now, so a caller that may drop and comes from here on attaches on its own
     if (s) endAttach(s);
     throw new DebuggerUnavailableError('foreign-frame', messageOf(e));
@@ -230,16 +232,16 @@ async function attachFailed(tabId, raw, e, s, ms = CDP_MS) {
 
 /**
  * Another extension's frame (a password manager's inline menu) makes Chrome refuse the attach: count such frames
- * (read-only), and only when there are some, drop them and attach once more, all within one CDP_MS. Nothing found, a
- * count or drop that fails, or a second attach that fails rejects with DebuggerUnavailableError, so callers take their
- * debugger-free path. The droppers are told as soon as frames went, whatever the second attach then does.
- * @param {number} tabId
+ * (read-only), and only when there are some, drop them and attach once more, all within the first attach's CDP_MS (the
+ * server's IPC waits count one per attach: BU1). Nothing found, a count or drop that fails, or a second attach that
+ * fails rejects with DebuggerUnavailableError, so callers take their debugger-free path. The droppers are told as soon
+ * as frames went, whatever the second attach then does.
+ * @param {Session} s the session whose attach was refused
  * @param {unknown} e the refusal
- * @param {Set<OnDrop>} droppers
  * @returns {Promise<void>}
  */
-async function attachDroppingForeignFrames(tabId, e, droppers) {
-  const deadline = Date.now() + CDP_MS;
+async function attachDroppingForeignFrames(s, e) {
+  const { tabId, droppers, attachBy: deadline } = s;
   const left = () => Math.max(1, deadline - Date.now());
   const refused = () => new DebuggerUnavailableError('foreign-frame', messageOf(e));
   // Nothing more is started once the time is up: no drop, no second attach
