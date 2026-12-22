@@ -700,7 +700,7 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M76 | viewport: a failed clear leaves touch emulation on | | |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
-equivalent, with the reason. A new mutant takes the next free number (M70; round 8 reserved M60-M69 for its extension fixes); IDs never reuse an invariant's (C1, C2…).
+equivalent, with the reason. A new mutant takes the next free number (M77); IDs never reuse an invariant's (C1, C2…).
 Round 7's extension mutants are named after the rescore item each guards (`R7J1` for J-1, `R7M6` for md6, …).
 A mutant that survives blocks the merge; an equivalent mutant is removed from the list with a one-line reason.
 
