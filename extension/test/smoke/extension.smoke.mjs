@@ -129,7 +129,13 @@ const alive = pid => { try { process.kill(pid, 0); return true; } catch { return
 // The fixture page of the page action: a button whose click sets the title
 const FIXTURE = '<!doctype html><title>smoke fixture</title><p>smoke fixture page</p>'
   + '<button id="go" onclick="document.title = \'clicked\'">Go</button>';
-const site = http.createServer((_, res) => { res.setHeader('content-type', 'text/html'); res.end(FIXTURE); });
+// A page whose subframe never finishes loading (its request is never answered)
+const LOADING = '<!doctype html><title>loading fixture</title><iframe src="/never"></iframe>';
+const site = http.createServer((req, res) => {
+  if (req.url === '/never') return;
+  res.setHeader('content-type', 'text/html');
+  res.end(req.url === '/loading.html' ? LOADING : FIXTURE);
+});
 await new Promise(res => site.listen(0, '127.0.0.1', res));
 const fixtureUrl = `http://127.0.0.1:${site.address().port}/fixture.html`;
 let hostPid = null;
@@ -203,6 +209,21 @@ try {
   assert.ok(via.page.text?.ok?.title === 'clicked' && via.page.text.ok.text.includes('smoke fixture page'), JSON.stringify(via.page));
   assert.strictEqual(await fixtureEval('document.title'), 'clicked');
 
+  // C11 on a page with a subframe that never loads: counting other extensions' frames doesn't wait for it. Only Chrome's
+  // own executeScript has that wait, so it's checked here, from the popup page (the extension's modules, its permissions)
+  const count = await evaluate(`(async () => {
+    const { runInFrames } = await import('/src/platform/scripting.js');
+    const { countForeignFrames } = await import('/src/gen/page.js');
+    const tab = await chrome.tabs.create({ url: ${JSON.stringify(new URL('/loading.html', fixtureUrl).href)}, active: false });
+    const ready = () => chrome.scripting.executeScript({ target: { tabId: tab.id }, injectImmediately: true,
+      func: () => !!document.querySelector('iframe') }).then(r => r[0].result, () => false);
+    while (!await ready()) await new Promise(r => setTimeout(r, 50));
+    const ask = now => runInFrames(tab.id, countForeignFrames, [location.origin + '/'], { world: 'ISOLATED', ms: 3000, now })
+      .then(counts => counts[0], e => e.message);
+    return { now: await ask(true), waiting: await ask(false) };
+  })()`);
+  assert.deepStrictEqual(count, { now: 0, waiting: 'executeScript timed out after 3000ms' });
+
   // Chrome goes away: the host sees EOF, exits, and takes its socket and registry entry with it
   chrome.kill('SIGKILL');
   await until('the host to exit after Chrome', async () => !alive(hostPid), 10000);
@@ -212,7 +233,7 @@ try {
   console.log(`extension.smoke OK (${worker.url.replace(origin, '')}${process.env.EXT_DIR ? ` from ${EXT}` : ''}; popup page: ping, `
     + `getTabs (${tabs.length}), getDecisionLog, render; native host ${HOST.replace(`${REPO}/`, '')} ${via.key}: ping, getTabs `
     + `(${via.tabs.ok.length}), action click (${via.page.click.ok.mode ?? 'ok'}) + getPageText on a fixture page through `
-    + 'transport.client; cleaned up on exit)');
+    + 'transport.client; [C11] frames counted while one still loads; cleaned up on exit)');
 } catch (e) {
   let hostLog = '';
   try { hostLog = readFileSync(join(tm, 'tab-manager-host.log'), 'utf8').slice(-2000); } catch { /* swallow: no log yet */ }
