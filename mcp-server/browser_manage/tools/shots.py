@@ -177,6 +177,9 @@ def _tiles(ctx: ToolContext, req: ShotRequest, first: ScreenshotReply, path: str
         out.append(image(shot["data"], req.mime()))
         saved = err or f"{tile_path} ({kb} KB)"
         lines.append(f"tile {n}: y {shot['tileY']}-{shot['tileY'] + shot['tileHeight']} → {saved}")
+        # Each once: a warning is one tile's (other extensions' frames go on the first), not only the last one's
+        if (warning := shot.get("warning")) and f"warning: {warning}" not in lines:
+            lines.append(f"warning: {warning}")
         if err:
             break
         shot, stop = _next_tile(ctx, req, shot, n, page_height, lines)

@@ -249,6 +249,22 @@ def check_removed_frames_reported() -> None:
     print("PASS [tool] removed frames are reported by run_script (plain, raw, out_path) and once by sheets_write")
 
 
+def check_tiles_keep_warnings() -> None:
+    """[tool] A tiled full page keeps its tiles' warnings in the summary, each once: frames are removed on the first tile only."""
+    removed, scroll = "removed 1 frame(s) of other extensions (aaaa)", "the page is left scrolled"
+
+    def tile(p: dict[str, Any]) -> dict[str, Any]:
+        """One 1000px tile of a 3000px page; the first says what it removed, the later ones another warning."""
+        y = p.get("tileY") or 0
+        return {"data": "/9j/2Q==", "format": "jpeg", "fullPage": True, "truncated": True, "pageHeight": 3000, "tileY": y, "tileHeight": 1000,
+                "warning": scroll if y else removed}
+    content, failed = kit.run("browser_screenshot", {"tab_id": 5, "full_page": True, "tile": True, "profile": "work"}, kit.fake(("screenshot", tile)))
+    lines = content[-1].split("\n")
+    assert not failed and lines[0] == "Full page 3000px in 3 tile(s):", content[-1]
+    assert [ln for ln in lines if ln.startswith("warning: ")] == [f"warning: {removed}", f"warning: {scroll}"], lines
+    print("PASS [tool] a tiled full page lists its tiles' warnings, each once")
+
+
 def check_sheets_aborts_not_retried() -> None:
     """[tool] M21: a cell whose selection can't be confirmed is aborted and never retried; a value that didn't land is retried once."""
     sheet = Sheet(jumps={"B2": "B3"}, lose_once={"D4"})
@@ -492,7 +508,7 @@ def main() -> None:
     """Run every check."""
     kit.checks(check_grouped_kept, check_signin_by_segment, check_pr_status_via_gh, check_unknown_prs_warned, check_odd_debug_rows, check_search_names_failed_profiles,
                check_list_profiles_hides_wire_fields,
-               check_removed_frames_reported, check_sheets_lands_and_waits, check_sheets_aborts_not_retried, check_sheets_refs_fullmatch, check_sheets_read_back_rules,
+               check_removed_frames_reported, check_tiles_keep_warnings, check_sheets_lands_and_waits, check_sheets_aborts_not_retried, check_sheets_refs_fullmatch, check_sheets_read_back_rules,
                check_wait_for_slices, check_open_tabs_grouping_failure, check_out_path_checked_first, check_data_url_without_comma,
                check_download_folder_names, check_download_folder_policy_first, check_cancelled_calls_stop, check_cancelled_sheets_cleans_up, check_create_group_odd_rows, check_sheets_dialog_without_text)
 
