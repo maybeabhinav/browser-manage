@@ -229,6 +229,26 @@ def check_sheets_lands_and_waits() -> None:
     print(f"PASS [tool] Sheets: cells land and read back; every typing step waits 2 x ACTION_S + LOAD_WAIT_S ({2 * ACTION_S + LOAD_WAIT_S}s) as BASE")
 
 
+def check_removed_frames_reported() -> None:
+    """[tool] A run_script warning (other extensions' frames removed) reaches the agent: plain, raw, out_path and sheets."""
+    warning = "removed 1 frame(s) of other extensions (aaaa) so the debugger could attach; that extension may add them back"
+    ext = kit.fake(("runScript", {"result": "v", "type": "string", "warning": warning}))
+    args = {"tab_id": 5, "code": "1", "profile": "work"}
+    content, _ = kit.run("browser_run_script", args, ext)
+    assert json.loads(content[0])["warning"] == warning, content
+    content, _ = kit.run("browser_run_script", {**args, "raw": True}, ext)
+    assert content == ["v", f"[warning: {warning}]"], content
+    with tempfile.TemporaryDirectory() as d:
+        content, failed = kit.run("browser_run_script", {**args, "out_path": os.path.join(os.path.realpath(d), "r.txt")}, ext)
+        assert not failed and json.loads(content[0])["warning"] == warning, content
+    sheet = Sheet()
+    script = sheet.script
+    sheet.script = lambda p: {**script(p), "warning": warning}  # type: ignore[method-assign]
+    content, failed, _ = sheets(sheet, {"B2": "hi"})
+    assert not failed and json.loads(content[1])["warnings"] == [warning], content
+    print("PASS [tool] removed frames are reported by run_script (plain, raw, out_path) and once by sheets_write")
+
+
 def check_sheets_aborts_not_retried() -> None:
     """[tool] M21: a cell whose selection can't be confirmed is aborted and never retried; a value that didn't land is retried once."""
     sheet = Sheet(jumps={"B2": "B3"}, lose_once={"D4"})
@@ -472,7 +492,7 @@ def main() -> None:
     """Run every check."""
     kit.checks(check_grouped_kept, check_signin_by_segment, check_pr_status_via_gh, check_unknown_prs_warned, check_odd_debug_rows, check_search_names_failed_profiles,
                check_list_profiles_hides_wire_fields,
-               check_sheets_lands_and_waits, check_sheets_aborts_not_retried, check_sheets_refs_fullmatch, check_sheets_read_back_rules,
+               check_removed_frames_reported, check_sheets_lands_and_waits, check_sheets_aborts_not_retried, check_sheets_refs_fullmatch, check_sheets_read_back_rules,
                check_wait_for_slices, check_open_tabs_grouping_failure, check_out_path_checked_first, check_data_url_without_comma,
                check_download_folder_names, check_download_folder_policy_first, check_cancelled_calls_stop, check_cancelled_sheets_cleans_up, check_create_group_odd_rows, check_sheets_dialog_without_text)
 

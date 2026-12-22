@@ -218,6 +218,7 @@ export const ACTIONS = deepFreeze({
         "woke": "str?",
         "unserializable": "bool?",
         "mode": "str?",
+        "warning": "str?",
       },
     },
   },
@@ -983,6 +984,7 @@ export const RULES = deepFreeze({
     "failed",
     "hog_count",
     "scroll",
+    "warning",
   ],
 });
 // The native-messaging protocol version identify carries (architecture.md §1.1, decision D2): RULES.wireProtocol

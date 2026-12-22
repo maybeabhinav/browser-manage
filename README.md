@@ -334,6 +334,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `extension/test/component/platform-store.test.mjs` | js | platform/store.js (architecture.md §2.1 L1, §3.3) on FakeChrome: the one owner of chrome.storage. |
 | `extension/test/component/platform-tabs.test.mjs` | js | platform/tabs.js (architecture.md §2.1 L1, §3.6) on FakeChrome: the one owner of chrome.tabs, chrome.windows and chrome.tabGroups. |
 | `extension/test/component/services-dialog.test.mjs` | js | services/dialog.js (architecture.md §2.1 L2) on FakeChrome: JS dialogs around browser_action. |
+| `extension/test/component/services-foreign-frames.test.mjs` | js | services/foreign-frames.js through dispatch on FakeChrome: which calls may remove another extension's frames when they block the debugger (platform/cdp.js C11), and that each of those says so (FF1). |
 | `extension/test/component/services-loader.test.mjs` | js | services/loader.js (architecture.md §2.1 L2, §3.7) on FakeChrome: ensureLoaded(tabId) loads a tab the browser discarded or never loaded since its restart, one tab at a time browser-wide (attaching to many unloaded tabs at once stalled the owner's 150-tab browser), and answers BASE's note, or null when there was nothing to load. |
 | `extension/test/component/services-navigation.test.mjs` | js | services/navigation.js (architecture.md §2.1 L2) on FakeChrome: the wait after a navigation. |
 | `extension/test/component/services-observe.test.mjs` | js | services/observe.js (architecture.md §2.1 L2) on FakeChrome: watching a tab around an action. |

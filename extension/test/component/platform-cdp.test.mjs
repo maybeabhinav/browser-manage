@@ -368,12 +368,15 @@ await check('[E3] an attach refused by another extension\'s frame rejects with D
   assert.strictEqual(await cdp.withDebugger(25, async () => 'retried'), 'retried', 'a later call does not try the attach again');
 });
 
+// A caller that may drop other extensions' frames (what it's told is checked on its own below)
+const MAY = { onDrop: () => {} };
+
 await check('[C11] an attach refused by another extension\'s frame drops such frames and attaches once more', async () => {
   world.errors = { 'debugger.attach': { $seq: [FOREIGN_FRAME, null] } };
   world.page.countForeignFrames = 1;
   const i = fake.log.length;
   try {
-    assert.strictEqual(await cdp.withDebugger(27, cmd => cmd('Runtime.enable').then(() => 'ran')), 'ran');
+    assert.strictEqual(await cdp.withDebugger(27, cmd => cmd('Runtime.enable').then(() => 'ran'), MAY), 'ran');
   } finally {
     delete world.errors;
     delete world.page.countForeignFrames;
@@ -389,7 +392,7 @@ await check('[C11] ... no foreign frame found: nothing dropped, no second attach
   world.errors = { 'debugger.attach': FOREIGN_FRAME };
   const i = fake.log.length;
   try {
-    assert.strictEqual((await outcome(cdp.withDebugger(31, async () => 'never'))).error?.reason, 'foreign-frame');
+    assert.strictEqual((await outcome(cdp.withDebugger(31, async () => 'never', MAY))).error?.reason, 'foreign-frame');
   } finally {
     delete world.errors;
   }
@@ -402,7 +405,7 @@ await check('[C11] ... a drop that fails: DebuggerUnavailableError (callers fall
   world.page.countForeignFrames = 1;
   world.page.dropForeignFrames = { $throw: 'Frame with ID 0 was removed.' };
   try {
-    assert.strictEqual((await outcome(cdp.withDebugger(32, async () => 'never'))).error?.reason, 'foreign-frame');
+    assert.strictEqual((await outcome(cdp.withDebugger(32, async () => 'never', MAY))).error?.reason, 'foreign-frame');
   } finally {
     delete world.errors;
     delete world.page.countForeignFrames;
@@ -411,12 +414,12 @@ await check('[C11] ... a drop that fails: DebuggerUnavailableError (callers fall
   assert.strictEqual(attaches(32), 1);
 });
 
-await check('[C11] ... dropFrames=false (a scan of tabs no one named): the frames are not even counted', async () => {
+await check('[C11] ... a caller without onDrop (one that only reads, a pin, a scan): the frames are not even counted', async () => {
   world.errors = { 'debugger.attach': FOREIGN_FRAME };
   world.page.countForeignFrames = 1;
   const i = fake.log.length;
   try {
-    const r = await outcome(cdp.withDebugger(33, async () => 'never', { dropFrames: false }));
+    const r = await outcome(cdp.withDebugger(33, async () => 'never'));
     assert.strictEqual(r.error?.reason, 'foreign-frame');
   } finally {
     delete world.errors;
@@ -431,8 +434,8 @@ await check('[C11] ... a caller that may drop, joining an attach started by one 
   const i = fake.log.length;
   fake.hold('debugger.attach');
   try {
-    const scan = outcome(cdp.withDebugger(34, async () => 'never', { dropFrames: false }));
-    const named = outcome(cdp.withDebugger(34, async () => 'never'));
+    const scan = outcome(cdp.withDebugger(34, async () => 'never'));
+    const named = outcome(cdp.withDebugger(34, async () => 'never', MAY));
     await flush();
     fake.release('debugger.attach');
     await Promise.all([scan, named]);
@@ -452,11 +455,11 @@ await check('[C11] ... a caller that may drop and joins right after a no-drop re
       const tab = 45 + k;
       const i = fake.log.length;
       fake.hold('debugger.attach');
-      const scan = outcome(cdp.withDebugger(tab, async () => 'never', { dropFrames: false }));
+      const scan = outcome(cdp.withDebugger(tab, async () => 'never'));
       await flush();
       fake.release('debugger.attach');
       for (let m = 0; m < k; m++) await Promise.resolve();
-      await outcome(cdp.withDebugger(tab, async () => 'never'));
+      await outcome(cdp.withDebugger(tab, async () => 'never', MAY));
       await scan;
       if (!fake.log.slice(i).some(e => e.fn === 'dropForeignFrames')) lost.push(k);
     }
@@ -475,7 +478,7 @@ await check('[C11] ... count, drop and the second attach share one CDP_MS: a slo
   clock.pause();
   fake.hold('scripting.executeScript');
   try {
-    const run = outcome(cdp.withDebugger(53, async () => 'never')).finally(() => { done = true; });
+    const run = outcome(cdp.withDebugger(53, async () => 'never', MAY)).finally(() => { done = true; });
     await flush();
     await clock.advance(CDP_MS * 3 / 4);
     fake.release('scripting.executeScript');
@@ -497,9 +500,9 @@ await check('[C11] ... a count that fails or never answers: DebuggerUnavailableE
   const i = fake.log.length;
   try {
     world.page.countForeignFrames = { $throw: 'Cannot access contents of the page.' };
-    assert.strictEqual((await outcome(cdp.withDebugger(54, async () => 'never'))).error?.reason, 'foreign-frame');
+    assert.strictEqual((await outcome(cdp.withDebugger(54, async () => 'never', MAY))).error?.reason, 'foreign-frame');
     world.page.countForeignFrames = { $hang: true };
-    const r = await within(cdp.withDebugger(55, async () => 'never'), CDP_MS * 3 / 2);
+    const r = await within(cdp.withDebugger(55, async () => 'never', MAY), CDP_MS * 3 / 2);
     assert.ok(!r.hung, 'a count that never answers held the call past CDP_MS');
     assert.strictEqual(r.error?.reason, 'foreign-frame');
   } finally {
@@ -515,7 +518,7 @@ await check('[C11] ... refused again after the drop: DebuggerUnavailableError, n
   world.page.countForeignFrames = 1;
   let r;
   try {
-    r = await outcome(cdp.withDebugger(30, async () => 'never'));
+    r = await outcome(cdp.withDebugger(30, async () => 'never', MAY));
   } finally {
     delete world.errors;
     delete world.page.countForeignFrames;
@@ -532,7 +535,7 @@ await check('[C11] ... the count and the drop run at once: a frame still loading
   world.page.countForeignFrames = 1;
   const i = fake.log.length;
   try {
-    await cdp.withDebugger(56, async () => 'ran');
+    await cdp.withDebugger(56, async () => 'ran', MAY);
   } finally {
     delete world.errors;
     delete world.page.countForeignFrames;
@@ -548,7 +551,7 @@ await check('[C11] ... the second attach fails for another reason: DebuggerUnava
   try {
     for (const second of ['Another debugger is already attached to the tab with id: 57.', 'No tab with given id 57.']) {
       world.errors = attachErrors(FOREIGN_FRAME, second);
-      const r = await outcome(cdp.withDebugger(57, async () => 'never'));
+      const r = await outcome(cdp.withDebugger(57, async () => 'never', MAY));
       assert.strictEqual(r.error?.reason, 'foreign-frame', `${second} -> ${r.error}`);
     }
   } finally {
@@ -565,7 +568,7 @@ await check('[C11] [C2] ... the second attach gets only the rest of the CDP_MS, 
   clock.pause();
   fake.hold('scripting.executeScript');
   try {
-    const run = outcome(cdp.withDebugger(58, async () => 'never')).finally(() => { done = true; });
+    const run = outcome(cdp.withDebugger(58, async () => 'never', MAY)).finally(() => { done = true; });
     await flush();
     await clock.advance(CDP_MS * 3 / 4);
     fake.hold('debugger.attach');
@@ -592,15 +595,46 @@ await check('[C11] ... a scan coming right after a refused caller that may drop 
   try {
     for (let k = 0; k < 24; k++) {
       const i = fake.log.length;
-      const named = outcome(cdp.withDebugger(59, async () => 'never'));
+      const named = outcome(cdp.withDebugger(59, async () => 'never', MAY));
       for (let m = 0; m < k * 2; m++) await Promise.resolve();
-      await Promise.all([named, outcome(cdp.withDebugger(59, async () => 'never', { dropFrames: false }))]);
+      await Promise.all([named, outcome(cdp.withDebugger(59, async () => 'never'))]);
       if (fake.log.slice(i).filter(e => e.fn === 'countForeignFrames').length > 1) counted.push(k);
     }
   } finally {
     delete world.errors;
   }
   assert.deepStrictEqual(counted, [], 'the scan counted frames at these offsets');
+});
+
+await check('[C11] ... every caller that may drop is told which extensions\' frames went, also when the attach fails again', async () => {
+  world.page.countForeignFrames = 2;
+  world.page.dropForeignFrames = ['aaaa', 'bbbb'];
+  const told = [];
+  const may = who => ({ onDrop: ids => told.push([who, ids]) });
+  try {
+    world.errors = attachErrors(FOREIGN_FRAME, null);
+    await Promise.all([cdp.withDebugger(28, async () => 'ran', may('a')), cdp.withDebugger(28, async () => 'ran', may('b'))]);
+    world.errors = attachErrors(FOREIGN_FRAME);
+    await outcome(cdp.withDebugger(29, async () => 'never', may('c')));
+  } finally {
+    delete world.errors;
+    delete world.page.countForeignFrames;
+    delete world.page.dropForeignFrames;
+  }
+  assert.deepStrictEqual(told, ['a', 'b', 'c'].map(who => [who, ['aaaa', 'bbbb']]));
+});
+
+await check('[C11] ... a pin never drops: refused, nothing counted', async () => {
+  world.errors = { 'debugger.attach': FOREIGN_FRAME };
+  world.page.countForeignFrames = 1;
+  const i = fake.log.length;
+  try {
+    assert.strictEqual((await outcome(cdp.pin(26, 'capture'))).error?.reason, 'foreign-frame');
+  } finally {
+    delete world.errors;
+    delete world.page.countForeignFrames;
+  }
+  assert.deepStrictEqual(fake.log.slice(i).filter(e => /ForeignFrames$/.test(e.fn ?? '')), []);
 });
 
 await check('cdp: HAS_DEBUGGER is true with the API present', () => {

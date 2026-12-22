@@ -7,6 +7,7 @@ import { SUB_ACTIONS } from '../../gen/contract.js';
 import { debuggerRefusal, fail, isDebuggerUnavailable, messageOf } from '../../core/errors.js';
 import { focusBlocked, wantsFocus } from '../../core/traits.js';
 import { handleDialog } from '../../services/dialog.js';
+import { tellingDrops } from '../../services/foreign-frames.js';
 import { actionTimeout } from '../../services/navigation.js';
 import { paintFor } from '../../services/paint.js';
 import { reportAround } from '../../services/report.js';
@@ -68,9 +69,12 @@ export async function action(p, ctx) {
   const blocked = wantsFocus('action', q) && focusBlocked(q, ctx, q.action);
   if (blocked) return blocked;
   const sub = SUB_ACTIONS[q.action];
-  const act = sub.input ? () => withTextTarget(tabId, q, t => runInput(tabId, t)) : () => runSub(tabId, q);
-  if (!sub.reported) return act();
-  return reportAround(tabId, q, act, { nav: sub.navigation, timeoutMs: actionTimeout(q), target: q.selector ?? null });
+  const opts = { nav: sub.navigation, timeoutMs: actionTimeout(q), target: q.selector ?? null };
+  /** @param {() => Promise<any>} act */
+  const run = act => (sub.reported ? reportAround(tabId, q, act, opts) : act());
+  if (!sub.input) return run(() => runSub(tabId, q));
+  // Around the report: it may write a warning of its own over the input's
+  return tellingDrops(onDrop => run(() => withTextTarget(tabId, q, t => runInput(tabId, t, onDrop))));
 }
 
 /**

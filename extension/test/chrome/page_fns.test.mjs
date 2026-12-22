@@ -238,7 +238,7 @@ try {
     await page.goto(`${base}/frames`);
     const own = 'chrome-extension://ownextension/';
     assert.strictEqual(await call('countForeignFrames', own), 1);
-    assert.strictEqual(await call('dropForeignFrames', own), 1);
+    assert.deepStrictEqual(await call('dropForeignFrames', own), ['otherextension']);
     assert.strictEqual(await call('countForeignFrames', own), 0);
     assert.deepStrictEqual(await page.eval('[...document.querySelectorAll("iframe")].map(f => f.id)'), ['own', 'plain']);
     assert.strictEqual(await page.eval('foreignLeft()'), 0);

@@ -899,8 +899,8 @@
    "id": "M41b",
    "row": "cdp: a joining caller's leave to drop is lost",
    "file": "extension/src/platform/cdp.js",
-   "find": "      s.dropFrames ||= dropFrames;\n",
-   "replace": "      if (!s.attaching) s.dropFrames = dropFrames;\n",
+   "find": "      if (onDrop) s.droppers.add(onDrop);",
+   "replace": "      if (onDrop && !s.attaching) s.droppers.add(onDrop);",
    "target": "js",
    "tests": [
     "extension/test/component/platform-cdp.test.mjs"
@@ -910,7 +910,7 @@
    "id": "M41c",
    "row": "cdp: the leave to drop outlives its attach",
    "file": "extension/src/platform/cdp.js",
-   "find": "s.attaching = null; s.dropFrames = false;",
+   "find": "s.attaching = null; s.droppers = new Set();",
    "replace": "s.attaching = null;",
    "target": "js",
    "tests": [
@@ -976,11 +976,33 @@
    "id": "M44",
    "row": "tabs: the memory scan drops other extensions' frames",
    "file": "extension/src/features/tabs.js",
-   "find": "{ keep: false, dropFrames: false }",
-   "replace": "{ keep: false }",
+   "find": "  }, { keep: false });",
+   "replace": "  }, { keep: false, onDrop: () => {} });",
    "target": "js",
    "tests": [
     "extension/test/component/features-tabs.test.mjs"
+   ]
+  },
+  {
+   "id": "M45",
+   "row": "foreign frames: a call that removed them doesn't say so",
+   "file": "extension/src/services/foreign-frames.js",
+   "find": "  if (!ids.length) return out;",
+   "replace": "  if (ids.length >= 0) return out;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-foreign-frames.test.mjs"
+   ]
+  },
+  {
+   "id": "M46",
+   "row": "foreign frames: download's page mode removes them",
+   "file": "extension/src/features/download.js",
+   "find": "ms, PAGE_ANSWER_CAP);",
+   "replace": "ms, PAGE_ANSWER_CAP, () => {});",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-foreign-frames.test.mjs"
    ]
   }
  ],

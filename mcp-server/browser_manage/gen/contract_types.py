@@ -478,6 +478,7 @@ class RunScriptReply(TypedDict, total=False):
     woke: str
     unserializable: bool
     mode: str
+    warning: str
 
 
 class GetScriptInfoPayload(TypedDict, total=False):
