@@ -485,6 +485,19 @@ try {
         document.getElementById('clob').remove(); document.getElementById('under').remove(); 1`);
     }
   });
+  await check('[R9-S-1] [PS1] text in a form whose field is named parentElement: markByText (click text=, download text=) marks '
+    + 'the text, or its pointer-cursor box, and ends', async () => {
+    await page.eval(`document.body.insertAdjacentHTML('beforeend', '<div id="tf"><form><input name="parentElement"><p id="tp">Plain clobber</p>'
+      + '<p id="tq">Pointer clobber</p></form></div>'); 1`);
+    try {
+      assert.deepStrictEqual(await markOf('plain clobber', 'data-r9-a'), ['tp']);
+      // The box is above the form, so the climb has to get past it
+      await page.eval('document.getElementById("tf").style.cursor = "pointer"; 1');
+      assert.deepStrictEqual(await markOf('pointer clobber', 'data-r9-b'), ['tf']);
+    } finally {
+      await page.eval('document.getElementById("tf").remove(); 1');
+    }
+  });
   await check('[PV3] no page function wrote to the page\'s console', () => {
     assert.deepStrictEqual(consoleCalls, []);
   });

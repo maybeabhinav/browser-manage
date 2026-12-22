@@ -421,11 +421,17 @@ export function markByText(text, mark) {
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   // Whether e is rendered (checkVisibility, where the browser has it): display, visibility and content-visibility
   const isRendered = e => !e.checkVisibility || e.checkVisibility({ visibilityProperty: true });
+  // The most elements a climb visits: only a page that replaced the DOM's own getters gets that far
+  const MAX_CLIMB = 10000;
+  // e's parent element by the DOM's own getter: a form's named fields shadow its properties, so with <input
+  // name="parentElement"> in it form.parentElement is that input, whose parent is the form, and a climb never ends
+  const parentOf = e => Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement').get.call(e);
   // The outermost element from e up (e included, below <body>, at most maxUp of them) with a pointer cursor: the
   // div/span "button" a handler sits on; null when none has one
   const pointerAncestor = (e, maxUp) => {
     let best = null;
-    for (let x = e, up = 0; x && x !== document.body && up < maxUp; x = x.parentElement, up++) {
+    const most = Math.min(maxUp, MAX_CLIMB);
+    for (let x = e, up = 0; x && x !== document.body && up < most; x = parentOf(x), up++) {
       if (getComputedStyle(x).cursor === 'pointer') best = x;
     }
     return best;
@@ -840,11 +846,17 @@ export function snapshotPage(opts) {
     };
     return clean((e.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map(textOfId).join(' '));
   };
+  // The most elements a climb visits: only a page that replaced the DOM's own getters gets that far
+  const MAX_CLIMB = 10000;
+  // e's parent element by the DOM's own getter: a form's named fields shadow its properties, so with <input
+  // name="parentElement"> in it form.parentElement is that input, whose parent is the form, and a climb never ends
+  const parentOf = e => Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement').get.call(e);
   // The outermost element from e up (e included, below <body>, at most maxUp of them) with a pointer cursor: the
   // div/span "button" a handler sits on; null when none has one
   const pointerAncestor = (e, maxUp) => {
     let best = null;
-    for (let x = e, up = 0; x && x !== document.body && up < maxUp; x = x.parentElement, up++) {
+    const most = Math.min(maxUp, MAX_CLIMB);
+    for (let x = e, up = 0; x && x !== document.body && up < most; x = parentOf(x), up++) {
       if (getComputedStyle(x).cursor === 'pointer') best = x;
     }
     return best;

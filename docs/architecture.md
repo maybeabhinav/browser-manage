@@ -694,6 +694,7 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M64 | viewport: a failed first set leaves its override on a tab another capture holds | M65 | page: a climb reads `parentElement` off the element, where a form's field of that name shadows it |
 | M66 | viewport: the cleanup of a set the user cancelled keeps the debugger attached | M67 | capture: a zoomed-out tab's crop past the viewport counts its dpr below 1 |
 | M68 | capture: a `set_viewport` dpr below 1 counts as 1 | M69 | page: a child slotted into a component's button counts as covering it |
+| M70 | page: a text target's climb reads `parentElement` off the element, where a form's field of that name shadows it | | |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
 equivalent, with the reason. A new mutant takes the next free number (M70; round 8 reserved M60-M69 for its extension fixes); IDs never reuse an invariant's (C1, C2…).

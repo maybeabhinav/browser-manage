@@ -4,6 +4,11 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
 the tag matches the manifest and the version has a section here).
 
+## Unreleased
+
+- Extension: `click text=` and `browser_download text=` no longer hang a page when the text is in a form that has a field
+  named `parentElement`. 4.0.3 fixed the other climbs and said so as if for all of them; this was the last unbounded one.
+
 ## 4.0.3 (2026-12-22)
 
 - Extension: a tab where another extension has a frame (a password manager's inline menu on a focused field) no longer

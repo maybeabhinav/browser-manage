@@ -1,24 +1,5 @@
 // cropBox's units (screenshots): an element's box, scrolled into view when a scrolling ancestor clips it
-import { deepQuery, shadowRoots } from './dom.js';
-
-// The most elements a climb visits: only a page that replaced the DOM's own getters gets that far
-export const MAX_CLIMB = 10000;
-
-// e's parent element by the DOM's own getter: a form's named fields shadow its properties, so with <input
-// name="parentElement"> in it form.parentElement is that input, whose parent is the form, and a climb never ends
-export const parentOf = e => Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement').get.call(e);
-
-// e and its ancestors, nearest first, across open shadow roots to their hosts, up to <html>
-export const lineage = e => {
-  const rootOf = Node.prototype.getRootNode;
-  const out = [];
-  for (let at = e; at && out.length < MAX_CLIMB;) {
-    out.push(at);
-    const root = rootOf.call(at);
-    at = parentOf(at) ?? (root instanceof ShadowRoot ? root.host : null);
-  }
-  return out;
-};
+import { deepQuery, lineage, shadowRoots } from './dom.js';
 
 // Whether a box overflows (it can scroll)
 export const overflows = e => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth;

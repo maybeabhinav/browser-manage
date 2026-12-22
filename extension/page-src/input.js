@@ -1,6 +1,5 @@
 // In-page functions behind browser_action's input (actions.js) and download's text target (download.js)
-import { deepActive, isEditable, pick, shadowRoots } from './lib/dom.js';
-import { MAX_CLIMB, lineage, parentOf } from './lib/geometry.js';
+import { MAX_CLIMB, deepActive, isEditable, lineage, parentOf, pick, shadowRoots } from './lib/dom.js';
 import { deepPoint, domClick, domKey, domScroll, domTarget, domType, missedClick, topName } from './lib/input.js';
 import { normText, textClickTarget } from './lib/text.js';
 

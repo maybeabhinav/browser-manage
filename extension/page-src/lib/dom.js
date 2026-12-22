@@ -74,11 +74,31 @@ export const idsText = (e, attr) => {
   return clean((e.getAttribute(attr) || '').split(/\s+/).filter(Boolean).map(textOfId).join(' '));
 };
 
+// The most elements a climb visits: only a page that replaced the DOM's own getters gets that far
+export const MAX_CLIMB = 10000;
+
+// e's parent element by the DOM's own getter: a form's named fields shadow its properties, so with <input
+// name="parentElement"> in it form.parentElement is that input, whose parent is the form, and a climb never ends
+export const parentOf = e => Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement').get.call(e);
+
+// e and its ancestors, nearest first, across open shadow roots to their hosts, up to <html>
+export const lineage = e => {
+  const rootOf = Node.prototype.getRootNode;
+  const out = [];
+  for (let at = e; at && out.length < MAX_CLIMB;) {
+    out.push(at);
+    const root = rootOf.call(at);
+    at = parentOf(at) ?? (root instanceof ShadowRoot ? root.host : null);
+  }
+  return out;
+};
+
 // The outermost element from e up (e included, below <body>, at most maxUp of them) with a pointer cursor: the
 // div/span "button" a handler sits on; null when none has one
 export const pointerAncestor = (e, maxUp) => {
   let best = null;
-  for (let x = e, up = 0; x && x !== document.body && up < maxUp; x = x.parentElement, up++) {
+  const most = Math.min(maxUp, MAX_CLIMB);
+  for (let x = e, up = 0; x && x !== document.body && up < most; x = parentOf(x), up++) {
     if (getComputedStyle(x).cursor === 'pointer') best = x;
   }
   return best;
