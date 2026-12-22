@@ -275,11 +275,18 @@ def check_decode_entry_finite(runtime: Any, wire: Any, C: Any) -> None:
     print("PASS [R7-PY-C5] decode_entry drops a last_seen of true/false, Infinity or NaN; 0 is a time")
 
 
+def check_decode_entry_huge(runtime: Any, wire: Any, C: Any) -> None:
+    """[TR1] [H10] [R8-P5] a last_seen too big for a float (a damaged registry) makes no entry, and no OverflowError."""
+    for seen in (10**400, -10**400):
+        assert runtime.decode_entry({"browser": "edge", "profile": "a1", "last_seen": seen}) is None, seen > 0
+    print("PASS [TR1] [H10] [R8-P5] decode_entry drops a last_seen of +/-10**400")
+
+
 def main() -> None:
     """Every check on both copies; list the failures at the end."""
     failed = []
     checks = (check_frames, check_frame_limit, check_lines, check_codecs, check_socket_path, check_private_dir, check_names,
-              check_runtime_dir_defaults, check_decode_entry, check_decode_entry_finite)
+              check_runtime_dir_defaults, check_decode_entry, check_decode_entry_finite, check_decode_entry_huge)
     try:
         for pkg, mods in COPIES.items():
             print(f"-- {pkg} (Python {sys.version.split()[0]})")

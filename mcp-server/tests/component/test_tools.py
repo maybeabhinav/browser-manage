@@ -363,6 +363,26 @@ def check_cancelled_sheets_cleans_up() -> None:
     print("PASS [R7-XR-B1] cancelled mid-cell, Sheets still sends the Escape that closes its own edit (name box or cell editor), then nothing more")
 
 
+def check_cancelled_before_enter() -> None:
+    """[AP2] [R8-P3] a Sheets call cancelled just before an Enter (the name box's, or the one that commits the cell) sends Escape in its place."""
+    for step, before in (("sheetsNameBox", "A1"), ("sheetsPaste", "x")):
+        sheet = Sheet()
+        ctx = kit.make_ctx(None)
+
+        def script(p: dict[str, Any], sheet: Sheet = sheet, ctx: Any = ctx, step: str = step) -> dict[str, Any]:
+            """The sheet's page function; the client goes away while `step` runs."""
+            if f"function {step}(" in p["code"]:
+                ctx.cancelled.set()
+            return sheet.script(p)
+        ctx.ext = kit.fake(("getTabs", [tab(5, "https://docs.google.com/spreadsheets/d/SHEET_1/edit#gid=7")]), ("action", sheet.action),
+                           ("runScript", script))
+        out = kit.run_tool("browser_sheets_write", {"tab_id": 5, "cells": {"A1": "v1", "A2": "v2"}, "profile": "work"}, ctx)
+        sent = [(c.payload.get("key") or c.payload.get("text")) for c in ctx.ext.calls if c.action == "action"]
+        assert sent[-2:] == [before, "Escape"] and "A2" not in sent, (step, sent)
+        assert sheet.editor is None and sheet.cells == {} and isinstance(out, kit.Failed), (step, sheet.editor, sheet.cells, out)
+    print("PASS [AP2] [R8-P3] cancelled between the paste (or the name box) and Enter, Sheets sends Escape: no editor left open, no cell written")
+
+
 def check_create_group_odd_rows() -> None:
     """[R7-P-3] browser_create_group joins a group only through a row's int groupId: a titled row without one (or a non-int one) creates a group, never a KeyError."""
     work = {"title": "work", "color": "blue"}
@@ -510,7 +530,7 @@ def main() -> None:
                check_list_profiles_hides_wire_fields,
                check_removed_frames_reported, check_tiles_keep_warnings, check_sheets_lands_and_waits, check_sheets_aborts_not_retried, check_sheets_refs_fullmatch, check_sheets_read_back_rules,
                check_wait_for_slices, check_open_tabs_grouping_failure, check_out_path_checked_first, check_data_url_without_comma,
-               check_download_folder_names, check_download_folder_policy_first, check_cancelled_calls_stop, check_cancelled_sheets_cleans_up, check_create_group_odd_rows, check_sheets_dialog_without_text)
+               check_download_folder_names, check_download_folder_policy_first, check_cancelled_calls_stop, check_cancelled_sheets_cleans_up, check_cancelled_before_enter, check_create_group_odd_rows, check_sheets_dialog_without_text)
 
 
 if __name__ == "__main__":

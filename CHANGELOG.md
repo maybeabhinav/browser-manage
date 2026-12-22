@@ -13,6 +13,14 @@ the tag matches the manifest and the version has a section here).
   Calls that only read or watch (waits, captures, paint, the memory report) leave them and answer as before.
   Before, `browser_run_script` fell back to page eval, which a strict page CSP refuses, and `type`, clicks and
   screenshots failed.
+- Server: a lone UTF-16 surrogate in a tool's answer (half an emoji, where the extension cut a long `raw=true` result,
+  a response body or an alert's text) is sent as U+FFFD; it ended the MCP server.
+  A write with `overwrite=true` whose first open fails (out of file descriptors, an I/O error) leaves the old file; it
+  was deleted.
+  A `browser_sheets_write` cancelled just before an Enter sends Escape, so no cell editor stays open with the value.
+  `browser_download` into a folder ignores a `filename*` whose charset can't be decoded to a usable name.
+  A registry entry with a huge `last_seen` or `pid` is skipped; it failed every call.
+  A reply nested too deep to decode is a "bad reply" error like any other undecodable one.
 
 ## 4.0.2 (2026-12-16)
 

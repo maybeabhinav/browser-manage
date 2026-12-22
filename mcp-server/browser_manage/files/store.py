@@ -215,15 +215,15 @@ def _write_at(at: Target, data: bytes, replace: bool, quarantine_at: float | Non
     # Whether the file existed comes from the open itself (O_EXCL first): one appearing after a separate check would
     # be written in place, its old tail left and its exec bit unchecked
     flags = os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-    existed = False
+    # True until the first open made the file: when that open fails (no descriptors left), the file that was there stays
+    existed = True
     try:
         try:
             fd = os.open(at.name, flags | os.O_CREAT | os.O_EXCL, FILE_MODE, dir_fd=at.folder)
+            existed = False
         except FileExistsError:
             if not replace:
                 raise
-            # Set before the second open: if that fails, the file that was there stays
-            existed = True
             fd = os.open(at.name, flags, dir_fd=at.folder)
         refused = _write_new_or_check(fd, existed, data)
         if not refused:

@@ -30,8 +30,8 @@ NAME_MAX = 120
 NAME_MAX_BYTES = 255
 EXT_MAX = 16
 # Not allowed in a file name made from a server's or URL's name (path separators, Windows-reserved, control chars, and
-# bidi controls, which can make "invoice<RLO>fdp.exe" display as "invoiceexe.pdf")
-UNSAFE_CHARS = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]')
+# bidi controls, which can make "invoice<RLO>fdp.exe" display as "invoiceexe.pdf"; surrogates, which UTF-8 can't hold)
+UNSAFE_CHARS = re.compile(r'[/\\:*?"<>|\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069\ud800-\udfff]')
 STAR_RE = re.compile(r"(?:^|;)\s*filename\*\s*=\s*([^;]+)", re.I)
 PLAIN_RE = re.compile(r'(?:^|;)\s*filename\s*=\s*("(?:[^"\\]|\\.)*"|[^;]*)', re.I)
 # The built-in table only: every machine picks the same extension (system mime.types files differ)
@@ -66,8 +66,12 @@ def disposition_name(header: str | None) -> str | None:
         if sep and encoded:
             try:
                 # lookup: an unknown charset is refused even when nothing is percent-encoded
-                return unquote(encoded, encoding=codecs.lookup(charset or "utf-8").name, errors="strict")
-            except (LookupError, UnicodeDecodeError):
+                name = unquote(encoded, encoding=codecs.lookup(charset or "utf-8").name, errors="strict")
+                # unicode_escape and utf-7 can give a lone surrogate, which no file name holds: UnicodeEncodeError
+                name.encode()
+                return name
+            # ValueError: UnicodeError (the `undefined` codec raises no narrower one), and a NUL in the charset
+            except (LookupError, ValueError):
                 pass
     plain = PLAIN_RE.search(header)
     if not plain:

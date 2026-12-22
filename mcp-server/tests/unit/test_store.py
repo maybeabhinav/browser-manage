@@ -6,7 +6,7 @@
 # planted between write_out's link check and its open can't be timed either: os.path.islink says no for that one path.
 # Those stdlib wrappers are the only patches here; no server module is patched. Two more races (a hard link made just after the open, a file made just before it)
 # are timed by an audit hook (sys.addaudithook, the interpreter's own 'open' events of os.open and os.fdopen) that a
-# check arms for one path: it replaces nothing.
+# check arms for one path: it replaces nothing. A hook that raises fails the open: that is how the first open gets EMFILE.
 import base64
 import contextlib
 import errno
@@ -109,7 +109,7 @@ def link_planted_after_check(path: str) -> Iterator[None]:
 
 def race_hook(event: str, args: tuple[Any, ...]) -> None:
     """Audit hook: once armed, link the path when its new file is fdopen'ed, make it just before an O_EXCL os.open (by path or,
-    in its held folder, by name), swap the folder path for a link to RACE['to'] at the first open of a name in RACE['at'], or
+    in its held folder, by name) or fail that open with errno RACE['mode'], swap the folder path for a link to RACE['to'] at the first open of a name in RACE['at'], or
     re-point the link at path to RACE['to'] at its first open."""
     if event != "open" or RACE["kind"] is None or RACE["fired"]:
         return
@@ -122,6 +122,9 @@ def race_hook(event: str, args: tuple[Any, ...]) -> None:
         with open(path, "wb") as f:
             f.write(ORIGINAL)
         os.chmod(path, RACE["mode"])
+    elif RACE["kind"] == "fail" and target == os.path.basename(path) and isinstance(args[2], int) and args[2] & os.O_EXCL:
+        RACE["fired"] = True
+        raise OSError(RACE["mode"], os.strerror(RACE["mode"]))
     elif RACE["kind"] == "swap" and target in RACE["at"]:
         RACE["fired"] = True
         os.rename(path, path + ".moved")
@@ -264,6 +267,20 @@ def check_failures_leave_nothing() -> None:
     missing = os.path.join(d, "no-dir", "f")
     assert (write_out(missing, b"x") or "").startswith("Error: could not write"), write_out(missing, b"x")
     print("PASS [F7] a failed write (EFBIG) keeps the old file whole and leaves no new or temp file; a missing folder is an error text")
+
+
+def check_failed_first_open() -> None:
+    """[F7] when the first open fails (no descriptors left, interrupted, I/O error), the file that was there stays, overwrite or not."""
+    d = tempfile.mkdtemp()
+    keep = os.path.join(d, "keep.txt")
+    assert write_out(keep, b"old content") is None
+    for code in (errno.EMFILE, errno.ENFILE, errno.EIO):
+        for overwrite in (True, False):
+            with raced("fail", keep, code):
+                err = write_out(keep, b"new", overwrite=overwrite)
+            assert err == f"Error: could not write {keep}: {os.strerror(code)}", err
+            assert os.listdir(d) == ["keep.txt"] and read(keep) == b"old content", (code, overwrite, os.listdir(d))
+    print("PASS [F7] a first open failing with EMFILE, ENFILE or EIO is an error text; the old file stays whole")
 
 
 def check_trailing_slash() -> None:
@@ -560,7 +577,7 @@ def check_new_tmp_file() -> None:
 def main() -> None:
     """Run every check."""
     kit.checks(check_symlink_never_followed, check_link_planted_after_check, check_no_overwrite_without_flag, check_fifo_never_hangs, check_irregular_and_hard_links,
-               check_executable_refused, check_new_file_on_rwx_volume, check_modes_and_atomic_overwrite, check_failures_leave_nothing, check_trailing_slash,
+               check_executable_refused, check_new_file_on_rwx_volume, check_modes_and_atomic_overwrite, check_failures_leave_nothing, check_failed_first_open, check_trailing_slash,
                check_hard_link_raced_in, check_file_appearing_before_open, check_parent_swapped_after_check, check_parent_swapped_during_walk, check_write_only_folder, check_upload_parent_swapped, check_upload_link_repointed, check_quarantine, check_xattr_stdin, check_prune, check_prune_replace_leftovers, check_failed_walk_closes_folders, check_new_tmp_file)
 
 

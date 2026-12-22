@@ -68,10 +68,29 @@ def fake_host(path, requests):
                     buf += conn.recv(1 << 16)
                 req = json.loads(buf.split(b"\n")[0])
                 requests.append(req)
-                result = {"action": {"ok": True, "url": "https://x.test/"}, "resolveTab": {"tabId": 42, "how": "bound"}}.get(
+                result = {"action": {"ok": True, "url": "https://x.test/"}, "resolveTab": {"tabId": 42, "how": "bound"},
+                          # Half an emoji, as the extension's cut at a fixed UTF-16 length leaves it: in a value and in an error
+                          "runScript": {"result": "cut \ud83d", "type": "string"}, "getPageText": {"error": 'a dialog ("cut \ud83d")'}}.get(
                     req["action"], {"error": f"unexpected {req['action']}"})
                 conn.sendall(json.dumps({"id": req["id"], "result": result}).encode() + b"\n")
     threading.Thread(target=serve, daemon=True).start()
+
+
+def check_lone_surrogate(rpc):
+    """[R2] an answer holding a lone UTF-16 surrogate reaches the client with U+FFFD, and the next call is still answered."""
+    # An unanswered call would block the read forever: the server is killed instead, and the read ends
+    watchdog = threading.Timer(30, rpc.proc.kill)
+    watchdog.start()
+    try:
+        r = rpc.call("browser_run_script", {"tab_id": 7, "code": "1", "raw": True, "profile": "fake"})
+        assert not r.get("isError") and r["content"][0]["text"] == "cut \ufffd", r
+        r = rpc.call("browser_get_page_text", {"tab_id": 7, "profile": "fake"})
+        assert r.get("isError") and 'a dialog ("cut \ufffd")' in r["content"][0]["text"], r
+        r = rpc.call("browser_action", {"tab_id": 7, "action": "scroll", "profile": "fake"})
+        assert not r.get("isError"), r
+    finally:
+        watchdog.cancel()
+    print("PASS [R2] a lone surrogate in a value or an error is U+FFFD on the wire; the next call is answered")
 
 
 def main():
@@ -131,6 +150,8 @@ def main():
     r = rpc.call("browser_read_page", {"tab_id": "", "profile": "fake"})
     assert r.get("isError") and r["content"][0]["text"] == "Error: tab_id is empty (did a shell variable expand to nothing?)", r
     print("PASS coercion reaches the extension (5551234 -> '5551234', '7' -> 7), a handle name resolves to its tab id; unknown argument, guessed tool name, empty tab_id are errors")
+
+    check_lone_surrogate(rpc)
 
     rpc.proc.stdin.close()
     assert rpc.proc.wait(timeout=10) == 0, rpc.proc.returncode

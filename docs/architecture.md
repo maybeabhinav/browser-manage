@@ -387,7 +387,7 @@ the server (§1.2). Host `main()`: umask 077, private run dir or exit 1 with std
 ### 2.3 Server (`mcp-server/browser_manage/`)
 | Module (from) | API | Invariants |
 |---|---|---|
-| `core/results.py` (tools/results.py) | `Content`, `Failed`, `text`, `as_json`, `fail(message, fields)` | **R1** `fail` puts `Error: …` first, then non-`error` fields as one JSON line (BASE) |
+| `core/results.py` (tools/results.py) | `Content`, `Failed`, `text`, `as_json`, `fail(message, fields)` | **R1** `fail` puts `Error: …` first, then non-`error` fields as one JSON line (BASE); **R2** every text block goes through `text`, which makes a lone UTF-16 surrogate U+FFFD (the MCP writer can't encode one, and its error ends the server) |
 | `core/numbers.py` | `clamp(v, lo, hi, default)` — the only clamp (7 inline copies in BASE); `clamp_float`; `is_finite` (a finite int or float, no bool: a TypeGuard) | layout test: no `min(max(` in `tools/` |
 | `core/clock.py` | `Clock` protocol (`monotonic`, `time`, `sleep`), `SYSTEM` | only module importing `time` for those |
 | `core/profiles.py` | `key`, `label`, `match`, `no_profile(active)` (the one no-profile text) | `transport/profiles.py` and `browser_record` use them, no copies |
@@ -430,7 +430,7 @@ The invariants of the rows marked (below), one a line:
   same way (the whole policy again on the real path read)
 - **F6** refuse non-regular, hard-linked, pre-existing executable (not new files: FAT)
 - **F7** 0600; overwrite via a random temp name + rename, both through the folder held open; a created file never stays
-  behind on failure
+  behind on failure, and only a file this call created is removed (a failed first open leaves the old one)
 - **F8** quarantine xattr on darwin
 - **F9** prune never deletes another live server's recording; it removes an overwrite's temp file a crash left in the
   run dir (`.tab-manager-<hex>.tmp`) once older than the TTL
@@ -441,7 +441,8 @@ The invariants of the rows marked (below), one a line:
   no further step, `browser_wait_for` sends no further slice; the extension call in flight still ends); `close()` at the
   stdio session's end sets every running call's flag and drops the queued calls. Once the flag is set, `ask`/`ask_raw`
   answer a retryable `cancelled` without sending, so every handler that makes several extension calls stops at its next
-  one; Sheets' Escape out of an edit the call opened goes through `cleanup_raw`, which is sent all the same
+  one; Sheets' Escape out of an edit the call opened (also in place of an Enter the cancel stopped) goes through
+  `cleanup_raw`, which is sent all the same
 
 `tools/context.py` binds `ask`, `ask_raw` and `reply_fields` through the generated `Ask[ToolContext, Failed]`,
 `AskRaw[ToolContext, Reply]` and `ReplyFields` (CT7), so mypy holds each payload to its action's `<Action>Payload`.
@@ -674,6 +675,9 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M37 | prs: a PR URL on any host makes a PR tab | M40 | actions: the import-time guard lets through a payload key no schema property sends |
 | M41 | cdp: foreign frames dropped with none counted; the leave to drop lost by a joining caller, kept past its attach, or its slot freed late | M43 | cdp: a failed second attach escapes as its raw error |
 | M42 | cdp: the count and drop, the second attach, or all of them get a `CDP_MS` of their own; the count waits for every frame to load | M44 | tabs: the memory scan drops other extensions' frames (M44a), a call that removed them doesn't say so (M44b), download's page mode removes them (M44c), a tiled full page drops its tiles' warnings (M44d), a screenshot fallback that throws loses the warning (M44e), the warning lists every id (M44f) |
+| M45 | results: a lone surrogate reaches the MCP writer | M46 | store: a failed first open removes the old file |
+| M47 | sheets: a cancel before Enter leaves the editor open | M48 | download: a charset that only raises UnicodeError ends the download |
+| M49 | registry: a huge `last_seen` (M49a) or pid (M49b) raises on every call | M49c | client: a reply nested past json's limit raises RecursionError |
 | R7J1 | tracking: an activation during a failed load empties the tab's stored domain | R7M6 | capture: two offscreen captures of a tab interleave their scroll save |
 | R7J2 | download: any timed-out text ends a page-mode download | R7M9 | download: an HTTP error body is read whole to quote it |
 | R7J3 | tracking: reports answer from partial state while the load fails | R7M10 | debug: a one-shot whose tab closed answers superseded |
@@ -684,7 +688,7 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M52 | tracking: a report's load after an outage leaves the old retry armed (M52a), or two reports at once each merge the history (M52b) | M53 | mutate.py: a survivor is reported KILLED |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
-equivalent, with the reason. A new mutant takes the next free number (M41); IDs never reuse an invariant's (C1, C2…).
+equivalent, with the reason. A new mutant takes the next free number (M70; round 8 reserved M60-M69 for its extension fixes); IDs never reuse an invariant's (C1, C2…).
 Round 7's extension mutants are named after the rescore item each guards (`R7J1` for J-1, `R7M6` for md6, …).
 A mutant that survives blocks the merge; an equivalent mutant is removed from the list with a one-line reason.
 

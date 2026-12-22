@@ -258,9 +258,9 @@ handlers get a `ToolContext` (Python) or run through `dispatch` on FakeChrome (J
 `mcp-server/tests/golden/CHANGES.md`.
 
 `COVERAGE=1 scripts/test.sh py` runs the Python tests under coverage.py with branch coverage (host and server
-subprocesses included) and fails under 90% (`mcp-server/.coveragerc`); CI does this on Python 3.13. `COVERAGE=1` with
-`js` or `chrome` prints a c8 report of `extension/src` without its generated files; `js` fails under 85% of lines (CI's
-node-unit job).
+subprocesses included) and fails under 93% (`mcp-server/.coveragerc`); CI does this on Python 3.13. `COVERAGE=1` with
+`js` or `chrome` prints a c8 report of `extension/src` without its generated files; `js` fails under 96% of lines or 90% of
+branches (CI's node-unit job).
 
 Generated files are checked in, so the unpacked extension and `uv run` need no build step: `scripts/gen/all` writes them
 (`contract/*.json` → `src/gen/contract.js`, `browser_manage/shared/contract.py` and the host copies,

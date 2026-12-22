@@ -17,8 +17,10 @@ class Failed(Content):
 
 
 def text(s: str) -> TextContent:
-    """Plain text content."""
-    return TextContent(type="text", text=s)
+    """Plain text content, each lone UTF-16 surrogate in it made U+FFFD (R2)."""
+    # Half an emoji (a string the extension cut at a fixed UTF-16 length) can't be UTF-8: the MCP library's stdout
+    # writer would raise outside every handler of ours, which ends the server
+    return TextContent(type="text", text=s.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace"))
 
 
 def image(data: str, mime: str) -> ImageContent:

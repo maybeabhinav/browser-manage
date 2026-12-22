@@ -1048,6 +1048,90 @@
    "tests": [
     "extension/test/component/services-foreign-frames.test.mjs"
    ]
+  },
+  {
+   "id": "M45",
+   "row": "results: a lone surrogate reaches the MCP writer",
+   "file": "mcp-server/browser_manage/core/results.py",
+   "find": "text=s.encode(\"utf-16-le\", \"surrogatepass\").decode(\"utf-16-le\", \"replace\"))",
+   "replace": "text=s)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_core.py"
+   ]
+  },
+  {
+   "id": "M46",
+   "row": "store: a failed first open removes the old file",
+   "file": "mcp-server/browser_manage/files/store.py",
+   "find": "    existed = True\n    try:",
+   "replace": "    existed = False\n    try:",
+   "more": [
+    {
+     "file": "mcp-server/browser_manage/files/store.py",
+     "find": "            fd = os.open(at.name, flags, dir_fd=at.folder)",
+     "replace": "            existed = True\n            fd = os.open(at.name, flags, dir_fd=at.folder)"
+    }
+   ],
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_store.py"
+   ]
+  },
+  {
+   "id": "M47",
+   "row": "sheets: a cancel before Enter leaves the editor open",
+   "file": "mcp-server/browser_manage/tools/sheets.py",
+   "find": "    if err and sh.ctx.cancelled.is_set():",
+   "replace": "    if False:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
+  },
+  {
+   "id": "M48",
+   "row": "download: a charset that only raises UnicodeError ends the download",
+   "file": "mcp-server/browser_manage/tools/download.py",
+   "find": "            except (LookupError, ValueError):",
+   "replace": "            except (LookupError, UnicodeDecodeError):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_tool_helpers.py"
+   ]
+  },
+  {
+   "id": "M49a",
+   "row": "registry: a huge last_seen raises on every call",
+   "file": "mcp-server/browser_manage/shared/runtime.py",
+   "find": "            or not abs(seen) <= sys.float_info.max:",
+   "replace": "            or seen != seen or float(seen) in (float('inf'), float('-inf')):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M49b",
+   "row": "registry: a huge pid raises on every call",
+   "file": "mcp-server/browser_manage/transport/profiles.py",
+   "find": "    except (OSError, OverflowError):  # gone",
+   "replace": "    except OSError:  # gone",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M49c",
+   "row": "client: a reply nested past json's limit raises RecursionError",
+   "file": "mcp-server/browser_manage/transport/client.py",
+   "find": "    except (ValueError, RecursionError) as e:",
+   "replace": "    except ValueError as e:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
   }
  ],
  "removed": [

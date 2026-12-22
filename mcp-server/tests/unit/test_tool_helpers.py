@@ -28,6 +28,11 @@ def check_disposition_name() -> None:
         ("ATTACHMENT; FILENAME=Upper.CSV", "Upper.CSV"),
         ("attachment; filename*=bogus; filename=ok.pdf", "ok.pdf"),  # malformed filename*: the plain one
         ("attachment; filename*=x-nope''abc.pdf; filename=ok2.pdf", "ok2.pdf"),  # unknown charset
+        ("attachment; filename*=undefined''a%20b.txt; filename=ok3.txt", "ok3.txt"),  # a codec that only raises UnicodeError
+        # Charsets that decode to a lone surrogate, which no file name can hold
+        ("attachment; filename*=unicode_escape''%5Cud83d.txt; filename=ok4.txt", "ok4.txt"),
+        ("attachment; filename*=utf-7''%2B2D0-.txt", None),
+        ("attachment; filename*=utf\x008''a.txt; filename=ok5.txt", "ok5.txt"),  # a NUL in the charset: a plain ValueError
         ("inline", None), (None, None),
     ]
     for header, want in cases:
@@ -41,6 +46,7 @@ def check_safe_name() -> None:
               ('a:b*?"<>|.pdf', "a_b______.pdf"), ("tab\there\x00.pdf", "tab_here_.pdf"), ("  spaced.pdf ", "spaced.pdf"),
               ("x" * 200 + ".pdf", "x" * 116 + ".pdf"), ("invoice\u202efdp.exe", "invoice_fdp.exe"),
               ("a\u2066b\u2069\u200f\u061c.txt", "a_b___.txt"),
+              ("a\ud83d.txt", "a_.txt"), ("\ude00b\ud83d\ude00.txt", "_b__.txt"),  # lone surrogates: no UTF-8 name can hold one
               # 255 bytes at most (ext4): 110 CJK chars are 330 bytes, cut to 83 (249) plus the extension
               ("文" * 110 + ".pdf", "文" * 83 + ".pdf"), ("é" * 119 + ".tar", "é" * 116 + ".tar")]
     for raw, want in unsafe:

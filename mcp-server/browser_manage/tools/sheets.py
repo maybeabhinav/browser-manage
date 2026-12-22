@@ -81,6 +81,16 @@ def _escape(sh: Sheet) -> None:
     cleanup_raw(sh.ctx, "action", payload, sh.args, extra_s=STEP_EXTRA_S)
 
 
+def _enter(sh: Sheet) -> str | None:
+    """Enter in the name box or the cell editor: its 'Error: ...' text or None."""
+    err = _act(sh, action="key", key="Enter")[0]
+    if err and sh.ctx.cancelled.is_set():
+        # A cancelled call's Enter isn't sent: the edit it would have ended must not stay open (the user's next key
+        # would commit it)
+        _escape(sh)
+    return err
+
+
 def _js(sh: Sheet, name: PageFnName, *fn_args: Any) -> tuple[Any, str | None]:
     """Run a sheets page function in the tab: (its result, None), or (None, 'Error: ...': allowlist, debugger...)."""
     r = ask(sh.ctx, "runScript", {"tabId": sh.tab_id, "code": js_call(name, *fn_args)}, sh.args)
@@ -144,7 +154,7 @@ def _select(sh: Sheet, ref: str) -> dict[str, Any] | None:
         if err:
             return {"failed": f"reading the name box failed: {err}; nothing typed"}
         return {"aborted": f"the name box didn't take {ref} (keys went elsewhere); nothing typed"}
-    if (err := _act(sh, action="key", key="Enter")[0]):
+    if (err := _enter(sh)):
         return {"failed": f"Enter in the name box failed: {err}; nothing typed"}
     return _confirm_selection(sh, ref)
 
@@ -157,7 +167,7 @@ def _cancelled(sh: Sheet, stop: dict[str, Any]) -> dict[str, Any]:
 
 def _commit(sh: Sheet, accept: bool, note: str | None) -> dict[str, Any] | None:
     """Enter commits the cell, then a dialog stops it unless accepted; the step's note (dict) or None."""
-    if (err := _act(sh, action="key", key="Enter")[0]):
+    if (err := _enter(sh)):
         # The read-back tells whether the value landed anyway; the cell may still be in edit mode
         return {"failed": f"Enter to commit the cell failed: {err}"}
     d, err = _dialog(sh, accept)

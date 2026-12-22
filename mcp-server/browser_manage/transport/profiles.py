@@ -40,7 +40,7 @@ def host_running(entry: ProfileEntry) -> bool:
         return False
     try:
         os.kill(pid, 0)
-    except OSError:  # gone, or another user's (PermissionError): not ours to trust
+    except (OSError, OverflowError):  # gone, another user's (PermissionError), or no pid at all: not ours to trust
         return False
     return True
 

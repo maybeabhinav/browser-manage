@@ -37,6 +37,16 @@ def check_text_and_json() -> None:
     print("PASS [R1] text and as_json: one block each, JSON indented as BASE, not a failure")
 
 
+def check_lone_surrogates() -> None:
+    """[R2] text() makes each lone surrogate U+FFFD (every block goes through it), so UTF-8 can carry it; whole characters stay."""
+    for s, want in (("a\ud83d", "a\ufffd"), ("\ude00b", "\ufffdb"), ("a\ud83db", "a\ufffdb"), ("\ud83d\ud83d", "\ufffd\ufffd"),
+                    ("\ud83d\ude00", "\U0001f600"), ("\ufeffé \U0001f600\x00", "\ufeffé \U0001f600\x00"), ("", "")):
+        got = texts([text(s)])[0]
+        assert got == want, (ascii(s), ascii(got))
+    assert texts(fail("Error: \ud83d", {"url": "\ud83d"})) == ["Error: \ufffd", '{"url": "\\ud83d"}']
+    print("PASS [R2] text: a lone surrogate is U+FFFD, in a failure's message too; pairs, a BOM and other text are unchanged")
+
+
 def check_clamp() -> None:
     """[core/numbers] clamp(v, lo, hi, default): within lo..hi for a finite number; default for a bool, NaN, inf, a string or None."""
     clamp = numbers.clamp
@@ -75,7 +85,7 @@ def check_data_url() -> None:
 
 def main() -> None:
     """Run every check."""
-    kit.checks(check_fail_shape, check_text_and_json, check_clamp, check_clock, check_data_url)
+    kit.checks(check_fail_shape, check_text_and_json, check_lone_surrogates, check_clamp, check_clock, check_data_url)
 
 
 if __name__ == "__main__":

@@ -79,7 +79,7 @@ def decode_reply(line: bytes) -> Any:
     """The result a host's reply line carries, or BASE's error for one that isn't a JSON object."""
     try:
         resp = wire.loads(line)
-    except ValueError as e:
+    except (ValueError, RecursionError) as e:
         return {"error": f"native host sent a bad reply: {e}"}
     if not isinstance(resp, dict):
         return {"error": f"native host sent a bad reply: {str(resp)[:200]}"}

@@ -5,7 +5,6 @@
 # imports under the macOS system Python. Imports stay relative so the copy works as bm_shared.runtime
 from __future__ import annotations
 
-import math
 import os
 import re
 import stat
@@ -102,10 +101,11 @@ def socket_path(run_dir: str, name: str, fallback_root: str = SOCK_FALLBACK_ROOT
 def decode_entry(value: object) -> dict[str, Any] | None:
     """A registry entry if it is well-formed (a dict, last_seen a finite number, every known field of its type)."""
     # A hand-edited or corrupt entry (last_seen not a number, a sock that isn't a path: os.stat(5) reads fd 5) is
-    # skipped like a stale one. json reads true, Infinity and NaN too: such a last_seen would never go stale
+    # skipped like a stale one. json reads true, Infinity and NaN too: such a last_seen would never go stale. Compared,
+    # not math.isfinite: that raises OverflowError on an int too big for a float
     seen = value.get("last_seen") if isinstance(value, dict) else None
     if not isinstance(value, dict) or isinstance(seen, bool) or not isinstance(seen, (int, float)) \
-            or not math.isfinite(seen):
+            or not abs(seen) <= sys.float_info.max:
         return None
     if not all(isinstance(value[k], t) for k, t in ENTRY_TYPES.items() if k in value):
         return None
