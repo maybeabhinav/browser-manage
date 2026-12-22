@@ -198,9 +198,10 @@ The invariants of the rows marked (below), one a line:
   frames (page-src `countForeignFrames`, read-only, isolated world, closed shadow roots included, not waiting for
   frames still loading); none, a failed count or drop, or a second attach that fails for any reason →
   `DebuggerUnavailableError('foreign-frame')`; else drops them, tells every such caller of that attach which
-  extensions' (`onDrop(ids)`) and attaches once more, count, drop and attach within one `CDP_MS`; without `onDrop`
-  (reads, waits, pins, the memory scan) nothing is counted or dropped; a caller with it that joins an attach under
-  way, or comes right after a refusal that dropped nothing, still gets the drop
+  extensions' (`onDrop(ids)`) and attaches once more, count, drop and second attach within the first attach's `CDP_MS`
+  (so no action's worst case grows, BU1); without `onDrop` (reads, waits, pins, the memory scan) nothing is counted or
+  dropped; a caller with it that joins an attach under way, or comes right after a refusal that dropped nothing, still
+  gets the drop
 
 `platform/tabs.js`:
 - **T1** drag errors retried ≤ ~5 s, others thrown
@@ -672,8 +673,7 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M36 | context: a cancelled call's next extension call is still sent | M39 | args: a shell's `'1'` no longer coerces to true |
 | M37 | prs: a PR URL on any host makes a PR tab | M40 | actions: the import-time guard lets through a payload key no schema property sends |
 | M41 | cdp: foreign frames dropped with none counted; the leave to drop lost by a joining caller, kept past its attach, or its slot freed late | M43 | cdp: a failed second attach escapes as its raw error |
-| M42 | cdp: the count and drop, or the second attach, get a `CDP_MS` of their own; the count waits for every frame to load | M44 | tabs: the memory scan drops other extensions' frames |
-| M45 | foreign frames: a call that removed them doesn't say so | M46 | foreign frames: download's page mode removes them |
+| M42 | cdp: the count and drop, the second attach, or all of them get a `CDP_MS` of their own; the count waits for every frame to load | M44 | tabs: the memory scan drops other extensions' frames (M44a), a call that removed them doesn't say so (M44b), download's page mode removes them (M44c) |
 | R7J1 | tracking: an activation during a failed load empties the tab's stored domain | R7M6 | capture: two offscreen captures of a tab interleave their scroll save |
 | R7J2 | download: any timed-out text ends a page-mode download | R7M9 | download: an HTTP error body is read whole to quote it |
 | R7J3 | tracking: reports answer from partial state while the load fails | R7M10 | debug: a one-shot whose tab closed answers superseded |

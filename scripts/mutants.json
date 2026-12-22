@@ -67,7 +67,7 @@
    "id": "M5",
    "row": "cdp adopts 'already attached' without the probe",
    "file": "extension/src/platform/cdp.js",
-   "find": "  const probe = withTimeout(d.sendCommand({ tabId }, 'Page.getNavigationHistory'), CDP_MS, 'debugger attach check');\n  if (!(await probe.then(() => true, () => false))) throw e;\n",
+   "find": "  const probe = withTimeout(d.sendCommand({ tabId }, 'Page.getNavigationHistory'), ms, 'debugger attach check');\n  if (!(await probe.then(() => true, () => false))) throw e;\n",
    "replace": "  void d;\n",
    "target": "js",
    "tests": [
@@ -962,6 +962,17 @@
    ]
   },
   {
+   "id": "M42d",
+   "row": "cdp: the drop's time starts at the refusal, not at the first attach",
+   "file": "extension/src/platform/cdp.js",
+   "find": "attachBy: deadline } = s;",
+   "replace": "} = s, deadline = Date.now() + CDP_MS;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
    "id": "M43",
    "row": "cdp: a failed second attach escapes as its raw error",
    "file": "extension/src/platform/cdp.js",
@@ -973,7 +984,7 @@
    ]
   },
   {
-   "id": "M44",
+   "id": "M44a",
    "row": "tabs: the memory scan drops other extensions' frames",
    "file": "extension/src/features/tabs.js",
    "find": "  }, { keep: false });",
@@ -984,7 +995,7 @@
    ]
   },
   {
-   "id": "M45",
+   "id": "M44b",
    "row": "foreign frames: a call that removed them doesn't say so",
    "file": "extension/src/services/foreign-frames.js",
    "find": "  if (!ids.length) return out;",
@@ -995,7 +1006,7 @@
    ]
   },
   {
-   "id": "M46",
+   "id": "M44c",
    "row": "foreign frames: download's page mode removes them",
    "file": "extension/src/features/download.js",
    "find": "ms, PAGE_ANSWER_CAP);",

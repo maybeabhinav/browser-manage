@@ -606,6 +606,29 @@ await check('[C11] ... a scan coming right after a refused caller that may drop 
   assert.deepStrictEqual(counted, [], 'the scan counted frames at these offsets');
 });
 
+await check('[C11] [BU1] ... a refusal that comes late leaves the drop only the rest of the first attach\'s CDP_MS', async () => {
+  world.errors = { 'debugger.attach': FOREIGN_FRAME };
+  world.page.countForeignFrames = { $hang: true };
+  let done = false;
+  clock.pause();
+  fake.hold('debugger.attach');
+  try {
+    const run = outcome(cdp.withDebugger(60, async () => 'never', MAY)).finally(() => { done = true; });
+    await flush();
+    await clock.advance(CDP_MS * 3 / 4);
+    fake.release('debugger.attach');
+    await flush();
+    await clock.advance(CDP_MS / 4 + 10);
+    await flush();
+    assert.ok(done, 'the drop got a CDP_MS of its own');
+    assert.strictEqual((await run).error?.reason, 'foreign-frame');
+  } finally {
+    clock.resume();
+    delete world.errors;
+    delete world.page.countForeignFrames;
+  }
+});
+
 await check('[C11] ... every caller that may drop is told which extensions\' frames went, also when the attach fails again', async () => {
   world.page.countForeignFrames = 2;
   world.page.dropForeignFrames = ['aaaa', 'bbbb'];
