@@ -524,6 +524,23 @@ await check('[C11] ... refused again after the drop: DebuggerUnavailableError, n
   assert.strictEqual(attaches(30), 2);
 });
 
+// Each attach's error in turn, the last repeating (a $seq counts on from the checks before)
+const attachErrors = (...errors) => ({ get 'debugger.attach'() { return errors.length > 1 ? errors.shift() : errors[0]; } });
+
+await check('[C11] ... the count and the drop run at once: a frame still loading does not hold them', async () => {
+  world.errors = attachErrors(FOREIGN_FRAME, null);
+  world.page.countForeignFrames = 1;
+  const i = fake.log.length;
+  try {
+    await cdp.withDebugger(56, async () => 'ran');
+  } finally {
+    delete world.errors;
+    delete world.page.countForeignFrames;
+  }
+  assert.deepStrictEqual(fake.log.slice(i).filter(e => /ForeignFrames$/.test(e.fn ?? '')).map(e => [e.fn, e.injectImmediately]),
+    [['countForeignFrames', true], ['dropForeignFrames', true]]);
+});
+
 await check('cdp: HAS_DEBUGGER is true with the API present', () => {
   assert.strictEqual(cdp.HAS_DEBUGGER, true);
 });

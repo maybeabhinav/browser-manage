@@ -242,7 +242,7 @@ async function attachDroppingForeignFrames(tabId, e) {
   // Nothing more is started once the time is up: no drop, no second attach
   const inTime = () => { if (Date.now() >= deadline) throw refused(); };
   /** @param {Function} fn */
-  const inFrames = fn => runInFrames(tabId, fn, [OWN_ORIGIN], { world: 'ISOLATED', ms: left() });
+  const inFrames = fn => runInFrames(tabId, fn, [OWN_ORIGIN], { world: 'ISOLATED', ms: left(), now: true });
   try {
     const found = await inFrames(countForeignFrames);
     if (!found.some(n => n > 0)) throw refused();
