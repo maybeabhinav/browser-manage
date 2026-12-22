@@ -4,7 +4,7 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
 the tag matches the manifest and the version has a section here).
 
-## Unreleased
+## 4.0.3 (2026-12-22)
 
 - Extension: a tab where another extension has a frame (a password manager's inline menu on a focused field) no longer
   loses every debugger tool. Chrome refuses the debugger there; the extension now removes other extensions' frames
@@ -12,7 +12,7 @@ the tag matches the manifest and the version has a section here).
   key and scroll, `browser_upload`, `browser_screenshot`), and the answer's `warning` says which extensions' frames went.
   Calls that only read or watch (waits, captures, paint, the memory report) leave them and answer as before.
   Before, `browser_run_script` fell back to page eval, which a strict page CSP refuses, and `type`, clicks and
-  screenshots failed.
+  screenshots failed. (Contributed by Abhinav, #117.)
 - Server: a lone UTF-16 surrogate in a tool's answer (half an emoji, where the extension cut a long `raw=true` result,
   a response body or an alert's text) is sent as U+FFFD; it ended the MCP server.
   A write with `overwrite=true` whose first open fails (out of file descriptors, an I/O error) leaves the old file; it
@@ -21,6 +21,17 @@ the tag matches the manifest and the version has a section here).
   `browser_download` into a folder ignores a `filename*` whose charset can't be decoded to a usable name.
   A registry entry with a huge `last_seen` or `pid` is skipped; it failed every call.
   A reply nested too deep to decode is a "bad reply" error like any other undecodable one.
+- Extension: `browser_screenshot`'s size limits use the browser's own dpr and viewport, not the page's (a page that
+  redefined `devicePixelRatio` could take the browser down on a full page); in a tab zoomed out below 100%, a full page
+  wider than 16384 CSS px is cut there with the usual warning and a crop over the limits is refused at once (both timed
+  out after 20 s), while under a `set_viewport` override a dpr below 1 still counts, so a wide page is captured whole.
+  An extension-mode `browser_download` refuses a redirect to a host off the script allowlist without reading its body.
+  A click on a web component whose own shadow content, or a slotted child, is under the point goes through (it was
+  refused). A `set_viewport` that fails while a capture holds the tab no longer leaves it emulated. Walking up the page
+  no longer loops forever on a page whose form has a field named `parentElement`.
+- Process: the release's sign-off check passes only an Approved cell that says approved; the release wiring test covers
+  every gate; the tracking retry's guards and mutate.py's verdicts have tests; the browserless test job gets 10 minutes;
+  the hidden-tab paint check waits for a frame; a pull request that changes a replay golden must add a CHANGES.md row.
 
 ## 4.0.2 (2026-12-16)
 
