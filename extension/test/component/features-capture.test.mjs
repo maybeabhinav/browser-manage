@@ -154,6 +154,61 @@ await check('[CP1] a page wider than one image is cut to the width that fits, an
   }, { 'Page.getLayoutMetrics': layout(width, 3 * FULL_PAGE_MAX_HEIGHT) });
 });
 
+await check('[R8-F1] [CP1] the dpr and viewport the limits use are read in an isolated world, never in the page\'s own', async () => {
+  for (const tabId of [5, 6]) {
+    const sent = [];
+    const { sendCommand } = fake.chrome.debugger;
+    fake.chrome.debugger.sendCommand = (t, method, params) => { sent.push({ method, params }); return sendCommand(t, method, params); };
+    try {
+      await withPage({}, async () => { await call('screenshot', { tabId }); },
+        { 'Page.getFrameTree': { frameTree: { frame: { id: 'F1' } } }, 'Page.createIsolatedWorld': { executionContextId: 77 } });
+    } finally { fake.chrome.debugger.sendCommand = sendCommand; }
+    assert.strictEqual(sent.find(c => c.method === 'Page.createIsolatedWorld')?.params.frameId, 'F1', `tab ${tabId}`);
+    const measures = sent.filter(c => c.method === 'Runtime.evaluate' && c.params.expression.includes('devicePixelRatio'));
+    assert.deepStrictEqual(measures.map(c => c.params.contextId), [77], `tab ${tabId}`);
+  }
+});
+
+await check('[R8-F1] [CP1] a tile is at most the one-image limits in CSS px too, however small the dpr', async () => {
+  await withPage({ viewportInfo: viewport(0.01) }, async () => {
+    const r = await call('screenshot', { tabId: 6, fullPage: true });
+    assertTallestTile(r, { width: 120000, height: 3 * FULL_PAGE_MAX_HEIGHT, dpr: 1 });
+    assert.strictEqual(r.truncatedWidth, true);
+  }, { 'Page.getLayoutMetrics': layout(120000, 3 * FULL_PAGE_MAX_HEIGHT) });
+});
+
+await check('[R8-R1] [CP1] under a set_viewport dpr below 1 the limits are device px at that dpr: a 30000 px page and crop are captured whole', async () => {
+  const box = { x: 0, y: 0, width: 30000, height: 8000, sx: 0, sy: 0, inView: false };
+  const info = { vis: 'hidden', dpr: 0.5, iw: 1000, ih: 800 };
+  await withPage({ viewportInfo: info, cropBox: box }, async () => {
+    await call('setViewport', { tabId: 6, width: 1000, height: 800, dpr: 0.5 });
+    try {
+      const r = await call('screenshot', { tabId: 6, fullPage: true });
+      assert.strictEqual(r.truncatedWidth, undefined, text(r).slice(0, 300));
+      assertTallestTile(r, { width: 30000, height: 8000, dpr: 0.5 });
+      const crop = await call('screenshot', { tabId: 6, selector: '#big' });
+      assert.strictEqual(typeof crop.data, 'string', text(crop).slice(0, 300));
+    } finally {
+      await call('setViewport', { tabId: 6, reset: true });
+    }
+  }, { 'Page.getLayoutMetrics': layout(30000, 8000) });
+});
+
+await check('[R8-B2] [CP1] in a zoomed-out tab (dpr below 1, no override) a crop past the viewport counts dpr as 1; one inside it doesn\'t', async () => {
+  const box = { x: 0, y: 0, width: MAX_SIDE_PX + 1, height: 100, sx: 0, sy: 0, inView: false };
+  await withPage({ viewportInfo: viewport(0.25), cropBox: box }, async () => {
+    for (const tabId of [5, 6]) {
+      const i = fake.log.length;
+      assert.strictEqual(text(await call('screenshot', { tabId, selector: '#big' })), text({ error: oversize(MAX_SIDE_PX + 1, 100) }));
+      assert.strictEqual(captures(i), 0, `tab ${tabId}`);
+    }
+  });
+  await withPage({ viewportInfo: viewport(0.25), cropBox: { ...box, inView: true } }, async () => {
+    const r = await call('screenshot', { tabId: 5, selector: '#big' });
+    assert.strictEqual(typeof r.data, 'string', text(r).slice(0, 300));
+  });
+});
+
 // The scroll save/restore of one call: [saves, restores, restore after the last capture and the save]
 function scrollSteps(i) {
   const steps = fake.log.slice(i).filter(e => e.fn === 'saveScroll' || e.fn === 'restoreScroll' || e.method === 'Page.captureScreenshot')

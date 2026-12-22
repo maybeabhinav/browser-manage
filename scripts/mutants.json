@@ -1132,6 +1132,116 @@
    "tests": [
     "mcp-server/tests/unit/test_transport.py"
    ]
+  },
+  {
+   "id": "M60",
+   "row": "capture: the size limits' dpr and viewport are read in the page's own world",
+   "file": "extension/src/features/capture.js",
+   "find": "await evalIsolated(cmd, VIEWPORT_INFO)",
+   "replace": "await evalValue(cmd, VIEWPORT_INFO)",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-capture.test.mjs"
+   ]
+  },
+  {
+   "id": "M61",
+   "row": "capture: a zoomed-out tab's dpr below 1 lets a full-page tile past the limits in CSS px",
+   "file": "extension/src/features/capture.js",
+   "find": "(viewport ? dpr : Math.max(1, dpr));",
+   "replace": "dpr;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-capture.test.mjs"
+   ]
+  },
+  {
+   "id": "M62",
+   "row": "download: extension mode gives back a body from a host off the allowlist that a redirect led to",
+   "file": "extension/src/features/download.js",
+   "find": "  const refused = await notAllowed(new URL(r.url || url));",
+   "replace": "  const refused = await notAllowed(new URL(url));",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-download.test.mjs"
+   ]
+  },
+  {
+   "id": "M63",
+   "row": "page: a web component with its own shadow content on top counts as covered",
+   "file": "extension/page-src/lib/geometry.js",
+   "find": "    at = parentOf(at) ?? (root instanceof ShadowRoot ? root.host : null);",
+   "replace": "    at = parentOf(at);",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "M64",
+   "row": "viewport: a failed first set leaves its override on a tab another capture holds",
+   "file": "extension/src/services/viewport.js",
+   "find": "      await withDebugger(tabId, cmd => clearOverride(cmd, CLEANUP_MS), { keep: false, allowDialog: true })\n        .catch(() => {});",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-visible.test.mjs"
+   ]
+  },
+  {
+   "id": "M65",
+   "row": "page: a climb reads parentElement off the element, where a form's field of that name shadows it",
+   "file": "extension/page-src/lib/geometry.js",
+   "find": "Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement').get.call(e);",
+   "replace": "e.parentElement;",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
+  },
+  {
+   "id": "M66",
+   "row": "viewport: the cleanup of a set the user cancelled keeps the debugger attached",
+   "file": "extension/src/services/viewport.js",
+   "find": "{ keep: false, allowDialog: true }",
+   "replace": "{ allowDialog: true }",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-visible.test.mjs"
+   ]
+  },
+  {
+   "id": "M68",
+   "row": "capture: a set_viewport dpr below 1 counts as 1",
+   "file": "extension/src/features/capture.js",
+   "find": "(viewport ? dpr : Math.max(1, dpr));",
+   "replace": "Math.max(1, dpr);",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-capture.test.mjs"
+   ]
+  },
+  {
+   "id": "M67",
+   "row": "capture: a zoomed-out tab's crop past the viewport counts its dpr below 1",
+   "file": "extension/src/features/capture.js",
+   "find": "b.inView ? shot.dpr : shot.beyondDpr",
+   "replace": "shot.dpr",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-capture.test.mjs"
+   ]
+  },
+  {
+   "id": "M69",
+   "row": "page: a child slotted into a component's button counts as covering it",
+   "file": "extension/page-src/input.js",
+   "find": "n === e || lineage(n.assignedSlot).includes(e)",
+   "replace": "n === e",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/page_fns.test.mjs"
+   ]
   }
  ],
  "removed": [

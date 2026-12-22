@@ -501,6 +501,15 @@ try {
     }, 20000, 'the hidden tab\'s chain to end while painting');
     assert.deepStrictEqual(chain, ['start', 'raf1', 'blob true']);
   });
+  await check('[R8-F1] [CP1] a very wide page that lies about its devicePixelRatio gets a tile within the limits, and the browser lives', async () => {
+    await evaluate(1, `Object.defineProperty(window, 'devicePixelRatio', { get: () => 0.01, configurable: true });
+      document.body.insertAdjacentHTML('beforeend', '<div id="wide" style="position:absolute;top:0;left:0;width:120000px;height:10px"></div>'); 1`);
+    const r = await shoot(1, { fullPage: true, format: 'jpeg' });
+    assert.ifError(r.error);
+    assert.deepStrictEqual([r.dpr, r.truncatedWidth], [await evaluate(2, 'devicePixelRatio'), true], JSON.stringify({ ...r, data: '' }));
+    await evaluate(1, 'delete window.devicePixelRatio; document.getElementById("wide").remove(); 1');
+    assert.strictEqual(await evaluate(1, '1 + 1'), 2);
+  });
   // A JS dialog blocks the page: the call that hits it says so (not a bare timeout), the next call fails fast,
   // action=dialog closes it, and the page works again; then a reload goes through
   await check('[C7] a JS dialog: the run that opens it says so, the next call fails fast, action=dialog closes it, then the page answers and reloads', async () => {

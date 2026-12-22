@@ -273,7 +273,10 @@ The invariants of the rows marked (below), one a line:
 
 `features/capture.js`:
 - **CP1** oversized captures refused before Chrome (one call captures one tile; tiles ≤ `MAX_TILES` is the server's
-  loop)
+  loop). dpr is the browser's own, read in an isolated world (a
+  page can redefine it). For a capture past the viewport (full-page tile, crop) it is taken as it is under a
+  `set_viewport` override, where a dpr below 1 captures fine, and as at least 1 otherwise: a tab zoomed out to 25% or
+  50% has a dpr below 1 too, and captures over the limits in CSS px timed out there
 - **CP2** crop/clip/scroll restored on every path; on the offscreen path (why each step: `docs/rewrite-notes.md`,
   "Crop follow-up"):
   - before the crop is measured, a `scroll` event on each overflowing scroll ancestor of the target (across open
@@ -686,6 +689,11 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | R7S5 | page.mjs: a helper named only on a `//` line passes silently | R7T3 | page: a modified Enter submits the form on the DOM path |
 | M50 | sign-off: any Approved cell that isn't empty or pending passes | M51 | release.yml: the golden sign-off step (M51a) or the mutation gate (M51b) checks nothing |
 | M52 | tracking: a report's load after an outage leaves the old retry armed (M52a), or two reports at once each merge the history (M52b) | M53 | mutate.py: a survivor is reported KILLED |
+| M60 | capture: the size limits' dpr read in the page's own world | M61 | capture: a zoomed-out tab's dpr below 1 lets a full-page tile past the limits in CSS px |
+| M62 | download: a redirect off the allowlist gives its body back | M63 | page: a web component's own shadow content on top counts as covering it |
+| M64 | viewport: a failed first set leaves its override on a tab another capture holds | M65 | page: a climb reads `parentElement` off the element, where a form's field of that name shadows it |
+| M66 | viewport: the cleanup of a set the user cancelled keeps the debugger attached | M67 | capture: a zoomed-out tab's crop past the viewport counts its dpr below 1 |
+| M68 | capture: a `set_viewport` dpr below 1 counts as 1 | M69 | page: a child slotted into a component's button counts as covering it |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
 equivalent, with the reason. A new mutant takes the next free number (M70; round 8 reserved M60-M69 for its extension fixes); IDs never reuse an invariant's (C1, C2…).

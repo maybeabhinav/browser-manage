@@ -10,7 +10,7 @@ import {
   DebuggerUnavailableError, fail, isDebuggerUnavailable, isFailure, messageOf, unavailableReason,
 } from '../core/errors.js';
 import { MIB, clampNumber } from '../core/numbers.js';
-import { evalValue, pageCall, withDebugger } from '../platform/cdp.js';
+import { evalIsolated, evalValue, pageCall, withDebugger } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
 import { captureVisibleTab, getWindow, requireTab } from '../platform/tabs.js';
 import { tellingDrops } from '../services/foreign-frames.js';
@@ -33,7 +33,7 @@ import { cropBox, restoreScroll, saveScroll } from '../gen/page.js';
  * noFrames: not taken on screen first (onScreenFirst), so for a crop a tab that renders no frames of its own; frames
  * and mode: the settle frames made and how the offscreen capture was taken (the worker log's note)
  * @typedef {Target & { fullPage: boolean | null, format: string, q: { quality?: number }, crop: boolean,
- *   dpr?: number, noFrames?: boolean, frames?: number, mode?: string }} Shot
+ *   dpr?: number, beyondDpr?: number, noFrames?: boolean, frames?: number, mode?: string }} Shot
  */
 
 const FORMATS = ['jpeg', 'png'];
@@ -47,7 +47,8 @@ const SETTLE_FRAMES = 2;
 // A capture without captureBeyondViewport that doesn't answer this soon is taken again with it (paint.js
 // flaglessCapture: a browser that renders no frame of a hidden tab for it costs this once, never a failure)
 const FLAGLESS_MS = CDP_MS / 2;
-// The page's own measures: visibility, dpr (image px per CSS px) and the viewport
+// The tab's measures: visibility, dpr (image px per CSS px) and the viewport. Read in an isolated world: the size
+// limits rest on them, and a page that redefined devicePixelRatio got an oversized capture that crashed the browser
 const VIEWPORT_INFO = '({ vis: document.visibilityState, dpr: devicePixelRatio, iw: innerWidth, ih: innerHeight })';
 // One offscreen capture of a tab at a time: each saves the page's scroll positions in the page's one slot and puts them
 // back, so two at once (two agents, or a resend after a timeout) would leave the page scrolled. One that waited
@@ -69,6 +70,15 @@ function oversize(w, h, dpr = 1) {
     + `(max ${MAX_SIDE_PX} device px per side, ${MAX_AREA_PX / MIB}M px in all); `
     + 'crop a smaller element or clip, or use full_page (tiled)';
 }
+
+/**
+ * The dpr the limits count for a capture reaching past the viewport. Measured: under a set_viewport dpr of 0.5 a
+ * 30000x8000 page is captured whole, but in a tab zoomed out to 25% or 50% (its dpr is below 1 too) an image over the
+ * limits in CSS px made the capture time out, so without an override dpr counts as at least 1.
+ * @param {number} dpr
+ * @param {unknown} viewport the tab's emulated one, if any
+ */
+const beyondDpr = (dpr, viewport) => (viewport ? dpr : Math.max(1, dpr));
 
 /** @param {Box} b */
 const rounded = b => ({
@@ -162,8 +172,9 @@ function badClip(clip) {
  * @param {{ tileY: unknown, viewport: unknown }} opts
  */
 async function captureWith(tabId, cmd, shot, { tileY, viewport }) {
-  const { vis, dpr, iw, ih } = await evalValue(cmd, VIEWPORT_INFO);
+  const { vis, dpr, iw, ih } = await evalIsolated(cmd, VIEWPORT_INFO);
   shot.dpr = dpr;
+  shot.beyondDpr = beyondDpr(dpr, viewport);
   // The viewport itself (an emulated one too) must fit in one image before either path captures it
   const big = !shot.fullPage && !shot.crop && oversize(iw, ih, dpr);
   if (big) return fail(big);
@@ -230,7 +241,7 @@ async function onScreenFirst(tabId, vis, shot) {
 async function cropArea(cmd, shot, scroll) {
   const b = await evalValue(cmd, pageCall(cropBox, shot.selector || null, shot.clip, scroll));
   if (!b.error) {
-    const big = oversize(b.width, b.height, shot.dpr);
+    const big = oversize(b.width, b.height, b.inView ? shot.dpr : shot.beyondDpr);
     return big ? fail(big) : b;
   }
   if (b.error === 'not found') return fail(shot.notFound);
@@ -320,7 +331,7 @@ async function offscreenClip(cmd, shot, tileY) {
     return { clip: pageClip(b), extra: { crop: rounded(b) }, inView: b.inView && (b.scale ?? 1) === 1 };
   }
   const { cssContentSize: c, cssVisualViewport: v } = await cmd('Page.getLayoutMetrics');
-  if (shot.fullPage) return fullPageTile(c, tileY, shot.dpr);
+  if (shot.fullPage) return fullPageTile(c, tileY, shot.beyondDpr);
   const clip = { x: v.pageX, y: v.pageY, width: v.clientWidth, height: v.clientHeight, scale: 1 };
   const big = oversize(clip.width, clip.height, shot.dpr);
   return big ? fail(big) : { clip, extra: {}, inView: (v.scale ?? 1) === 1 };
@@ -372,7 +383,8 @@ async function remeasure(cmd, shot, b, rescroll) {
 
 /**
  * The full-page tile starting at tileY (pure): its clip and the tile facts for the result, or a Failure. Within the
- * one-image limits at dpr: a very wide page is cut to the width that fits (and says so), and gets shorter tiles.
+ * one-image limits at dpr (the shot's beyondDpr): a very wide page is cut to the width that fits (and says so), and
+ * gets shorter tiles.
  * @param {{ width: number, height: number }} content
  * @param {unknown} tileY
  * @param {number} [dpr]

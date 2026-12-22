@@ -389,6 +389,23 @@ export const evalValue = (cmd, expression, extra = {}) =>
     return r.result?.value;
   });
 
+// The isolated world evalIsolated runs in (one per frame: Chrome gives the same world back for the same name)
+const ISOLATED_WORLD = 'browser-manage';
+
+/**
+ * evalValue in an isolated world of the tab's top frame: the page's DOM, but the browser's own globals, which the
+ * page's scripts can't redefine. For measures a limit rests on. Over CDP, so it works where executeScript doesn't
+ * (an error page) and doesn't wait for the document to load.
+ * @param {Cmd} cmd
+ * @param {string} expression
+ */
+export async function evalIsolated(cmd, expression) {
+  const { frameTree } = await cmd('Page.getFrameTree');
+  const world = { frameId: frameTree?.frame.id, worldName: ISOLATED_WORLD };
+  const { executionContextId } = await cmd('Page.createIsolatedWorld', world);
+  return evalValue(cmd, expression, { contextId: executionContextId });
+}
+
 /**
  * A call of an in-page function (gen/page.js) as an expression for Runtime.evaluate: its source applied to the
  * arguments as JSON; undefined stays a positional undefined (JSON has none). The one way page code is built.

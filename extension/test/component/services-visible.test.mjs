@@ -159,6 +159,43 @@ await check('[VP1] a second first set that fails does not take the first one\'s 
   assert.ok(!attached(9));
 });
 
+await check('[R8-F4] [VP1] a first set that fails while a capture holds the session leaves no emulation behind', async () => {
+  const cdp = await import('../../src/platform/cdp.js');
+  await cdp.pin(11, 'capture');
+  const sent = [];
+  const { sendCommand } = fake.chrome.debugger;
+  fake.chrome.debugger.sendCommand = (t, method, params) => {
+    if (method.startsWith('Emulation.')) sent.push([method, params?.enabled]);
+    return sendCommand(t, method, params);
+  };
+  let r;
+  world.page.measure = { $throw: 'Error: Execution context was destroyed.' };
+  try {
+    r = wire(await viewport.setViewport(11, { width: 390, height: 844, mobile: true }));
+  } finally {
+    delete world.page.measure;
+    fake.chrome.debugger.sendCommand = sendCommand;
+  }
+  assert.match(String(r.error), /Execution context was destroyed/, 'the set\'s own error is the answer');
+  assert.deepStrictEqual(sent, [['Emulation.setDeviceMetricsOverride', undefined], ['Emulation.setTouchEmulationEnabled', true],
+    ['Emulation.clearDeviceMetricsOverride', undefined], ['Emulation.setTouchEmulationEnabled', false]]);
+  assert.strictEqual(viewport.getViewportOverride(11), null);
+  assert.ok(attached(11), 'the capture\'s session went with the failed set');
+  cdp.unpin(11, 'capture');
+});
+
+await check('[R8-B3] [VP1] a first set the user cancels (the debugger bar) does not leave the debugger attached', async () => {
+  fake.hold('Emulation.setDeviceMetricsOverride');
+  const set = viewport.setViewport(12, { width: 390, height: 844 });
+  await flush(10);
+  fake.state.attached.delete(12);
+  fake.events.debuggerDetach.fire({ tabId: 12 }, 'canceled_by_user');
+  fake.release('Emulation.setDeviceMetricsOverride');
+  assert.strictEqual(typeof wire(await set).error, 'string');
+  await flush();
+  assert.ok(!attached(12), 'the cleanup\'s own session stayed');
+});
+
 await check('viewport: a viewport out of bounds is refused before any CDP call', async () => {
   const i = fake.log.length;
   const r = wire(await viewport.setViewport(10, { width: 40000, height: 600 }));

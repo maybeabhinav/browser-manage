@@ -281,4 +281,35 @@ await check('[SC1] extension mode fetches only from a host the script allowlist 
   }
 });
 
+await check('[R8-F2] [SC1] extension mode gives nothing back from a host off the allowlist that a redirect led to', async () => {
+  const url = page(10, '/go'), list = ['site10.example'];
+  await fake.chrome.storage.local.set({ scriptAllowlist: list });
+  world.page = PAGE_FAILS;
+  const real = globalThis.fetch;
+  // An answer the browser followed a redirect for (r.url is where it ended), its body noting a read and a cancel
+  const seen = { read: 0, cancelled: 0 };
+  const from = (end, status = 200) => async () => {
+    const body = new ReadableStream({ pull(c) { seen.read += 1; c.enqueue(Buffer.from('SECRET')); c.close(); },
+      cancel() { seen.cancelled += 1; } }, { highWaterMark: 0 });
+    return Object.defineProperty(new Response(body, { status, headers: { 'content-type': 'text/plain' } }), 'url', { value: end });
+  };
+  try {
+    for (const status of [200, 404]) {
+      globalThis.fetch = from('https://private.example/a.txt', status);
+      const r = await call('download', { tabId: 10, url });
+      assert.match(String(r.error), /^Domain 'private\.example' is not in the script allowlist/, text(r));
+      assert.deepStrictEqual(r.allowlist, list);
+      assert.ok(!text(r).includes('SECRET'), text(r));
+    }
+    assert.deepStrictEqual(seen, { read: 0, cancelled: 2 }, 'the refused body was read, or left open');
+    globalThis.fetch = from(page(10, '/end.txt'));
+    const ok = await call('download', { tabId: 10, url });
+    assert.strictEqual(Buffer.from(ok.b64 ?? '', 'base64').toString(), 'SECRET', `a redirect within the allowlist: ${text(ok)}`);
+  } finally {
+    globalThis.fetch = real;
+    delete world.page;
+    await fake.chrome.storage.local.set({ scriptAllowlist: ['*'] });
+  }
+});
+
 finish('features-download.test');

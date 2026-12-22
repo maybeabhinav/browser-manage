@@ -152,7 +152,7 @@ const toBase64 = bytes => {
 async function extensionMode(url, ms, budgetMs) {
   const u = new URL(url);
   if (u.protocol === 'blob:') return { fallbackError: 'a blob: URL exists only inside the page that made it' };
-  const refused = u.protocol === 'data:' ? null : await notAllowed(u.hostname);
+  const refused = await notAllowed(u);
   if (refused) return refused;
   return fetchBytes(url, ms).catch(e => fetchFailed(e, url, budgetMs));
 }
@@ -169,10 +169,11 @@ function fetchFailed(e, url, budgetMs) {
 }
 
 /**
- * The extension fetches only from a host the script allowlist allows: the refusal, or null.
- * @param {string} host
+ * The extension fetches only from a host the script allowlist allows (a data: URL has none): the refusal, or null.
+ * @param {URL} url
  */
-async function notAllowed(host) {
+async function notAllowed({ protocol, hostname: host }) {
+  if (protocol === 'data:') return null;
   const list = await allowlist.get();
   if (hostAllowed(host, list)) return null;
   return fail(`Domain '${host}' is not in the script allowlist, so the extension does not fetch from it either. `
@@ -180,12 +181,27 @@ async function notAllowed(host) {
 }
 
 /**
- * The fetch itself: download's result or failure (HTTP 400+, over the size limit before or after reading).
+ * The refusal when redirects ended on a host off the allowlist, or null. That host was asked (fetch can't stop at a
+ * redirect and say where it goes), but nothing it answered is read or given back.
+ * @param {Response} r
+ * @param {string} url the one fetched
+ */
+async function redirectRefused(r, url) {
+  const refused = await notAllowed(new URL(r.url || url));
+  if (refused) r.body?.cancel().catch(() => {}); // swallow: the answer is already decided; the connection just closes
+  return refused;
+}
+
+/**
+ * The fetch itself: download's result or failure (a redirect off the allowlist, HTTP 400+, over the size limit
+ * before or after reading).
  * @param {string} url
  * @param {number} ms
  */
 async function fetchBytes(url, ms) {
   const r = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(ms) });
+  const refused = await redirectRefused(r, url);
+  if (refused) return refused;
   const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
   const head = { status: r.status, mime, url: r.url || url, disposition: r.headers.get('content-disposition') };
   if (r.status >= HTTP_ERROR) {

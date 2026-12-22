@@ -1,8 +1,24 @@
 // cropBox's units (screenshots): an element's box, scrolled into view when a scrolling ancestor clips it
 import { deepQuery, shadowRoots } from './dom.js';
 
-// e's parent, across an open shadow root to its host; null above <html>
-export const parentAcross = e => e.parentElement ?? e.getRootNode().host ?? null;
+// The most elements a climb visits: only a page that replaced the DOM's own getters gets that far
+export const MAX_CLIMB = 10000;
+
+// e's parent element by the DOM's own getter: a form's named fields shadow its properties, so with <input
+// name="parentElement"> in it form.parentElement is that input, whose parent is the form, and a climb never ends
+export const parentOf = e => Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement').get.call(e);
+
+// e and its ancestors, nearest first, across open shadow roots to their hosts, up to <html>
+export const lineage = e => {
+  const rootOf = Node.prototype.getRootNode;
+  const out = [];
+  for (let at = e; at && out.length < MAX_CLIMB;) {
+    out.push(at);
+    const root = rootOf.call(at);
+    at = parentOf(at) ?? (root instanceof ShadowRoot ? root.host : null);
+  }
+  return out;
+};
 
 // Whether a box overflows (it can scroll)
 export const overflows = e => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth;
@@ -10,7 +26,8 @@ export const overflows = e => e.scrollHeight > e.clientHeight || e.scrollWidth >
 // Whether a scrolling (or clipping) ancestor of e hides part of it (across open shadow roots)
 export const scrollClipped = e => {
   const b = e.getBoundingClientRect();
-  for (let p = parentAcross(e); p && p !== document.body && p !== document.documentElement; p = parentAcross(p)) {
+  for (const p of lineage(e).slice(1)) {
+    if (p === document.body || p === document.documentElement) break;
     const cs = getComputedStyle(p);
     if (!/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) continue;
     const pb = p.getBoundingClientRect();
@@ -29,7 +46,7 @@ export const scrollClipped = e => {
 export const scrollsTold = e => {
   const { body, documentElement: root } = document;
   const boxes = [];
-  if (e) for (let p = parentAcross(e); p; p = parentAcross(p)) boxes.push(p);
+  if (e) boxes.push(...lineage(e).slice(1));
   else for (const r of shadowRoots()) boxes.push(...r.querySelectorAll('*'));
   for (const b of boxes) if (b !== body && b !== root && overflows(b)) b.dispatchEvent(new Event('scroll'));
   document.dispatchEvent(new Event('scroll', { bubbles: true }));

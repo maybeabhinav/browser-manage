@@ -430,6 +430,61 @@ try {
     assert.strictEqual(await call('domAction', { action: 'key', selector: '#in', key: 'Enter' }), 'ok');
     assert.strictEqual(await page.eval('window.__t3.submits'), 1, 'a plain Enter did not submit the form');
   });
+  await check('[R8-F3] a web component whose own shadow content is under its centre is on top there; one under an overlay, '
+    + 'or a neighbour, is not', async () => {
+    await page.eval(`document.body.insertAdjacentHTML('beforeend', '<div id="wc" style="position:fixed;top:0;left:0;z-index:9;background:#fff">'
+        + '<x-btn id="wc1"></x-btn> <x-btn id="wc2"></x-btn></div>');
+      for (const e of document.querySelectorAll('x-btn')) {
+        e.style.display = 'inline-block';
+        // Two roots deep: the icon under the point is in an element of the button's own shadow root
+        const inner = document.createElement('span');
+        e.attachShadow({ mode: 'open' }).append(inner);
+        inner.style.display = 'inline-block';
+        inner.attachShadow({ mode: 'open' }).innerHTML = '<b style="display:block;width:40px;height:40px">*</b>';
+      }
+      const b = document.getElementById('wc2').getBoundingClientRect();
+      document.getElementById('wc').insertAdjacentHTML('beforeend', '<div id="wccover" style="position:fixed;top:' + b.top + 'px;left:' + b.left
+        + 'px;width:40px;height:40px"></div>'); 1`);
+    try {
+      const [own, covered] = [await call('selectorCenter', '#wc1'), await call('selectorCenter', '#wc2')];
+      assert.deepStrictEqual([own.onTop, own.top], [true, 'b "*"'], JSON.stringify(own));
+      assert.deepStrictEqual([covered.onTop, covered.top], [false, 'div'], JSON.stringify(covered));
+    } finally {
+      await page.eval('document.getElementById("wc").remove(); 1');
+    }
+  });
+  await check('[R8-R2] a button inside a web component is on top when the child slotted into it is; a slot elsewhere is not', async () => {
+    await page.eval(`document.body.insertAdjacentHTML('beforeend', '<x-slot id="sl" style="position:fixed;top:0;left:0;z-index:9">'
+        + '<span style="display:block;width:80px;height:40px"><b style="display:block;width:80px;height:40px">Save</b></span></x-slot>');
+      document.getElementById('sl').attachShadow({ mode: 'open' }).innerHTML = '<button id="slin"><slot></slot></button>'
+        + '<i id="slout" style="position:fixed;top:0;left:0;width:80px;height:40px;z-index:-1"></i>'; 1`);
+    try {
+      assert.strictEqual((await call('selectorCenter', '#slin')).onTop, true);
+      assert.strictEqual((await call('selectorCenter', '#slout')).onTop, false);
+    } finally {
+      await page.eval('document.getElementById("sl").remove(); 1');
+    }
+  });
+  await check('[R8-B1] a form whose field is named parentElement never traps a climb: hit test, crop box, typing mark; nor '
+    + 'does a page that replaced the getter', async () => {
+    await page.eval(`document.body.insertAdjacentHTML('beforeend', '<div id="clob" style="position:fixed;top:0;left:0;z-index:9;width:200px">'
+      + '<form style="height:60px;background:#eee"><input name="parentElement" id="cf" style="width:20px"></form></div>'
+      + '<div id="under" style="position:fixed;top:0;left:0;width:200px;height:60px">under</div>'); 1`);
+    try {
+      assert.strictEqual((await call('selectorCenter', '#clob')).onTop, true, 'the form is the target\'s own content');
+      assert.strictEqual((await call('selectorCenter', '#under')).onTop, false, 'the form covers it');
+      assert.strictEqual((await call('cropBox', '#cf', null, true)).width > 0, true);
+      await page.eval('document.getElementById("cf").focus(); 1');
+      assert.strictEqual(await call('markEditor'), true);
+      await call('clearEditorMark');
+      await page.eval(`window.realParent = Object.getOwnPropertyDescriptor(Node.prototype, 'parentElement');
+        Object.defineProperty(Node.prototype, 'parentElement', { configurable: true, get() { return this; } }); 1`);
+      assert.strictEqual((await call('selectorCenter', '#under')).onTop, false);
+    } finally {
+      await page.eval(`if (window.realParent) Object.defineProperty(Node.prototype, 'parentElement', window.realParent);
+        document.getElementById('clob').remove(); document.getElementById('under').remove(); 1`);
+    }
+  });
   await check('[PV3] no page function wrote to the page\'s console', () => {
     assert.deepStrictEqual(consoleCalls, []);
   });

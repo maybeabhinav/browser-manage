@@ -33,6 +33,19 @@ const MEASURE = '({ width: innerWidth, height: innerHeight, dpr: devicePixelRati
 /** @param {Cmd} cmd */
 const measure = cmd => evalValue(cmd, MEASURE);
 
+// How long each step of a failed set's cleanup may take on top of the set itself
+const CLEANUP_MS = 2000;
+
+/**
+ * End the emulation in the tab's session.
+ * @param {Cmd} cmd
+ * @param {number} [ms] a step's budget (default: the command's own)
+ */
+async function clearOverride(cmd, ms) {
+  await cmd('Emulation.clearDeviceMetricsOverride', {}, ms);
+  await cmd('Emulation.setTouchEmulationEnabled', { enabled: false }, ms);
+}
+
 /**
  * What's wrong with a requested viewport, or null. Sane emulated viewports only, checked before any CDP call: the
  * browser renders the whole emulated surface, and a 40000px one (with a screenshot after it) crashed the whole
@@ -96,7 +109,14 @@ async function applyViewport(tabId, p) {
     const note = 'Override stays (debugging infobar visible) until browser_set_viewport reset=true';
     return { ok: true, viewport: v, measured, note };
   } catch (e) {
-    if (!current) unpin(tabId, 'viewport');
+    if (!current) {
+      // The override may be in already, and another owner's pin (a capture, visible mode) keeps the session, so the
+      // unpin alone wouldn't end it. keep: false: when the user cancelled the set's session, this one ends at once.
+      // swallow: the set's own failure is the answer
+      await withDebugger(tabId, cmd => clearOverride(cmd, CLEANUP_MS), { keep: false, allowDialog: true })
+        .catch(() => {});
+      unpin(tabId, 'viewport');
+    }
     throw e;
   }
 }
@@ -109,8 +129,7 @@ async function applyViewport(tabId, p) {
 async function reset(tabId, current) {
   if (!current) return { ok: true, viewport: null, note: 'no override was set' };
   const measured = await withDebugger(tabId, async cmd => {
-    await cmd('Emulation.clearDeviceMetricsOverride');
-    await cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await clearOverride(cmd);
     return measure(cmd);
   });
   overrides.delete(tabId);
