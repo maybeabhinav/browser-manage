@@ -883,6 +883,105 @@
    "tests": [
     "mcp-server/tests/unit/test_mutate_run.py"
    ]
+  },
+  {
+   "id": "M41a",
+   "row": "cdp: frames dropped with none counted",
+   "file": "extension/src/platform/cdp.js",
+   "find": "    if (!found.some(n => n > 0)) throw refused();\n",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M41b",
+   "row": "cdp: a joining caller's leave to drop is lost",
+   "file": "extension/src/platform/cdp.js",
+   "find": "      s.dropFrames ||= dropFrames;\n",
+   "replace": "      if (!s.attaching) s.dropFrames = dropFrames;\n",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M41c",
+   "row": "cdp: the leave to drop outlives its attach",
+   "file": "extension/src/platform/cdp.js",
+   "find": "s.attaching = null; s.dropFrames = false;",
+   "replace": "s.attaching = null;",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M41d",
+   "row": "cdp: a refusal that kept the frames frees its slot late",
+   "file": "extension/src/platform/cdp.js",
+   "find": "    if (s) endAttach(s);\n",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M42a",
+   "row": "cdp: the count and the drop get a CDP_MS each",
+   "file": "extension/src/platform/cdp.js",
+   "find": "ms: left(), now: true",
+   "replace": "ms: CDP_MS, now: true",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M42b",
+   "row": "cdp: the second attach gets a CDP_MS of its own",
+   "file": "extension/src/platform/cdp.js",
+   "find": "withTimeout(raw, left(), 'debugger attach')",
+   "replace": "withTimeout(raw, CDP_MS, 'debugger attach')",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M42c",
+   "row": "cdp: the count and the drop wait for every frame to load",
+   "file": "extension/src/platform/cdp.js",
+   "find": "ms: left(), now: true",
+   "replace": "ms: left()",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M43",
+   "row": "cdp: a failed second attach escapes as its raw error",
+   "file": "extension/src/platform/cdp.js",
+   "find": "\n    .catch(() => { throw refused(); }); // however",
+   "replace": ";\n  // however",
+   "target": "js",
+   "tests": [
+    "extension/test/component/platform-cdp.test.mjs"
+   ]
+  },
+  {
+   "id": "M44",
+   "row": "tabs: the memory scan drops other extensions' frames",
+   "file": "extension/src/features/tabs.js",
+   "find": "{ keep: false, dropFrames: false }",
+   "replace": "{ keep: false }",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-tabs.test.mjs"
+   ]
   }
  ],
  "removed": [
