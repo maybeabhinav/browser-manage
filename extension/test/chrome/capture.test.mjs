@@ -251,6 +251,20 @@ try {
       }
     }
   });
+  await check('[R9-J2] [CP2] a crop inside an open shadow root puts its pane\'s scroll back, on both tabs', async () => {
+    for (const tab of [1, 2]) {
+      await evaluate(tab, `const h = document.createElement('div'); h.id = 'shost'; h.style.cssText = 'position:absolute;left:450px;top:120px';
+        document.body.append(h); h.attachShadow({ mode: 'open' }).innerHTML = '<div id="spane" style="width:200px;height:200px;overflow:auto">'
+          + '<div style="height:1500px"></div><div id="sitem" style="width:120px;height:40px;background:green"></div><div style="height:900px"></div></div>'; 1`);
+      try {
+        const r = await shot(tab, { selector: '#sitem' });
+        assert.deepStrictEqual(pngPixel(r.data, 5, 20), [0, 128, 0], `tab ${tab}`);
+        assert.strictEqual(await evaluate(tab, 'document.getElementById("shost").shadowRoot.getElementById("spane").scrollTop'), 0, `tab ${tab}`);
+      } finally {
+        await evaluate(tab, 'document.getElementById("shost").remove(); 1');
+      }
+    }
+  });
   await check('screenshot clip on the hidden tab; a selector that matches nothing and an empty clip are errors', async () => {
     const r = await shot(2, { clip: { x: 10, y: 20, width: 100, height: 50 } });
     assert.deepStrictEqual([r.w, r.h], [100, 50]);

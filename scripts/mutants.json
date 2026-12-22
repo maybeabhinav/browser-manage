@@ -1304,6 +1304,17 @@
    "tests": [
     "extension/test/chrome/page_fns.test.mjs"
    ]
+  },
+  {
+   "id": "M75",
+   "row": "page: a capture saves no scroll position inside a shadow root",
+   "file": "extension/page-src/capture.js",
+   "find": "shadowRoots().flatMap(r => [...r.querySelectorAll('*')])",
+   "replace": "document.querySelectorAll('*')",
+   "target": "chrome",
+   "tests": [
+    "extension/test/chrome/capture.test.mjs"
+   ]
   }
  ],
  "removed": [

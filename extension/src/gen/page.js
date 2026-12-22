@@ -4,9 +4,20 @@
 
 // Remember every non-zero scroll position, and put them back
 export function saveScroll() {
+  // shared helpers (generated from page-src/lib)
+  // The document and every open shadow root in it, breadth-first
+  const shadowRoots = () => {
+    const roots = [document];
+    for (let i = 0; i < roots.length; i++) {
+      for (const e of roots[i].querySelectorAll('*')) if (e.shadowRoot) roots.push(e.shadowRoot);
+    }
+    return roots;
+  };
+  // end of shared helpers
   const s = [];
-  // Every scrollable box, including ones at 0: a crop scrolls containers into view, and those must go back to 0
-  for (const e of document.querySelectorAll('*')) {
+  // Every scrollable box, open shadow roots included, and ones at 0 too: a crop scrolls containers into view, and those
+  // must go back to 0
+  for (const e of shadowRoots().flatMap(r => [...r.querySelectorAll('*')])) {
     const scrolls = e.scrollTop || e.scrollLeft || e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth;
     if (scrolls) s.push([e, e.scrollTop, e.scrollLeft]);
   }

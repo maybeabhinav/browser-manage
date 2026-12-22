@@ -1,11 +1,13 @@
 // In-page functions for screenshots (capture.js)
+import { shadowRoots } from './lib/dom.js';
 import { clipBox, elementBox, inViewport, pageScale, scrollsTold } from './lib/geometry.js';
 
 // Remember every non-zero scroll position, and put them back
 export function saveScroll() {
   const s = [];
-  // Every scrollable box, including ones at 0: a crop scrolls containers into view, and those must go back to 0
-  for (const e of document.querySelectorAll('*')) {
+  // Every scrollable box, open shadow roots included, and ones at 0 too: a crop scrolls containers into view, and those
+  // must go back to 0
+  for (const e of shadowRoots().flatMap(r => [...r.querySelectorAll('*')])) {
     const scrolls = e.scrollTop || e.scrollLeft || e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth;
     if (scrolls) s.push([e, e.scrollTop, e.scrollLeft]);
   }
