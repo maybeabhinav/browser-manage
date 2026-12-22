@@ -10,7 +10,7 @@
   (`extension/test/harness/virtual-clock.mjs`) in browserless JS tests, `FakeClock` through the injected `Clock` in
   Python; no test patches a project module global, and only the layout and contract checks (test_layers.py,
   layers.test.mjs, CT6, CT7) read source text. A tool result or extension answer changes only with an
-  owner-approved row in `mcp-server/tests/golden/CHANGES.md`.
+  owner-approved row in `mcp-server/tests/golden/CHANGES.md` (CI's lint job asks for the row, the release for the approval).
 - The style gates (120 columns, functions of at most 40 lines in JS and Python, complexity 10, named numbers, JSDoc
   types under `tsc --strict`, `mypy --strict`) fail the lint target; nothing is suppressed without a reason in the line.
 - One logical change per commit, one-line commit messages. Note user-visible changes under "Unreleased" in CHANGELOG.md.

@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Refuse a release while a golden change in CHANGES.md lacks the owner's approval (its Approved cell says pending)."""
+"""Refuse a release while a golden change in CHANGES.md lacks the owner's approval (a cell not saying approved)."""
 
 # Usage: python3 scripts/check_signoff.py [mcp-server/tests/golden/CHANGES.md]
 # Reads only each table row's last cell (the Approved column), so a row whose case text mentions "pending" (a pending
-# TTL) never blocks; exit 0 when every row is approved, 1 when a row is pending or empty, 2 when the file is missing,
-# unreadable or has no table with an Approved column (fail closed: release.yml publishes only on 0)
+# TTL) never blocks; exit 0 when every row says approved, 1 when one doesn't (empty, pending, TBD, not approved), 2 when
+# the file is missing, unreadable or has no table with an Approved column (fail closed: release.yml publishes only on 0)
 import re
 import sys
 
 DEFAULT = "mcp-server/tests/golden/CHANGES.md"
 PENDING = re.compile(r"\bpending\b", re.IGNORECASE)
+# Words that take an approval back, wherever they are in its cell: before the last `;` or in the note
+REFUSED = re.compile(r"\b(?:pending|not|tbd|reject(?:ed|s)?|revoked)\b", re.IGNORECASE)
+# The whole of an approval, from the cell's start or its last `;` to its end: nothing else can follow it
+APPROVED = re.compile(r"(?:^|;)\s*approved(?: by the owner)?(?: \d{4}-\d\d-\d\d)?(?: \([^()]*\))?$", re.IGNORECASE)
 # A table cell boundary: a pipe not escaped with a backslash
 CELL = re.compile(r"(?<!\\)\|")
 SEPARATOR = re.compile(r"^[\s|:-]+$")
@@ -23,31 +27,38 @@ def cells(line: str) -> list[str]:
     return parts[parts[0] == "" : len(parts) - (parts[-1] == "")]
 
 
+def approved(cell: str) -> bool:
+    """Whether an Approved cell says so, after an optional 'Round 7 WS-A; ': approved [by the owner] [date] [(note)]."""
+    return bool(APPROVED.search(cell)) and not REFUSED.search(cell)
+
+
 def unapproved(text: str) -> tuple[list[tuple[int, str]], bool]:
-    """(line number, case) of every row whose Approved cell is empty or says pending, and whether a table was found."""
+    """(line number, case) of every row whose Approved cell doesn't say approved, and whether a table was found."""
     found, bad = False, []
-    # None outside a table; inside one, whether its header's last column is Approved. In that table a row's Approved
-    # cell is everything from the header's last column on (a short row reads empty, a stray pipe can't hide a
-    # pending); in any other table (a blank or comment line splits the Approved one) a line saying pending blocks, as
-    # the old grep did
+    # None outside a table; inside one, whether its rows need an approval: under a header whose last column is
+    # Approved, and in the rest of such a table split by a blank or comment line (rows with no header of their own). A
+    # row's Approved cell is everything from the header's last column on (a short row reads empty, a stray pipe can't
+    # hide a pending); in any other table a line saying pending blocks, as the old grep did
     approvals: bool | None = None
     width = 0
-    for n, line in enumerate(text.split("\n"), 1):
+    lines = text.split("\n")
+    for n, line in enumerate(lines, 1):
         row = cells(line)
         if not row:
             approvals = None
-        elif approvals is None:
-            approvals, width = row[-1].lower() == "approved", len(row)
-            found = found or approvals
-            if not approvals and PENDING.search(line):
-                bad.append((n, row[0][:100]))
-        elif not approvals:
-            if PENDING.search(line):
-                bad.append((n, row[0][:100]))
-        elif not SEPARATOR.match(line):
-            cell = " | ".join(row[width - 1 :])
-            if not cell or PENDING.search(cell):
-                bad.append((n, row[0][:100]))
+            continue
+        if approvals is None:
+            header = n < len(lines) and bool(cells(lines[n])) and bool(SEPARATOR.match(lines[n]))
+            if header and row[-1].lower() == "approved":
+                approvals, width, found = True, len(row), True
+                continue
+            approvals = found and not header
+        if approvals:
+            blocked = not SEPARATOR.match(line) and not approved(" | ".join(row[width - 1 :]))
+        else:
+            blocked = bool(PENDING.search(line))
+        if blocked:
+            bad.append((n, row[0][:100]))
     return bad, found
 
 

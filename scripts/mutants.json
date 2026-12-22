@@ -817,6 +817,72 @@
    "tests": [
     "mcp-server/tests/component/test_contract_calls.py"
    ]
+  },
+  {
+   "id": "M50",
+   "row": "sign-off: any Approved cell that isn't empty or pending passes (not approved, TBD)",
+   "file": "scripts/check_signoff.py",
+   "find": "    return bool(APPROVED.search(cell)) and not REFUSED.search(cell)",
+   "replace": "    return bool(cell) and not PENDING.search(cell)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_signoff.py"
+   ]
+  },
+  {
+   "id": "M51a",
+   "row": "release.yml: the golden sign-off step checks nothing",
+   "file": ".github/workflows/release.yml",
+   "find": "run: python3 scripts/check_signoff.py \"$CHANGES\"",
+   "replace": "run: true",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_release_gate.py"
+   ]
+  },
+  {
+   "id": "M51b",
+   "row": "release.yml: the mutation gate only checks the mutants' texts",
+   "file": ".github/workflows/release.yml",
+   "find": "run: python3 scripts/mutate.py\n",
+   "replace": "run: python3 scripts/mutate.py --check\n",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_release_gate.py"
+   ]
+  },
+  {
+   "id": "M52a",
+   "row": "tracking: a report's load leaves the failed load's retry armed (history merged twice)",
+   "file": "extension/src/features/tracking/listeners.js",
+   "find": "  clearTimeout(retryTimer);\n",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-tracking.test.mjs"
+   ]
+  },
+  {
+   "id": "M52b",
+   "row": "tracking: two reports at once after an outage each load and merge the history",
+   "file": "extension/src/features/tracking/listeners.js",
+   "find": "  retryTimer = undefined;\n",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-tracking.test.mjs"
+   ]
+  },
+  {
+   "id": "M53",
+   "row": "mutate.py: a mutant whose tests still pass is reported KILLED",
+   "file": "scripts/mutate.py",
+   "find": "return (\"SURVIVED\", \"its tests still pass\") if passed else (\"KILLED\", why)",
+   "replace": "return (\"KILLED\", why)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_mutate_run.py"
+   ]
   }
  ],
  "removed": [

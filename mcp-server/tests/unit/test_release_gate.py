@@ -131,6 +131,12 @@ def needs(job: str) -> set[str]:
     return {n.strip() for n in m[1].split(",") if n.strip()} if m else set()
 
 
+# The checks job's gates, each a whole line of release.yml: the golden sign-off, every suite, every mutant, the zip's smoke
+CHECKS_STEPS = ("CHANGES: mcp-server/tests/golden/CHANGES.md", 'run: python3 scripts/check_signoff.py "$CHANGES"',
+                "run: scripts/test.sh all", "run: python3 scripts/mutate.py",
+                'EXT_DIR="$RUNNER_TEMP/unzipped/extension" scripts/test.sh smoke')
+
+
 def wiring_problems(text: str) -> list[str]:
     """What is missing from release.yml's wiring of the gate: publish after all three jobs, each running its check."""
     js = jobs(text)
@@ -140,6 +146,12 @@ def wiring_problems(text: str) -> list[str]:
                       ("capture-macos", "ONLY_TESTS: capture.test.mjs"), ("capture-macos", "run: scripts/test.sh chrome")):
         if step not in js.get(job, ""):
             out.append(f"{job} doesn't run `{step}`")
+    # Whole lines: `mutate.py --check` runs no mutant, and `|| true` would swallow a failure
+    lines = {line.strip() for line in js.get("checks", "").splitlines()}
+    out += [f"checks has no line `{step}`" for step in CHECKS_STEPS if step not in lines]
+    # Either key can skip a gate or let it fail; no job or step of this workflow needs one
+    out += [f"{name} has `{line.strip()}`" for name, body in js.items() for line in body.splitlines()
+            if re.match(r"(?:- )?(?:if|continue-on-error):", line.strip())]
     return out
 
 
@@ -152,6 +164,23 @@ def check_release_wiring() -> None:
     assert wiring_problems(text.replace('check_release.py ci "$GITHUB_SHA"', 'check_release.py on-main "$GITHUB_SHA"'))
     print("PASS [R7-T-4] release.yml: publish needs provenance, checks and capture-macos; provenance runs on-main and ci; "
           "capture-macos runs capture.test")
+
+
+def check_release_checks_steps() -> None:
+    """[R8-RELEASE] the checks job signs off the goldens and runs every suite, every mutant and the zip's smoke, unweakened."""
+    with open(RELEASE_YML, encoding="utf-8") as f:
+        text = f.read()
+    for step in CHECKS_STEPS:
+        assert text.count(step + "\n") == 1, step
+        for weaker in ("run: true", step + " --check", step + " || true"):
+            assert wiring_problems(text.replace(step + "\n", weaker + "\n")), f"{step} -> {weaker}"
+    # A gate switched off beside its own line: on the step (first or later key), on its job, or on publish
+    for old, new in (("        run: scripts/test.sh all\n", "        if: false\n        run: scripts/test.sh all\n"),
+                     ("        run: python3 scripts/mutate.py\n", "        continue-on-error: true\n        run: python3 scripts/mutate.py\n"),
+                     ("      - name: Every golden change", "      - if: false\n        name: Every golden change"),
+                     ("\n  checks:\n", "\n  checks:\n    continue-on-error: true\n"), ("\n  publish:\n", "\n  publish:\n    if: always()\n")):
+        assert text.count(old) == 1 and wiring_problems(text.replace(old, new)), new
+    print(f"PASS [R8-RELEASE] release.yml: the checks job's {len(CHECKS_STEPS)} gate lines are there, whole")
 
 
 def check_report_only_jobs() -> None:
@@ -175,7 +204,7 @@ def main() -> None:
     """Run every check; list the failures at the end."""
     failed = []
     for check in (check_on_main, check_ci_verdicts, check_ci_own_tree_only, check_ci_waits, check_ci_waits_for_a_run, check_release_wiring,
-                  check_report_only_jobs, check_usage):
+                  check_release_checks_steps, check_report_only_jobs, check_usage):
         try:
             check()
         except Exception:

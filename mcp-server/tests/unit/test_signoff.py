@@ -48,6 +48,24 @@ def check_pending_rows_fail() -> None:
     print("PASS [R6-SIGNOFF] a pending (any case) or empty Approved cell blocks the release, indented rows too")
 
 
+def check_only_an_approval_passes() -> None:
+    """[R8-SIGNOFF] a cell passes only by saying approved: any other text, or approved with a condition, blocks."""
+    for cell in ("Approved", "approved 2026-12-22", "Round 7 WS-A; approved 2026-12-22 (the owner delegated the call to b)",
+                 "Crop follow-up; approved by the owner 2026-12-16"):
+        assert run(HEAD + f"| case | x | y | z | {cell} |\n") == 0, cell
+    refused = ("not approved", "Round 8; not approved", "unapproved", "TBD", "rejected by the owner", "awaiting the owner", "-",
+               "Round 8 WS-A", "to be approved", "approved?", "approved; rejected 2026-12-22", "approved (sign-off pending)",
+               # A refusal before the approval or in its note
+               "rejected; approved", "not; approved", "TBD; approved", "approved (not yet)", "Approved (TBD)", "approved (rejected 2026-12-22)",
+               "approved 2026-12-22 (revoked)")
+    for cell in refused:
+        assert run(HEAD + SIGNED + f"| case | x | y | z | {cell} |\n") == 1, cell
+        assert run(HEAD + SIGNED + f"\n| case | x | y | z | {cell} |\n") == 1, f"after a blank line: {cell}"
+    assert run(HEAD + SIGNED + "\n| case | x | y | z | |\n") == 1, "an empty cell after a blank line"
+    assert run(HEAD + SIGNED + "\n| Term | Meaning |\n|---|---|\n| a | b |\n") == 0, "another table needs no approval"
+    print(f"PASS [R8-SIGNOFF] only a cell saying approved passes; {len(refused)} other texts block, in a split table too")
+
+
 def check_odd_shapes_never_pass() -> None:
     """[R6-SIGNOFF] a pending row blocks whatever its shape: no trailing or leading pipe, a short row, a stray pipe, a split table."""
     shapes = {
@@ -84,8 +102,8 @@ def check_real_file_reads() -> None:
 def main() -> None:
     """Run every check; list the failures at the end."""
     failed = []
-    for check in (check_signed_rows_pass, check_pending_rows_fail, check_odd_shapes_never_pass, check_fails_closed,
-                  check_real_file_reads):
+    for check in (check_signed_rows_pass, check_pending_rows_fail, check_only_an_approval_passes, check_odd_shapes_never_pass,
+                  check_fails_closed, check_real_file_reads):
         try:
             check()
         except Exception:

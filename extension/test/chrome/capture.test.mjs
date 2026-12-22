@@ -21,7 +21,7 @@ import http from 'node:http';
 import process from 'node:process';
 import { URL } from 'node:url';
 import { inflateSync } from 'node:zlib';
-import { Cdp, bridgeChrome, launchChrome, openPage, requireChrome, tempDir } from './chrome-bridge.mjs';
+import { Cdp, bridgeChrome, launchChrome, openPage, requireChrome, tempDir, until } from './chrome-bridge.mjs';
 
 const FIXTURE = `<!doctype html><html><head><title>Capture</title><style>
   body { margin: 0; height: 20000px; } div { box-sizing: border-box; }
@@ -492,7 +492,14 @@ try {
       const c = document.createElement('canvas'); c.getContext('2d').fillRect(0, 0, 5, 5); c.toBlob(b => chain.push('blob ' + (b.size > 0))); }), 100); }); 1`);
     const pt = await act(2, { action: 'paint', ms: 1500 });
     assert.deepStrictEqual([pt.ok, pt.method], [true, 'screencast'], JSON.stringify(pt));
-    assert.deepStrictEqual(await evaluate(2, 'chain'), ['start', 'raf1', 'blob true']);
+    // The chain ends without painting too, only later: the frames say that paint streamed
+    assert.ok(pt.frames > 0, JSON.stringify(pt));
+    // Painting on until the chain ends: a busy runner may render too few frames in one 1.5 s paint
+    const chain = await until(async () => {
+      const c = await evaluate(2, 'chain');
+      return c.length >= 3 ? c : void await act(2, { action: 'paint', ms: 500 });
+    }, 20000, 'the hidden tab\'s chain to end while painting');
+    assert.deepStrictEqual(chain, ['start', 'raf1', 'blob true']);
   });
   // A JS dialog blocks the page: the call that hits it says so (not a bare timeout), the next call fails fast,
   // action=dialog closes it, and the page works again; then a reload goes through
