@@ -42,16 +42,18 @@ export async function runInPage(tabId, fn, args = [], opts = {}) {
 
 /**
  * fn(...args) in every frame of the tab that takes scripts (iframes included), in its main world or the extension's
- * isolated one: one answer per frame.
+ * isolated one: one answer per frame. now: without waiting for each frame to finish loading (one that never does
+ * would hold the whole call for its ms).
  * @param {number} tabId
  * @param {Function} fn
  * @param {unknown[]} [args]
- * @param {RunOpts} [opts]
+ * @param {RunOpts & { now?: boolean }} [opts]
  * @returns {Promise<any[]>}
  */
-export async function runInFrames(tabId, fn, args = [], { ms = CDP_MS, world = 'MAIN' } = {}) {
+export async function runInFrames(tabId, fn, args = [], { ms = CDP_MS, world = 'MAIN', now = false } = {}) {
   const target = { tabId, allFrames: true };
-  const injected = chrome.scripting.executeScript({ target, world, func: /** @type {any} */ (fn), args });
+  const func = /** @type {any} */ (fn);
+  const injected = chrome.scripting.executeScript({ target, world, func, args, ...(now && { injectImmediately: true }) });
   const rs = await withTimeout(injected, ms, 'executeScript');
   return rs.map(r => r?.result);
 }

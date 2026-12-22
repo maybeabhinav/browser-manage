@@ -457,9 +457,10 @@ export function createFakeChrome(world = {}) {
 
   // ---------- scripting ----------
   const scriptingApi = {
-    executeScript: ({ target, world: w = 'ISOLATED', func, args }) => {
+    executeScript: ({ target, world: w = 'ISOLATED', func, args, injectImmediately }) => {
       const name = func?.name || 'anonymous';
-      record({ api: 'scripting.executeScript', fn: name, world: w, args: clone(args ?? []), allFrames: !!target.allFrames, mutating: mutatingFn(name) });
+      record({ api: 'scripting.executeScript', fn: name, world: w, args: clone(args ?? []), allFrames: !!target.allFrames,
+        ...(injectImmediately && { injectImmediately }), mutating: mutatingFn(name) });
       return gate('scripting.executeScript', async () => {
         const tab = getTab(target.tabId);
         const refusal = answer(world.scriptingError, 'scripting', null);
