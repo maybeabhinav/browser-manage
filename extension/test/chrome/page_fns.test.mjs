@@ -514,6 +514,34 @@ try {
       await page.eval('document.documentElement.style.scrollBehavior = ""; document.getElementById("sm").remove(); scrollTo(0, 0); 1');
     }
   });
+  // The page functions behind capture.test's [R9-J1] and [R9-J2] checks, called directly: capture.test can't run on Linux
+  await check('[R9-J1] [R9-J2] [CP2] on a smooth page the hit point and a crop box in a smooth pane (one in an open shadow root '
+    + 'too) are in view at once, and every scroll is put back at once', async () => {
+    await page.eval(`document.documentElement.style.scrollBehavior = 'smooth';
+      const pane = (id, item) => '<div id="' + id + '" style="height:200px;width:200px;overflow:auto;scroll-behavior:smooth">'
+        + '<div style="height:3000px"></div><div id="' + item + '" style="height:40px">x</div><div style="height:900px"></div></div>';
+      document.body.insertAdjacentHTML('afterbegin', '<div id="r9">' + pane('r9pane', 'r9item') + '<div id="r9host"></div>'
+        + '<div style="height:6000px"></div><button id="r9far">Far</button></div>');
+      document.getElementById('r9host').attachShadow({ mode: 'open' }).innerHTML = pane('r9deep', 'r9deepitem');
+      scrollTo({ top: 0, behavior: 'instant' }); 1`);
+    const tops = () => page.eval(`[scrollY, document.getElementById('r9pane').scrollTop,
+      document.getElementById('r9host').shadowRoot.getElementById('r9deep').scrollTop]`);
+    try {
+      await call('saveScroll');
+      for (const item of ['#r9item', '#r9deepitem']) {
+        const b = await call('cropBox', item, null, true);
+        assert.strictEqual(b.inView, true, `${item}: ${JSON.stringify(b)}`);
+      }
+      const c = await call('selectorCenter', '#r9far');
+      assert.strictEqual(c.onTop, true, JSON.stringify(c));
+      const moved = await tops();
+      assert.ok(moved.every(t => t > 0), `the setup should have scrolled all three: ${moved}`);
+      await call('restoreScroll');
+      assert.deepStrictEqual(await tops(), [0, 0, 0]);
+    } finally {
+      await page.eval('document.documentElement.style.scrollBehavior = ""; document.getElementById("r9").remove(); scrollTo(0, 0); 1');
+    }
+  });
   await check('[PV3] no page function wrote to the page\'s console', () => {
     assert.deepStrictEqual(consoleCalls, []);
   });
