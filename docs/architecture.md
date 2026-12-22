@@ -673,7 +673,7 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M36 | context: a cancelled call's next extension call is still sent | M39 | args: a shell's `'1'` no longer coerces to true |
 | M37 | prs: a PR URL on any host makes a PR tab | M40 | actions: the import-time guard lets through a payload key no schema property sends |
 | M41 | cdp: foreign frames dropped with none counted; the leave to drop lost by a joining caller, kept past its attach, or its slot freed late | M43 | cdp: a failed second attach escapes as its raw error |
-| M42 | cdp: the count and drop, the second attach, or all of them get a `CDP_MS` of their own; the count waits for every frame to load | M44 | tabs: the memory scan drops other extensions' frames (M44a), a call that removed them doesn't say so (M44b), download's page mode removes them (M44c) |
+| M42 | cdp: the count and drop, the second attach, or all of them get a `CDP_MS` of their own; the count waits for every frame to load | M44 | tabs: the memory scan drops other extensions' frames (M44a), a call that removed them doesn't say so (M44b), download's page mode removes them (M44c), a tiled full page drops its tiles' warnings (M44d) |
 | R7J1 | tracking: an activation during a failed load empties the tab's stored domain | R7M6 | capture: two offscreen captures of a tab interleave their scroll save |
 | R7J2 | download: any timed-out text ends a page-mode download | R7M9 | download: an HTTP error body is read whole to quote it |
 | R7J3 | tracking: reports answer from partial state while the load fails | R7M10 | debug: a one-shot whose tab closed answers superseded |

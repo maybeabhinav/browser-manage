@@ -1015,6 +1015,17 @@
    "tests": [
     "extension/test/component/services-foreign-frames.test.mjs"
    ]
+  },
+  {
+   "id": "M44d",
+   "row": "screenshot: a tiled full page drops its tiles' warnings",
+   "file": "mcp-server/browser_manage/tools/shots.py",
+   "find": "        if (warning := shot.get(\"warning\")) and f\"warning: {warning}\" not in lines:",
+   "replace": "        if False and (warning := shot.get(\"warning\")):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_tools.py"
+   ]
   }
  ],
  "removed": [
