@@ -48,6 +48,14 @@ await check('[FF1] each of them says which frames went, on the debugger, on the 
   }
 });
 
+await check('[FF1] a screenshot whose visible-window fallback throws still says which frames went', async () => {
+  const r = await blocked(() => {
+    world.errors['windows.get'] = 'No window with id: 1.';
+    return call('screenshot', { tabId: 9 });
+  });
+  assert.deepStrictEqual(r, { error: 'No window with id: 1.', warning: WARNING });
+});
+
 await check('[FF1] a call\'s own warning stays, before it; a call that removed nothing has none', async () => {
   const click = { tabId: 8, action: 'click', selector: '#b', wait: 0 };
   const own = (await blocked(() => { world.page.dropForeignFrames = []; return call('action', click); })).warning;

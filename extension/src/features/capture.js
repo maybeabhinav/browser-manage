@@ -102,7 +102,8 @@ async function shoot(p, onDrop) {
     return await withDebugger(tabId, cmd => captureWith(tabId, cmd, shot, { tileY: p.tileY, viewport }), { onDrop });
   } catch (e) {
     if (!isDebuggerUnavailable(e)) return fail(messageOf(e));
-    return captureVisibleWindow(tabId, shot, e);
+    // Answered, not thrown: the answer carries the warning for the frames removed (tellingDrops)
+    return captureVisibleWindow(tabId, shot, e).catch(e2 => fail(messageOf(e2)));
   }
 }
 

@@ -1026,6 +1026,17 @@
    "tests": [
     "mcp-server/tests/component/test_tools.py"
    ]
+  },
+  {
+   "id": "M44e",
+   "row": "screenshot: a fallback that throws loses the removed-frames warning",
+   "file": "extension/src/features/capture.js",
+   "find": "captureVisibleWindow(tabId, shot, e).catch(e2 => fail(messageOf(e2)));",
+   "replace": "captureVisibleWindow(tabId, shot, e);",
+   "target": "js",
+   "tests": [
+    "extension/test/component/services-foreign-frames.test.mjs"
+   ]
   }
  ],
  "removed": [
