@@ -2,8 +2,8 @@
 // features/tabs.js (architecture.md §2.1 L3, §3.7) through dispatch on FakeChrome. TB1: the memory scan (getTabsWithMemory) never
 // has more than MEMORY_SCAN_CONCURRENCY debugger attaches in flight (100+ at once stalled the owner's browser), leaves
 // no tab attached when it answers (keep: false, not the idle window), and never attaches to a discarded or unloaded tab
-// (attaching reloads it) or a browser/extension page, nor removes another extension's frame from a tab (C11). TB2: closeTabs lists ids already gone as alreadyClosed instead of
-// failing; a drag-in-progress refusal is retried (≤ ~5 s), any other error is the answer.
+// (attaching reloads it) or a browser/extension page, nor removes another extension's frame from a tab (C11). TB2:
+// closeTabs lists ids already gone as alreadyClosed instead of failing; a drag-in-progress refusal is retried (≤ ~5 s), any other error is the answer.
 import assert from 'node:assert';
 import { MEMORY_SCAN_CONCURRENCY } from '../../src/gen/contract.js';
 import { startWorker, check, finish, flush, sleep, calls, text, within, someTabs } from './dispatch-kit.mjs';
