@@ -4,6 +4,7 @@
 // new one that removes frames shows up here.
 import assert from 'node:assert';
 import { FOREIGN_FRAME } from '../harness/fake-chrome.mjs';
+import { dropWarning } from '../../src/services/foreign-frames.js';
 import { startWorker, check, finish, samplePayloads, someTabs } from './dispatch-kit.mjs';
 
 const world = { tabs: someTabs(5, 40), page: {} };
@@ -54,6 +55,15 @@ await check('[FF1] a screenshot whose visible-window fallback throws still says 
     return call('screenshot', { tabId: 9 });
   });
   assert.deepStrictEqual(r, { error: 'No window with id: 1.', warning: WARNING });
+});
+
+await check('[FF1] the page can\'t make the warning long: 5 ids of at most 32 characters, then how many more', async () => {
+  const id = k => String.fromCharCode(97 + k).repeat(32);
+  const from = n => Array.from({ length: n }, (_, k) => id(k));
+  const why = ' so the debugger could attach; that extension may add them back';
+  assert.strictEqual(dropWarning(from(5)), `removed 5 frame(s) of other extensions (${from(5).join(', ')})${why}`);
+  assert.strictEqual(dropWarning([...from(7), id(0)]), `removed 8 frame(s) of other extensions (${from(5).join(', ')} and 2 more)${why}`);
+  assert.strictEqual(dropWarning([id(0) + 'x'.repeat(1e6)]), `removed 1 frame(s) of other extensions (${id(0)})${why}`);
 });
 
 await check('[FF1] a call\'s own warning stays, before it; a call that removed nothing has none', async () => {
