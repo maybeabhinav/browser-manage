@@ -61,7 +61,7 @@ const hostManifest = join(dir, 'profile', 'NativeMessagingHosts', `${HOST_NAME}.
 const writeHostManifest = id => writeFileSync(hostManifest, JSON.stringify({ name: HOST_NAME, description: 'browser-manage smoke test host',
   path: join(dir, 'host.sh'), type: 'stdio', allowed_origins: [`chrome-extension://${id}/`] }));
 // The host as Chrome starts it, with the run dir set in the script itself (the live dir must never be the fallback)
-writeFileSync(join(dir, 'host.sh'), `#!/bin/sh\nTAB_MANAGER_DIR=${sq(tm)}; export TAB_MANAGER_DIR\nexec ${sq(HOST_PYTHON)} ${sq(HOST)} "$@"\n`, { mode: 0o755 });
+writeFileSync(join(dir, 'host.sh'), `#!/bin/sh\nTAB_MANAGER_DIR=${sq(tm)}; export TAB_MANAGER_DIR\nBROWSER_MANAGE_USER_DATA_DIRS=${sq(join(dir, 'profile'))}; export BROWSER_MANAGE_USER_DATA_DIRS\nexec ${sq(HOST_PYTHON)} ${sq(HOST)} "$@"\n`, { mode: 0o755 });
 mkdirSync(dirname(hostManifest), { recursive: true });
 writeHostManifest(idOf(EXT));
 // Every Chrome call is bounded: a broken extension must fail the test with the step that hung, not hang it

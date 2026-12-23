@@ -10,8 +10,6 @@ import threading
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from browser_manage.core import profiles
-from browser_manage.core.reply import ExtensionPort
 from browser_manage.files.store import RunDirFiles
 from browser_manage.gen.contract_types import ScreenshotReply
 
@@ -42,10 +40,9 @@ class Recording:
     capped: bool = False
 
 
-def record_key(ext: ExtensionPort, profile: str | None, tab_id: int) -> Key:
-    """A recording's key: the registry key of the one connected profile `profile` names, else the argument itself."""
-    entries = profiles.match(profile, ext.profiles()) if profile else []
-    return (profiles.key(entries[0]) if len(entries) == 1 else (profile or "").strip().lower(), tab_id)
+def record_key(profile: str | None, tab_id: int) -> Key:
+    """A recording's key: the call's profile (the pipeline made it the registry key when it names a connected one)."""
+    return (profile or "").strip().lower(), tab_id
 
 
 class Recordings:

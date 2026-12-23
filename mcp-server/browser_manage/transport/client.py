@@ -95,6 +95,7 @@ class ExtensionClient:
         self.clock = clock
         self.run_dir = runtime.runtime_dir() if run_dir is None else run_dir
         self.registry_path = runtime.registry_path(self.run_dir)
+        self.names_path = runtime.names_path(self.run_dir)
         self.connect = connect
         self.server_version = server_version
 
@@ -106,10 +107,16 @@ class ExtensionClient:
         """The profiles whose extension is connected now (a stale entry whose host still runs gets a quick ping)."""
         return profiles.active_profiles(profiles.read_registry(self.registry_path), self.clock, self.alive)
 
+    def named(self, profile: str) -> list[ProfileInfo]:
+        """The profiles `profile` names: one connected one, none, or several (then connected or not)."""
+        return profiles.named(profile, profiles.read_registry(self.registry_path),
+                              profiles.read_registry(self.names_path), self.clock, self.alive).matches
+
     def send(self, action: str, payload: Mapping[str, Any], *, profile: str | None, extra_s: float = 0) -> Any:
         """call()'s raw answer: the extension's value, or an {error, ...} dict as BASE's send_extension_command gave."""
         # The registry is read once per call; only the entries `profile` could name are pinged (profiles.resolve)
-        entry = profiles.resolve(profile, profiles.read_registry(self.registry_path), self.clock, self.alive)
+        entry = profiles.resolve(profile, profiles.read_registry(self.registry_path),
+                                 profiles.read_registry(self.names_path), self.clock, self.alive)
         if isinstance(entry, str):
             return {"error": entry}
         wait = budget_s(action, payload, extra_s)

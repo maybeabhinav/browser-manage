@@ -111,6 +111,25 @@ def check_exception_boundary() -> None:
     print("PASS [PL1] a raising handler gives 'Error: RuntimeError: ...' with isError; the traceback goes to stderr")
 
 
+def check_profile_pinned() -> None:
+    """[NM2] a call's profile is resolved once: a rename between its extension calls can't send the later ones elsewhere."""
+    profiles = [{"browser": "edge", "profile": "a1", "name": "work", "last_seen": 1}, {"browser": "chrome", "profile": "b2", "name": None, "last_seen": 1}]
+    ext = kit.fake(("readPage", READ), profiles=profiles)
+
+    def renamed(_: Any) -> Any:
+        profiles[0]["name"], profiles[1]["name"] = "old", "work"
+        return {"tabId": 5, "how": "bound"}
+    ext.profile_list = profiles
+    ext.script("resolveTab", renamed)
+    _, failed = kit.run("browser_read_page", {"tab_id": "docs", "profile": "Work"}, ext)
+    assert not failed and [(c.action, c.profile) for c in ext.calls] == [("resolveTab", "edge-a1"), ("readPage", "edge-a1")], ext.calls
+    ext = kit.fake(("readPage", READ))
+    for given in ("nobody", " "):
+        kit.run("browser_read_page", {"tab_id": 5, "profile": given}, ext)
+    assert [c.profile for c in ext.calls] == ["nobody", " "], "one that names no single profile goes on as given: the port says why"
+    print("PASS [NM2] the profile is resolved once per tool call, to its key")
+
+
 def check_batch_same_pipeline() -> None:
     """[PL1] browser_batch runs each step through the same pipeline: same refusals as a direct call, an exception is the step's error."""
     ext = kit.fake()
@@ -123,7 +142,7 @@ def check_batch_same_pipeline() -> None:
     assert failed and content[0] == "Error: 2 of 2 step(s) failed: [0] browser_run_script, [1] browser_get_tabs_ext", content
     assert content[1:3] == ["[0] browser_run_script FAILED", direct[0]], (content, direct)
     assert content[3:5] == ["[1] browser_get_tabs_ext FAILED", "Error: RuntimeError: boom 7f3a"], content
-    assert [c.profile for c in ext.calls] == ["work"], ext.calls
+    assert [c.profile for c in ext.calls] == ["edge-00e13ed7"], ext.calls
     print("PASS [PL1] batch steps get the direct call's refusal text; a raising step is that step's error; the batch profile applies")
 
 
@@ -273,7 +292,7 @@ def check_app_cancel_and_close() -> None:
 def main() -> None:
     """Run every check."""
     kit.checks(check_unknown_tool_first, check_unknown_args_before_coercion, check_coerce_before_schema, check_schema_before_handles,
-               check_handles_before_handler, check_handle_failures, check_exception_boundary, check_batch_same_pipeline, check_coercion_table,
+               check_handles_before_handler, check_handle_failures, check_profile_pinned, check_exception_boundary, check_batch_same_pipeline, check_coercion_table,
                check_coercion_true_strings, check_coercion_refusals, check_handler_gets_raw_value_for_any, check_cancelled_handlers_stop, check_app_cancel_and_close)
 
 

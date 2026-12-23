@@ -22,7 +22,9 @@ def _profiles(ctx: ToolContext, profile: str | None) -> list[ProfileInfo] | str:
     active = connected(ctx)
     if not profile:
         return active
-    return profiles.match(profile, active) or \
+    # Of several it names, some may only be remembered, not connected
+    keys = {profiles.key(p) for p in active}
+    return [p for p in ctx.ext.named(profile) if profiles.key(p) in keys] or \
         f"Error: Profile '{profile}' not found. Active: {[profiles.label(p) for p in active]}"
 
 

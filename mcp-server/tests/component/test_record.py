@@ -48,17 +48,17 @@ def entry(profile: str, name: str | None = None) -> dict[str, Any]:
 
 
 class CountingExtension(fakes.FakeExtension):
-    """FakeExtension that also counts profiles() calls (how often a recording key was resolved)."""
+    """FakeExtension that also counts named() calls (how often a call's profile was resolved)."""
 
     def __post_init__(self) -> None:
-        """No profiles() calls yet."""
+        """No named() calls yet."""
         super().__post_init__()
         self.profile_lookups = 0
 
-    def profiles(self) -> list[Any]:
-        """The connected profiles, counted."""
+    def named(self, profile: str) -> list[Any]:
+        """The profiles it names, counted."""
         self.profile_lookups += 1
-        return super().profiles()
+        return super().named(profile)
 
 
 def shots() -> Any:
@@ -236,22 +236,20 @@ def check_key_names_profile() -> None:
     """A profile argument names its connected entry (rewrite-notes WS5 decision 7): 'work' and edge-54f24d93 are one recording."""
     ext = port(entry("aaa"), entry("54f24d93", "work"))
     ctx = kit.make_ctx(ext)
-    assert record_key(ext, "work", 7) == record_key(ext, "EDGE-54f24d93", 7) == ("edge-54f24d93", 7) != record_key(ext, "edge-aaa", 7)
-    assert record_key(ext, " Edge-Gone ", 7) == ("edge-gone", 7)
+    assert record_key(" Edge-Gone ", 7) == ("edge-gone", 7) and record_key(None, 7) == ("", 7)
     call(ctx, "browser_record", {"tab_id": 9, "action": "start", "profile": "work"})
-    call(ctx, "browser_screenshot", {"tab_id": 9, "profile": "edge-54f24d93"})
+    call(ctx, "browser_screenshot", {"tab_id": 9, "profile": "EDGE-54f24d93"})
     content, failed = call(ctx, "browser_record", {"tab_id": 9, "action": "status", "profile": "edge-54f24d93"})
     assert not failed and content == [f"Tab 9: recording, 2 frame(s), {STARTED}"], content
-    # rewrite-notes WS5 decision 7: the key resolves against ExtensionPort.profiles(), and only when a recording of the
-    # tab exists (BASE resolved it on every screenshot)
+    # The pipeline resolves the call's profile once; the recording is filed under the key it found
     before = ext.profile_lookups
     call(ctx, "browser_screenshot", {"tab_id": 8, "profile": "work"})
-    assert ext.profile_lookups == before, (before, ext.profile_lookups)
+    assert ext.profile_lookups == before + 1, (before, ext.profile_lookups)
     call(ctx, "browser_screenshot", {"tab_id": 9, "profile": "work"})
-    assert ext.profile_lookups == before + 1 and ctx.recordings.frame_count(("edge-54f24d93", 9)) == 3
+    assert ext.profile_lookups == before + 2 and ctx.recordings.frame_count(("edge-54f24d93", 9)) == 3
     ctx.recordings.discard_all(ctx.files)
-    print("PASS record keys (WS5 decision 7): 'work' and its key are one recording (case-folded; an unconnected name keys as itself); profiles are "
-          "looked up only for a screenshot of a recorded tab")
+    print("PASS record keys (WS5 decision 7): 'work' and its key are one recording (case-folded; an unconnected name keys as itself); "
+          "each call looks its profile up once")
 
 
 def check_concurrent_frames() -> None:

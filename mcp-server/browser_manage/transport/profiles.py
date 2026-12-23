@@ -3,10 +3,11 @@
 import json
 import os
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import cast
 
 from browser_manage.core.clock import Clock
-from browser_manage.core.profiles import key, label, match, no_profile
+from browser_manage.core.profiles import could_name, key, label, match, no_profile
 from browser_manage.core.reply import ProfileInfo
 from browser_manage.shared import runtime
 from browser_manage.shared.contract import STALE_ENTRY_S
@@ -55,29 +56,42 @@ def active_profiles(entries: list[ProfileEntry], clock: Clock, alive: Alive,
     return [e for e in entries if now - e["last_seen"] < STALE_ENTRY_S or (running(e) and alive(e))]
 
 
-def named_by(profile: str, entries: list[ProfileEntry]) -> list[ProfileEntry]:
-    """The entries `profile` could name (popup name, or a part of the key): the only ones match picks from."""
-    needle = profile.strip().lower()
-    return [e for e in entries if e.get("name") == needle or needle in key(e).lower()] if needle else []
+@dataclass(frozen=True)
+class Named:
+    """What a profile argument names: the matches, and which of the entries it could name are live."""
+
+    matches: list[ProfileEntry]
+    candidates: list[ProfileEntry]
+    live: list[ProfileEntry]
 
 
-def resolve(profile: str | None, entries: list[ProfileEntry], clock: Clock, alive: Alive,
+def named(profile: str, entries: list[ProfileEntry], known: list[ProfileEntry], clock: Clock, alive: Alive,
+          running: Callable[[ProfileEntry], bool] = host_running) -> Named:
+    """The entries `profile` names (core.profiles.match); known: the names file's, connected or not."""
+    # Only the entries `profile` could name are checked for life (a stale one gets a quick ping): a profile whose
+    # extension hangs slows the calls naming it, not every call
+    candidates = [e for e in entries if could_name(profile, e)]
+    live = active_profiles(candidates, clock, alive, running)
+    # The registry's names are the newer ones where both files have the profile
+    newest = {key(e): e for e in entries}
+    return Named(match(profile, live, [newest.get(key(k), k) for k in known]), candidates, live)
+
+
+def resolve(profile: str | None, entries: list[ProfileEntry], known: list[ProfileEntry], clock: Clock, alive: Alive,
             running: Callable[[ProfileEntry], bool] = host_running) -> ProfileEntry | str:
     """The one live entry `profile` names, or BASE's error text for none given, several, or none live (TR1)."""
-    # Only the entries `profile` could name are checked for life (a stale one gets a quick ping): a profile whose
-    # extension hangs slows the calls naming it, not every call. Errors list every live profile
+    # Errors list every live profile
     if not profile:
         # No default: with several profiles a guess acts on the wrong browser
         return no_profile(active_profiles(entries, clock, alive, running))
-    candidates = named_by(profile, entries)
-    matches = match(profile, active_profiles(candidates, clock, alive, running))
-    if len(matches) > 1:
+    found = named(profile, entries, known, clock, alive, running)
+    if len(found.matches) > 1:
         # Same rule as no profile: never guess which of several browsers to act on
-        return f"Profile '{profile}' matches several: {[label(e) for e in matches]}; pass a full key or popup name"
-    if not matches:
-        # None of the candidates is live (one would have matched), so the live profiles are among the others: the
-        # candidates aren't pinged twice
-        others = [e for e in entries if not any(e is c for c in candidates)]
-        live = active_profiles(others, clock, alive, running)
-        return f"Profile '{profile}' not found. Active: {[label(e) for e in live]}"
-    return matches[0]
+        several = [label(e) for e in found.matches]
+        return f"Profile '{profile}' matches several: {several}; pass a full key or popup name"
+    if not found.matches:
+        # The candidates aren't pinged twice
+        others = [e for e in entries if not any(e is c for c in found.candidates)]
+        live = [*found.live, *active_profiles(others, clock, alive, running)]
+        return f"Profile '{profile}' not found. Active: {[label(e) for e in entries if any(e is v for v in live)]}"
+    return found.matches[0]

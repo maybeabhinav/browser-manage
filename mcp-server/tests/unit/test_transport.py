@@ -43,6 +43,7 @@ from browser_manage.transport import budget, client, profiles  # noqa: E402
 
 # The run dir layout is part of the external contract (unchanged): the registry's name in it
 REGISTRY = os.path.join(RUN, "tab-manager-registry.json")
+NAMES = os.path.join(RUN, "tab-manager-names.json")
 NOW = fakes.CLOCK_TIME
 TABS = [{"id": 5, "windowId": 1, "title": "Docs", "url": "https://docs.example.com/a", "groupId": -1}]
 
@@ -261,6 +262,102 @@ def check_exact_key_beats_containing() -> None:
     # The tools resolve a profile argument with the same function (core/profiles.py: record keys, search_all_tabs)
     assert core_profiles.match("edge-a", [ab, a]) == [a] and core_profiles.match("dge-a", [ab, a]) == [ab, a]
     print("PASS [TR1] [R6-P4] an exact key wins over a longer key holding it (edge-a vs edge-ab); a part of both stays ambiguous")
+
+
+def remembered(*entries: dict[str, Any] | bytes) -> None:
+    """The names file: these profiles, connected or not (bytes: the file as is)."""
+    known = [{k: v for k, v in e.items() if k not in ("sock", "pid")} for e in entries if isinstance(e, dict)]
+    data = next((e for e in entries if isinstance(e, bytes)), json.dumps({key(e): e for e in known}).encode())
+    with open(NAMES, "wb") as f:
+        f.write(data)
+
+
+def reaches(c: Any, net: FakeNet, asked: str, want: dict[str, Any]) -> None:
+    """A call naming `asked` goes to want's host, and named() says so too."""
+    net.hosts.clear()
+    net.host(want["sock"], {"getTabs": [{"via": key(want)}]})
+    same(call(c, "getTabs", profile=asked), Ok({"via": key(want)}))
+    assert [key(e) for e in c.named(asked)] == [key(want)], (asked, c.named(asked))
+
+
+def refused(c: Any, asked: str, text: str) -> None:
+    """A call naming `asked` is refused with this text."""
+    same(call(c, "getTabs", profile=asked), failure(text))
+
+
+def check_browser_names() -> None:
+    """[NM1] a profile without a popup name goes by its browser's name: whole, any case, or browser/name; two of them are refused."""
+    work, home = entry("a1", None, browser_name="Work"), entry("b2", "home", browser_name="Personal")
+    cafe, bad = entry("c3", None, browser="chrome", browser_name="cafe"), entry("0badcafe", None, browser="brave", browser_name="A/B")
+    clock, net, c = world([work, home, cafe, bad])
+    for asked, want in (("work", work), (" Work ", work), ("edge/work", work), ("edge/home", home), ("cafe", cafe), ("badc", bad),
+                        ("a/b", bad), ("brave/A/B", bad)):
+        reaches(c, net, asked, want)
+    active = "['Work (edge-a1)', 'home (edge-b2)', 'cafe (chrome-c3)', 'A/B (brave-0badcafe)']"
+    refused(c, "Personal", f"Profile 'Personal' not found. Active: {active}")
+    refused(c, "chrome/work", f"Profile 'chrome/work' not found. Active: {active}")
+    refused(c, "edge/", f"Profile 'edge/' not found. Active: {active}")
+    twin = entry("d4", None, browser="chrome", browser_name="Work")
+    clock, net, c = world([work, twin])
+    refused(c, "work", "Profile 'work' matches several: ['Work (edge-a1)', 'Work (chrome-d4)']; pass a full key or popup name")
+    assert len(c.named("work")) == 2
+    reaches(c, net, "chrome/work", twin)
+    reaches(c, net, "edge-a1", work)
+    popup = entry("e5", "work", browser="chrome")
+    clock, net, c = world([work, popup])
+    reaches(c, net, "Work", popup)
+    print("PASS [NM1] the browser's name finds a profile without a popup name; browser/name tells twins apart; a popup name wins")
+
+
+def check_folder_is_no_name() -> None:
+    """[NM1] a folder name never names a profile: with 'Profile 1' the work profile's folder and another's name, it is only ever the other."""
+    work = entry("a1", "work", browser_name="Emergent", folder="/udd/Profile 1", directory="Profile 1")
+    other = entry("b2", None, browser_name="Profile 1", folder="/udd/Profile 2")
+    for known in ((), (work, other)):
+        remembered(*known)
+        clock, net, c = world([work, other])
+        reaches(c, net, "Profile 1", other)
+        clock, net, c = world([other])
+        reaches(c, net, "Profile 1", other)
+        clock, net, c = world([work])
+        refused(c, "Profile 1", "Profile 'Profile 1' not found. Active: ['work (edge-a1)']")
+        assert c.named("Profile 1") == [] and net.exchanges == []
+    os.unlink(NAMES)
+    print("PASS [NM1] 'Profile 1' is the profile called that, never the one in that folder, whichever is online")
+
+
+def check_offline_names() -> None:
+    """[NM1] who is online never decides whom a name means: the offline winner is 'not found', never the runner-up."""
+    edge, chrome = entry("a1", "work"), entry("b2", None, browser="chrome", browser_name="Work")
+    remembered(edge, chrome)
+    clock, net, c = world([edge, chrome])
+    reaches(c, net, "work", edge)
+    clock, net, c = world([chrome])
+    refused(c, "work", "Profile 'work' not found. Active: ['Work (chrome-b2)']")
+    reaches(c, net, "chrome/work", chrome)
+    one, two = entry("a1", None, browser_name="Personal"), entry("b2", None, browser="chrome", browser_name="Personal")
+    remembered(one, two)
+    for online in ([one, two], [one], [two]):
+        clock, net, c = world(online)
+        got = call(c, "getTabs", profile="personal")
+        assert isinstance(got, ExtFailure) and got.message.startswith("Profile 'personal' matches several: ") and \
+            "Personal (edge-a1)" in got.message and "Personal (chrome-b2)" in got.message and net.exchanges == [], got
+    # The winner's stale entry (its host died) is as offline as none
+    remembered(edge, chrome)
+    clock, net, c = world([dict(edge, pid=DEAD, last_seen=NOW - C.STALE_ENTRY_S - 1), chrome])
+    refused(c, "work", "Profile 'work' not found. Active: ['Work (chrome-b2)']")
+    # A rename frees the name: the registry's entry is newer than the names file's
+    clock, net, c = world([dict(edge, name="job"), chrome])
+    reaches(c, net, "work", chrome)
+    remembered(dict(edge, name="job"), chrome)
+    clock, net, c = world([chrome])
+    reaches(c, net, "work", chrome)
+    for damaged in (b"", b"{", b"[1]", b'{"edge-a1": 5, "x": {"name": "work"}}', b"[" * 200_000):
+        remembered(damaged)
+        clock, net, c = world([chrome])
+        reaches(c, net, "work", chrome)
+    os.unlink(NAMES)
+    print("PASS [NM1] an offline profile keeps its name (popup's or browser's) until it is renamed; a damaged names file: only the online ones")
 
 
 def check_wrong_typed_entries() -> None:
@@ -781,7 +878,7 @@ def check_skew_hint() -> None:
 def main() -> None:
     """Run every check; list the failures at the end."""
     failed = []
-    checks = [check_no_profile, check_ambiguous_and_not_found, check_match_order, check_exact_key_beats_containing, check_wrong_typed_entries, check_huge_entry_numbers, check_corrupt_registry, check_deep_registry,
+    checks = [check_no_profile, check_ambiguous_and_not_found, check_match_order, check_exact_key_beats_containing, check_browser_names, check_folder_is_no_name, check_offline_names, check_wrong_typed_entries, check_huge_entry_numbers, check_corrupt_registry, check_deep_registry,
               check_stale_entries, check_stale_ping_only_requested, check_registry_read_once, check_registry_owner, check_socket_owner, check_socket_folder, check_timed_out_sentinel,
               check_request_too_large, check_one_deadline, check_reply_still_arriving, check_newline_in_chunks, check_os_errors,
               check_bad_replies, check_deep_reply, check_wire_goldens, check_unsafe_never_resent, check_safe_unless_clear,

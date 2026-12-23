@@ -25,6 +25,7 @@ import kit
 import fakes  # noqa: E402  (kit put tests/ on sys.path)
 import golden  # noqa: E402
 
+from browser_manage.core.profiles import key, match  # noqa: E402
 from browser_manage.gen.page_fns import js_call  # noqa: E402
 
 CHANGES = os.path.join(kit.TESTS, "golden", "CHANGES.md")
@@ -195,6 +196,10 @@ def run_case(case: dict[str, Any], tmp: str) -> dict[str, Any]:
 def diffs_of(case: dict[str, Any], got: dict[str, Any]) -> list[str]:
     """Every difference between the case's expect and a replay; [] when identical."""
     expect = {**case["expect"], "calls": translate(case["expect"]["calls"]), "gh_calls": case["expect"].get("gh_calls", [])}
+    if "profiles_called" in expect:
+        # The pipeline gives the port a call's profile as its key (NM2); BASE gave it as the caller wrote it
+        expect["profiles_called"] = [key(m[0]) if p and len(m := match(p, case.get("profiles", []))) == 1 else p
+                                     for p in expect["profiles_called"]]
     keys = ("content", "is_error", "calls", "files", "gh_calls") + (("profiles_called",) if "profiles_called" in expect else ())
     out = golden.compare(expect, got, keys)
     if got.get("problems"):
