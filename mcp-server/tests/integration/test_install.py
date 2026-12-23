@@ -65,6 +65,12 @@ class Box:
         return found + ([launcher] if os.path.exists(launcher) else [])
 
 
+def slurp(path):
+    """A file's bytes and mode."""
+    with open(path, "rb") as f:
+        return f.read(), os.stat(path).st_mode
+
+
 def load(path):
     """A manifest's JSON."""
     with open(path) as f:
@@ -170,7 +176,9 @@ def check_earlier_manifest(tmp):
     r = box.install()
     assert r.returncode == 0 and "started host.py directly" in r.stdout, (r.stdout, r.stderr)
     assert f"manifest was for chrome-extension://{EXT_ID}/" in r.stdout, r.stdout
+    before = {p: slurp(p) for p in box.written()}
     again = box.install()
+    assert {p: slurp(p) for p in box.written()} == before, "a second run changed what the first wrote"
     assert "Replacing" not in again.stdout and "NOTE" not in again.stdout, again.stdout
     print("PASS [IN4] install.sh says when it replaces a manifest that started host.py directly or had another id")
 

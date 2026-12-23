@@ -27,7 +27,8 @@ GECKO_HOSTS = {
     "darwin": ("Library/Application Support/Mozilla/NativeMessagingHosts",
                ["Library/Application Support/Firefox", "Library/Application Support/MullvadBrowser"]),
 }
-# The add-on's id there: Chromium computes one from the folder, Firefox takes it from the manifest build-firefox.sh writes
+# The add-on's id there: Chromium computes one from the folder, Firefox takes it from the manifest
+# (extension/build-firefox.sh writes it)
 GECKO_EXTENSION_ID = "tab-manager@browser-manage"
 # $BROWSER_MANAGE_USER_DATA_DIRS replaces the table: os.pathsep-separated entries, each `browser=path`
 # (a bare path counts for every browser in discovery but gets no native-host manifest)
