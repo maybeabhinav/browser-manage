@@ -119,7 +119,7 @@ jobs:
         run: |
           # The tests stay out, and so do the sources of generated files: page-src (src/gen/page.js; the contract,
           # src/gen/contract.js's source, is outside extension/)
-          zip -r "$ZIP" extension -x 'extension/test/*' 'extension/page-src/*'
+          zip -r "$ZIP" extension -x 'extension/test/*' 'extension/page-src/*' extension/build-firefox.sh
           unzip -l "$ZIP"
       - name: The unzipped release in Chrome for Testing, with the native host (what a user loads)
         env:
