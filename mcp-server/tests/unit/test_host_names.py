@@ -285,7 +285,7 @@ def check_bombs() -> None:
         tracemalloc.start()
         try:
             leveldb.current_value(d, b"profileId")
-            assert tracemalloc.get_traced_memory()[1] < 6 * leveldb.MAX_FILE_SIZE, (what, tracemalloc.get_traced_memory())
+            assert tracemalloc.get_traced_memory()[1] < 3 * leveldb.MAX_FILE_SIZE, (what, tracemalloc.get_traced_memory())
         finally:
             tracemalloc.stop()
     print("PASS [H14] built-to-explode files are given up on, in bounded time and memory")
