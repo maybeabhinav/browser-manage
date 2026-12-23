@@ -16,6 +16,12 @@ the tag matches the manifest and the version has a section here).
 - Firefox 140+ and Mullvad Browser, experimental: `extension/build-firefox.sh` makes the add-on. Without the debugger API
   there, reload and screenshots use the browser's own calls (background tabs included), and what needs the debugger answers
   `unsupported`.
+- A profile without a popup name goes by the name the browser's own profile menu shows: `--profile=Work`, or
+  `--profile=edge/Work` when two browsers have one. A popup name still wins, ids work as before, and a profile's folder
+  name ("Profile 1") is not accepted. The native host finds the name in the browser's `Local State` and in this
+  extension's own storage folder, beside its other work, and reads nothing else there. A name keeps meaning its profile
+  while that profile's browser is closed (for 30 days): the call says not found, it never goes to another profile of
+  that name. A tool call looks its profile up once, so a rename in the middle can't split it. (Contributed by Abhinav, #71.)
 - Tests: a headless Chrome the browser tests start is killed, with its throwaway dir, when its test process is killed
   outright (SIGKILL runs no exit handler): a detached reaper per Chrome watches the test's pid. Two leaked Chromes had
   run for 13 h, each with a search item in the macOS menu bar.

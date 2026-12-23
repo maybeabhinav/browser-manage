@@ -1414,6 +1414,94 @@
    "tests": [
     "extension/test/component/dispatch-firefox.test.mjs"
    ]
+  },
+  {
+   "id": "M85",
+   "row": "leveldb: a damaged file is skipped, so a value it replaced comes back",
+   "file": "native-host/bm_host/leveldb.py",
+   "find": "        for record in records(read_file(os.path.join(directory, name)), user_key, budget):\n            if best is None or record[0] > best[0]:\n                best = record\n",
+   "replace": "        try:\n            for record in records(read_file(os.path.join(directory, name)), user_key, budget):\n                if best is None or record[0] > best[0]:\n                    best = record\n        except Corrupt:\n            continue\n",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host_names.py"
+   ]
+  },
+  {
+   "id": "M86",
+   "row": "leveldb: a Snappy block may grow past the length it claims",
+   "file": "native-host/bm_host/leveldb.py",
+   "find": " or len(out) + size > expected:",
+   "replace": ":",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host_names.py"
+   ]
+  },
+  {
+   "id": "M87",
+   "row": "profile_dir: a Local State key that is a path leads out of the user data dir",
+   "file": "native-host/bm_host/profile_dir.py",
+   "find": " if isinstance(v, dict) and is_folder_name(d)}",
+   "replace": " if isinstance(v, dict)}",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host_names.py"
+   ]
+  },
+  {
+   "id": "M88",
+   "row": "profile_dir: two folders with one id: the first is taken",
+   "file": "native-host/bm_host/profile_dir.py",
+   "find": "return found[0] if len(found) == 1 else None",
+   "replace": "return found[0] if found else None",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host_names.py"
+   ]
+  },
+  {
+   "id": "M89",
+   "row": "host: a new host forgets the remembered browser name",
+   "file": "native-host/bm_host/host.py",
+   "find": "self.browser_name.recall(old.get(\"browser_name\"), old.get(\"folder\"))",
+   "replace": "pass",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_host_names.py"
+   ]
+  },
+  {
+   "id": "M90",
+   "row": "profiles: an offline winner's name goes to the runner-up",
+   "file": "mcp-server/browser_manage/core/profiles.py",
+   "find": "    everyone = [*active, *(e for e in known if key(e) not in keys)]",
+   "replace": "    everyone = [*active]",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M91",
+   "row": "profiles: twins are told apart by who is online",
+   "file": "mcp-server/browser_manage/core/profiles.py",
+   "find": "return named if len(named) > 1 or key(named[0]) in keys else []",
+   "replace": "return [e for e in named if key(e) in keys]",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_transport.py"
+   ]
+  },
+  {
+   "id": "M92",
+   "row": "pipeline: the profile is resolved again for each extension call",
+   "file": "mcp-server/browser_manage/tools/pipeline.py",
+   "find": "resolve_handles(pin_profile(call.args, ctx), ctx)",
+   "replace": "resolve_handles(call.args, ctx)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_pipeline.py"
+   ]
   }
  ],
  "removed": [
