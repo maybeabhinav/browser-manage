@@ -6,6 +6,8 @@
 #   EXTENSION_DIR=/other/path ./install.sh
 
 set -euo pipefail
+# With CDPATH exported, cd prints the folder it went to, into the paths read from it below
+unset CDPATH
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOST_NAME="com.tabmanager.host"

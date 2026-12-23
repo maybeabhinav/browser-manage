@@ -5,6 +5,8 @@
 #   --xpi   also pack ../dist/tab-manager-firefox.xpi
 #   --sign  sign an unlisted build through AMO (needs WEB_EXT_API_KEY and WEB_EXT_API_SECRET) into ../dist
 set -euo pipefail
+# With CDPATH exported, cd prints the folder it went to, into the paths read from it below
+unset CDPATH
 case "${1:-}" in
     --xpi | --sign | "") ;;
     *) echo "unknown option: $1 (--xpi or --sign)" >&2; exit 2 ;;
