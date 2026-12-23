@@ -475,6 +475,12 @@ def check_host() -> None:
             h.identify({**me, "name": None})
             assert entry()["browser_name"] == "Work", "known from the start: no moment when 'Work' names nobody"
             finish(h.browser_name)
+        before = names_of(run)
+        with host(run, b) as h:
+            h.browser_name = BrowserName()
+            h.identify({"browser": "firefox", "profile": "f1", "name": None})
+            assert RegistryFile(runtime.registry_path(run)).entries()["firefox-f1"]["browser_name"] == "Firefox"
+            assert names_of(run) == before, "the browser's name, not the profile's: not remembered"
     finally:
         shutil.rmtree(run, ignore_errors=True)
     print("PASS [H13] [H15] Host: registered at once, the browser's name follows, remembered past its exit")

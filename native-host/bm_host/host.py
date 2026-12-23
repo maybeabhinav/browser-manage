@@ -164,13 +164,17 @@ class Host:
     def remember(self) -> None:
         """Write this profile's names to the names file when one changed, or once a day; OSError when it can't."""
         assert self.identity is not None
-        names = (*self.identity, self.name, self.browser_name.name, self.browser_name.folder)
+        folder = self.browser_name.folder
+        # Without a folder the name is the browser's (Firefox), not this profile's: remembered, every id its add-on ever
+        # had would answer to it
+        browser_name = self.browser_name.name if folder else None
+        names = (*self.identity, self.name, browser_name, folder)
         now = self.now()
         if self.remembered is not None and self.remembered[0] == names and now - self.remembered[1] < REMEMBER_EVERY_S:
             return
         self.known.remember(runtime.entry_key(*self.identity), {
             "browser": self.identity[0], "profile": self.identity[1], "name": self.name,
-            "browser_name": self.browser_name.name, "folder": self.browser_name.folder, "last_seen": now})
+            "browser_name": browser_name, "folder": folder, "last_seen": now})
         self.remembered = (names, now)
 
     def register(self) -> None:
