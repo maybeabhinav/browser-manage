@@ -2,7 +2,8 @@
 // worker's modules in node whose debugger, scripting and tabs.get reach one real background tab of that Chrome.
 // Everything else (runtime, alarms, storage, events, windows, groups) is FakeChrome's (test/harness/fake-chrome.mjs).
 // - launchChrome({ dir }): headless Chrome on a fresh profile in dir, DevTools on a port Chrome picks; never the user's
-//   browser. Killed (and dir removed) on exit, SIGINT and SIGTERM (scripts/test.sh's timeout).
+//   browser. Killed (and dir removed) on exit, SIGINT and SIGTERM (scripts/test.sh's timeout), and by its reaper
+//   (chrome-reaper.mjs) when this process is killed outright (SIGKILL runs no handler). Returns { wsUrl, close, pid }.
 // - Cdp.connect(wsUrl): send(method, params, sessionId), on(fn(method, params, sessionId)), close().
 // - openPage(cdp, url, { background }): a target with a session of the test's own (resets, effect reads), never the
 //   extension's: eval(expr), goto(url), reload(), waitReady().
@@ -26,6 +27,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createFakeChrome } from '../harness/fake-chrome.mjs';
 import { startPageCoverage, takeAt } from '../harness/page-coverage.mjs';
@@ -43,6 +45,8 @@ const NAVIGATES = /^Page\.(navigate|reload|navigateToHistoryEntry)$/;
 
 // Ceilings only (a busy runner is slow; none of these is what a test measures)
 const START_MS = 30000, READY_MS = 30000, POLL_MS = 50, TAB_READ_MS = 2000;
+// Kills a launched Chrome once this process is gone, however it went (chrome-reaper.mjs)
+const REAPER = fileURLToPath(new URL('./chrome-reaper.mjs', import.meta.url));
 
 // No Chrome to run: exit 1 (CHROME set to a missing path, CI, anywhere), or 0 with a SKIP line under ALLOW_SKIP_CHROME=1
 export function requireChrome(name) {
@@ -77,6 +81,8 @@ export async function launchChrome({ dir, args = [] }) {
     // A background tab's renderer otherwise gets the lowest priority: on a busy machine its CDP calls took seconds
     '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows',
     '--hide-scrollbars', '--window-size=1000,800', ...args, 'about:blank'], { stdio: 'ignore' });
+  // Killed outright (SIGKILL), this process runs none of the handlers below: a detached reaper kills its Chrome then
+  spawn(process.execPath, [REAPER, String(process.pid), String(proc.pid), dir], { detached: true, stdio: 'ignore' }).unref();
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -99,7 +105,7 @@ export async function launchChrome({ dir, args = [] }) {
     coverage = await startPageCoverage(wsUrl, join(covDir, `${process.pid}-${port}.json`));
     process.env.BM_PAGE_COVERAGE_TAKE = coverage.url;
   }
-  return { wsUrl, close };
+  return { wsUrl, close, pid: proc.pid };
 }
 
 // A browser-level CDP connection (flattened sessions)

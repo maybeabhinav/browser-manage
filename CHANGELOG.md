@@ -4,6 +4,12 @@ One section per release, newest first; the GitHub release notes have the details
 `extension/manifest.json`: a release bumps it and renames "Unreleased" to that version (the release workflow checks
 the tag matches the manifest and the version has a section here).
 
+## Unreleased
+
+- Tests: a headless Chrome the browser tests start is killed, with its throwaway dir, when its test process is killed
+  outright (SIGKILL runs no exit handler): a detached reaper per Chrome watches the test's pid. Two leaked Chromes had
+  run for 13 h, each with a search item in the macOS menu bar.
+
 ## 4.0.4 (2026-12-22)
 
 - Extension: `click text=` and `browser_download text=` no longer hang a page when the text is in a form that has a field
