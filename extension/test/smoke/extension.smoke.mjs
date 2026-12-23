@@ -209,6 +209,21 @@ try {
   assert.ok(via.page.text?.ok?.title === 'clicked' && via.page.text.ok.text.includes('smoke fixture page'), JSON.stringify(via.page));
   assert.strictEqual(await fixtureEval('document.title'), 'clicked');
 
+  // The host's reader on files this Chrome wrote itself (H14): the profile is found by its id in the extension's storage.
+  // Read here, not awaited in the registry: Chrome writes Local State some seconds after it starts, and the host looks
+  // again only on a heartbeat
+  const find = `import sys; sys.path.insert(0, sys.argv[1])
+from bm_host.profile_dir import LocalState, find_profile
+state = LocalState()
+place = find_profile([sys.argv[2]], sys.argv[3], sys.argv[4], state)
+print(place[1], state.names(place[0])[place[1]]) if place else sys.exit(1)`;
+  const named = await until('the profile to be found in its files', async () => {
+    const r = spawnSync(HOST_PYTHON, ['-c', find, dirname(HOST), join(dir, 'profile'), via.entry.profile, idOf(EXT)], { encoding: 'utf8', timeout: 10000 });
+    if (r.stderr) console.error(r.stderr);
+    return r.status === 0 && r.stdout.trim();
+  }, 45000);
+  assert.match(named, /^Default ./, named);
+
   // C11 on a page with a subframe that never loads: counting other extensions' frames doesn't wait for it. Only Chrome's
   // own executeScript has that wait, so it's checked here, from the popup page (the extension's modules, its permissions)
   const count = await evaluate(`(async () => {

@@ -141,7 +141,8 @@ only `core/clock.py` touches
 `clients`, `pending`, `registry`, `listener`, `log`, `host`; `browsers`, the table of where browsers live) + `bm_shared/` (generated copies).
 Classes, each unit-testable under 3.9: `ExtensionLink` (frames),
 `ClientHub` (socket clients, outboxes), `Pending` (ids + TTL), `RegistryFile` (locked RMW, atomic replace), `Listener`
-(0600 socket, long-path fallback), `Log` (rotation, no page data), `Host` (routing, heartbeat). `install.sh` registers the host
+(0600 socket, long-path fallback), `Log` (rotation, no page data), `BrowserName` (the browser's own name for the profile,
+read by `profile_dir` and `leveldb`), `Host` (routing, heartbeat). `install.sh` registers the host
 with every browser of `bm_host/browsers.py` found here (IN1–IN4, §2.2).
 
 ---
@@ -375,6 +376,9 @@ native-reachable action.
 | `RegistryFile` | flock RMW, temp + `os.replace`, decode entries | **H10** only this pid's entry is removed at exit; a non-dict entry is skipped (r5); writes `ext_version`/`protocol` |
 | `Listener` | 0600 socket in the private run dir; `/tmp/tab-manager-<uid>` when the path passes 104 bytes | **H11** unlink only a socket whose inode is ours; fallback dir owner-checked |
 | `Log` | one line per message: action, id, size; 5 MB rotation by inode | **H12** no payload or result bytes ever logged |
+| `BrowserName` | the profile's folder (found once) and its name in the browser's menu (`Local State`, parsed again when its mtime changes), on a daemon thread that wakes the loop | **H13** `identify` registers at once and the loop never waits for a lookup; a search that found nothing is repeated on later heartbeats, less and less often |
+| `profile_dir`, `leveldb` | the folder whose storage of our extension (id from the host's argv) holds this `profileId`; one key's newest value in a LevelDB folder | **H14** opens only `Local State` and our own extension's storage folders; any bytes give a value or None, never an exception, in bounded time and memory; a damaged or oversized file, or two folders with the id: no name (a torn last log record is the log's end; a file gone since the listing: list again) |
+| `NamesFile` | `tab-manager-names.json`, under the registry's lock: the names of every profile registered in the last 30 days | **H15** names outlive their host; one entry per profile folder (a re-added extension's new id replaces the old); a new host starts from the remembered browser name |
 
 The invariants of the rows marked (below), one a line:
 
@@ -406,14 +410,14 @@ the server (§1.2). Host `main()`: umask 077, private run dir or exit 1 with std
 | `core/results.py` (tools/results.py) | `Content`, `Failed`, `text`, `as_json`, `fail(message, fields)` | **R1** `fail` puts `Error: …` first, then non-`error` fields as one JSON line (BASE); **R2** every text block goes through `text`, which makes a lone UTF-16 surrogate U+FFFD (the MCP writer can't encode one, and its error ends the server) |
 | `core/numbers.py` | `clamp(v, lo, hi, default)` — the only clamp (7 inline copies in BASE); `clamp_float`; `is_finite` (a finite int or float, no bool: a TypeGuard) | layout test: no `min(max(` in `tools/` |
 | `core/clock.py` | `Clock` protocol (`monotonic`, `time`, `sleep`), `SYSTEM` | only module importing `time` for those |
-| `core/profiles.py` | `key`, `label`, `match`, `no_profile(active)` (the one no-profile text) | `transport/profiles.py` and `browser_record` use them, no copies |
-| `core/reply.py` (new) | `ExtensionPort` Protocol (`call(action, payload, *, profile, extra_s) → Reply`, `profiles() → list[ProfileInfo]`), `Ok`, `ExtFailure(message, fields)`, `Reply` | the one boundary type: `ExtensionClient` and `FakeExtension` both implement it |
-| `transport/profiles.py` (ipc.py) | `ProfileEntry` TypedDict, `active_profiles(clock)`, `match`, `resolve`, `label` | **TR1** owner-checked registry; wrong-typed or stale entries skipped; no default profile; ambiguous refused (BASE texts) |
+| `core/profiles.py` | `key`, `label`, `could_name`, `match(profile, active, known)`, `no_profile(active)` (the one no-profile text) | `transport/profiles.py` and the tools use them, no copies. **NM1** the first that fits: popup name, exact key, the browser's name (profiles without a popup name), `browser/name`, a part of the key; names are looked up among the known profiles, online or not: an offline winner is not found, never the runner-up; a folder name is no name |
+| `core/reply.py` (new) | `ExtensionPort` Protocol (`call(action, payload, *, profile, extra_s) → Reply`, `profiles() → list[ProfileInfo]`, `named(profile)`), `Ok`, `ExtFailure(message, fields)`, `Reply` | the one boundary type: `ExtensionClient` and `FakeExtension` both implement it |
+| `transport/profiles.py` (ipc.py) | `ProfileEntry` TypedDict, `active_profiles(clock)`, `named`, `resolve` | **TR1** owner-checked registry; wrong-typed or stale entries skipped; no default profile; ambiguous refused (BASE texts) |
 | `transport/sock.py` (ipc._send_to_socket) | `request(path, line, budget, clock, connect=socket factory)` | **TR2** one deadline per call; while bytes flow each gap ≤ `REPLY_IDLE_S`, total ≤ cap; newline searched only in new chunks |
 | `transport/budget.py` | `budget_s(action, payload, extra_s=0)` from the contract formula | **TR3** equals BASE's per-site timeouts for every golden call (call log comparison) |
 | `transport/client.py` (ipc.send_extension_command, _after_timeout) | `ExtensionClient.call(action, payload, *, profile, extra_s) → Reply` (`Ok(value)` \| `ExtFailure(message, fields)`); `skew_hint` (D11) | TR4–TR7 (below) |
 | `tools/context.py` | `ToolContext(ext: ExtensionPort, clock, files: RunDirFiles, prs, recordings, cancelled)` (the last three defaulted; `cancelled`: the call's own Event, AP2); `ask(ctx, action, payload, args, *, expect=dict, extra_s=0) → T \| Failed`; `ask_raw(...) → Reply`; `reply_fields(action, value)` → generated TypedDict (wrong-typed fields dropped; output paths use the raw value); the three typed per action (below) | **X1** every extension call in `tools/` goes through `ask`/`ask_raw` (layout test); **X2** handlers never index a raw reply |
-| `tools/registry.py`, `tools/pipeline.py` (registry.py, dispatch.py, server.py:68-87, batch.py:17-29) | `@tool(name, description, schema, *, hidden)` (`needs_tab` from `required`); `run_tool(name, raw_args, ctx) → Content` | **PL1** one pipeline for server, batch and composition: unknown tool (did-you-mean) → unknown args → coerce → jsonschema → handles → `needs_tab` → handler → exception boundary (`Error: Type: msg`, traceback to stderr). **PL2** order and texts as BASE |
+| `tools/registry.py`, `tools/pipeline.py` (registry.py, dispatch.py, server.py:68-87, batch.py:17-29) | `@tool(name, description, schema, *, hidden)` (`needs_tab` from `required`); `run_tool(name, raw_args, ctx) → Content` | **PL1** one pipeline for server, batch and composition: unknown tool (did-you-mean) → unknown args → coerce → jsonschema → handles → `needs_tab` → handler → exception boundary (`Error: Type: msg`, traceback to stderr). **PL2** order and texts as BASE; **NM2** the profile argument is resolved once per tool call, to its key |
 | `tools/args.py`, `schemas.py`, `handles.py` (same) | `prepare/coerce`; shared props; `resolve_handles` (via `ask`) | **AR1** BASE coercion table (strings for numbers, `1,2,3` lists, >4300 digits stays a string) |
 | `tools/{tabs,profiles,reports,learning,page,script,capture,record,download,actions,debug,sheets,batch}.py` (+ `shots.py`, `recordings.py`: helpers that register no tool) | handlers `(args, ctx) → Content` (sync; D4) | per tool: goldens (§4.2). Report functions return data; only the `@tool` wrapper serializes. `search_all_tabs` names profiles that failed (r5) |
 | `files/policy.py` (tools/files.py) | `path_policy_error`, `out_path_error`, `guarded_dirs` | F1–F4 (below) |
@@ -715,7 +719,11 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M78 | install.sh: a virtualenv's Python is pinned | M79 | install.sh: an id that isn't one is taken |
 | M80 | install.sh: the path goes into the launcher unquoted | M81 | urls: Brave registers as chrome |
 | M82 | action: a reload without a debugger ignores `hard` | M83 | capture: `tabs.captureTab` is never used |
-| M84 | dispatch: Firefox's add-on store counts as a page extensions may read | | |
+| M84 | dispatch: Firefox's add-on store counts as a page extensions may read | M85 | leveldb: a damaged file is skipped, so a value it replaced comes back |
+| M86 | leveldb: a Snappy block may grow past the length it claims | M87 | profile_dir: a `Local State` key that is a path leads out of the user data dir |
+| M88 | profile_dir: two folders with one id: the first is taken | M89 | host: a new host forgets the remembered browser name |
+| M90 | profiles: an offline winner's name goes to the runner-up | M91 | profiles: twins are told apart by who is online |
+| M92 | pipeline: the profile is resolved again for each extension call | | |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
 equivalent, with the reason. A new mutant takes the next free number (M100: M85–M99 are

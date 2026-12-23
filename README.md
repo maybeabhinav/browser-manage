@@ -84,7 +84,7 @@ File paths the caller gives (`out_path` of `browser_run_script` / `browser_read_
 
 Failed calls come back as MCP errors (`isError`): the `Error: ...` text first, then any extra fields the extension or transport reported (`retryable`, `extension_alive`, `frozen`, `unsupported`...) as a JSON line.
 
-All extension-based tools take `--profile`: the name you gave the profile in the popup (e.g. `--profile=work`, set it in the field next to the profile badge) or its ID (`edge-54f24d93`). Leaving it out fails at once with the list of connected profiles.
+All extension-based tools take `--profile`: the name you gave the profile in the popup (e.g. `--profile=work`, set it in the field next to the profile badge), else the name the browser's own profile menu shows (`--profile=Work`, or `--profile=edge/Work` when two browsers have one; not the profile's folder name), or its ID (`edge-54f24d93`). A name means the same profile while its browser is closed: the call then says not found, it never goes to another profile of that name. Leaving it out fails at once with the list of connected profiles.
 
 ## Setup
 
@@ -150,6 +150,7 @@ Each browser profile generates a unique ID (stored in `chrome.storage.local`) an
 ```
 ~/Library/Application Support/tab-manager/   # macOS; elsewhere $XDG_RUNTIME_DIR/tab-manager or ~/.local/state/tab-manager
 ├── tab-manager-registry.json                # profiles with a live host (+ .lock)
+├── tab-manager-names.json                   # the names of every profile seen in the last 30 days
 ├── tab-manager-edge-<profile-id>.sock       # one per browser profile
 ├── tab-manager-host.log                     # host log (+ .1 once it passes 5MB)
 └── tab-manager-shot-*.jpg, tab-manager-rec-* # default screenshot / recording files, pruned after a day
@@ -190,7 +191,7 @@ browser-manage/
 │                              #   golden/ (extension answers recorded on 3.5.0)
 ├── native-host/
 │   ├── host.py                # native messaging <-> Unix socket; Python 3.9-safe (the macOS system Python runs it)
-│   ├── bm_host/               # its classes, one per module: link, clients, pending, registry, listener, log, host;
+│   ├── bm_host/               # its classes, one per module: link, clients, pending, registry, listener, log, browser_name, profile_dir, leveldb, host;
 │   │                          #   browsers.py: where each browser keeps its profiles (install.sh reads it too)
 │   ├── bm_shared/             # GENERATED copies of mcp-server/browser_manage/shared/ (run dir, wire codecs, contract)
 │   └── install.sh             # registers the host with every browser found; writes run-host.sh (not checked in)
