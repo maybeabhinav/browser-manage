@@ -25,6 +25,10 @@ the tag matches the manifest and the version has a section here).
 - Tests: a headless Chrome the browser tests start is killed, with its throwaway dir, when its test process is killed
   outright (SIGKILL runs no exit handler): a detached reaper per Chrome watches the test's pid. Two leaked Chromes had
   run for 13 h, each with a search item in the macOS menu bar.
+- Server: an optional `routing.toml` says which profile opens which site. `browser_open_tabs` without `profile` then opens
+  each URL in the profile its rule picks, and the new `browser_route_urls` shows the choice without opening anything.
+  The file's `guidance` text goes to every MCP client in the server instructions. Without the file nothing changes.
+  Python 3.10 needs `tomli` for it, installed with the server. (Contributed by Abhinav, #72.)
 
 ## 4.0.4 (2026-12-22)
 

@@ -13,6 +13,7 @@ from browser_manage.analysis.prs import PrStatus
 from browser_manage.core.clock import Clock
 from browser_manage.core.reply import ExtensionPort, ExtFailure, ProfileInfo, Reply
 from browser_manage.core.results import Args, Failed, fail
+from browser_manage.files.routing import RoutingFile
 from browser_manage.files.store import RunDirFiles
 from browser_manage.gen.contract_types import REPLY_TYPES, Ask, AskRaw, ReplyFields
 from browser_manage.shared.contract import ActionName
@@ -25,7 +26,7 @@ CANCELLED = "cancelled: the call was cancelled or the session ended"
 
 @dataclass
 class ToolContext:
-    """The extension port, the clock, the run dir's files, PR lookups, the live recordings, the call's cancel flag."""
+    """The extension port, the clock, the run dir's files, PR lookups, recordings, the cancel flag, routing.toml."""
 
     ext: ExtensionPort
     clock: Clock
@@ -36,6 +37,8 @@ class ToolContext:
     # nothing more, and a handler that makes several extension calls checks it between them (browser_batch's steps,
     # browser_wait_for's slices)
     cancelled: threading.Event = field(default_factory=threading.Event)
+    # The user's routing.toml (app.make_context gives the real one; the default has none)
+    routing: RoutingFile = field(default_factory=RoutingFile)
 
 
 def profile_of(args: Mapping[str, Any]) -> str | None:

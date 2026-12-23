@@ -437,8 +437,8 @@
    "id": "M23",
    "row": "open_tabs grouping failure retryable: true",
    "file": "mcp-server/browser_manage/tools/tabs.py",
-   "find": "text(json.dumps({\"retryable\": False, \"opened_tab_ids\": tab_ids}))",
-   "replace": "text(json.dumps({\"retryable\": True, \"opened_tab_ids\": tab_ids}))",
+   "find": "text(json.dumps({\"retryable\": False, \"opened_tab_ids\": done.tab_ids}))",
+   "replace": "text(json.dumps({\"retryable\": True, \"opened_tab_ids\": done.tab_ids}))",
    "target": "py",
    "tests": [
     "mcp-server/tests/component/test_tools.py"

@@ -16,7 +16,7 @@ SERVER_DIR = os.path.dirname(os.path.dirname(HERE))
 
 
 LISTED = {"browser_get_tabs_ext", "browser_open_tabs", "browser_close_by_ids", "browser_create_group", "browser_close_group", "browser_tab",
-          "browser_search_all_tabs", "browser_list_profiles", "browser_tab_report", "browser_reload_extension",
+          "browser_search_all_tabs", "browser_list_profiles", "browser_route_urls", "browser_tab_report", "browser_reload_extension",
           "browser_action", "browser_run_script", "browser_get_page_text", "browser_read_page", "browser_find", "browser_wait_for",
           "browser_screenshot", "browser_upload", "browser_download", "browser_set_viewport", "browser_sheets_write",
           "browser_debug", "browser_read_console", "browser_read_network"}
@@ -30,7 +30,9 @@ class Rpc:
 
     def __init__(self, argv=None, base=None):
         # Empty registry dir: tools that need an extension fail fast instead of finding a live profile
-        env = {**os.environ, "TAB_MANAGER_DIR": base or tempfile.mkdtemp(prefix="tm-proto-")}
+        # and an empty config dir: the developer's own routing.toml never counts here
+        base = base or tempfile.mkdtemp(prefix="tm-proto-")
+        env = {**os.environ, "TAB_MANAGER_DIR": base, "BROWSER_MANAGE_CONFIG_DIR": os.path.join(base, "config")}
         self.proc = subprocess.Popen(argv or [sys.executable, os.path.join(SERVER_DIR, "server.py")], cwd=SERVER_DIR, env=env,
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.n = 0
@@ -107,16 +109,17 @@ def main():
     init = rpc.send("initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}})
     assert init["result"]["protocolVersion"] == "2025-11-25", init
     assert init["result"]["serverInfo"]["name"] == "browser-tabs", init
+    assert "instructions" not in init["result"], "no routing.toml: a client is told nothing new"
     rpc.send("notifications/initialized", notify=True)
     print("PASS initialize negotiates 2025-11-25 (mcp-call's version)")
 
     tools = rpc.send("tools/list")["result"]["tools"]
-    assert {t["name"] for t in tools} == LISTED and len(tools) == 24, sorted({t["name"] for t in tools} ^ LISTED)
+    assert {t["name"] for t in tools} == LISTED and len(tools) == 25, sorted({t["name"] for t in tools} ^ LISTED)
     assert all("inputSchema" in t for t in tools), "wire format must stay camelCase"
     size = len(json.dumps(tools, separators=(",", ":")))
     action = next(t for t in tools if t["name"] == "browser_action")
-    assert size <= 18000 and len(action["description"]) <= 1500, (size, len(action["description"]))
-    print(f"PASS tools/list: the 24 listed tools, camelCase inputSchema on the wire, {size} chars in all (<= 18k), browser_action's description {len(action['description'])} (<= 1.5k)")
+    assert size <= 18400 and len(action["description"]) <= 1500, (size, len(action["description"]))
+    print(f"PASS tools/list: the 25 listed tools, camelCase inputSchema on the wire, {size} chars in all (<= 18.4k), browser_action's description {len(action['description'])} (<= 1.5k)")
     # Hidden tools: not listed, still callable (a call reaches the handler; it isn't an unknown tool)
     for name in HIDDEN:
         r = rpc.call(name, {"profile": "gone", **({"tab_id": 1, "action": "status"} if name == "browser_record" else {})})

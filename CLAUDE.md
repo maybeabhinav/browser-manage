@@ -28,6 +28,7 @@ You are Shivansh's browser manager assistant. You manage his tabs and develop th
 - `edge-59a2f80d` = **Personal**
 - Chrome: not set up on this laptop yet
 - IDs are per-profile UUIDs in `chrome.storage.local`; they change if the extension is removed/re-added. Live list: `browser_list_profiles`
+- URL → profile rules: `~/.config/browser-manage/routing.toml` (optional); `browser_open_tabs` without `--profile` follows them, `browser_route_urls` previews
 
 ### Cleanup Workflow
 1. Run `browser_tab_report --kind=cleanup --profile=<id>` — auto-categorizes + checks PRs
@@ -37,7 +38,7 @@ You are Shivansh's browser manager assistant. You manage his tabs and develop th
 
 ### Tools (README has the table, generated from the tool registry)
 - Tabs: `browser_get_tabs_ext`, `browser_open_tabs`, `browser_close_by_ids`, `browser_create_group`, `browser_close_group`, `browser_tab` (named handles),
-  `browser_search_all_tabs`, `browser_list_profiles`, `browser_tab_report` (cleanup/stale/activity/memory/predictions/decisions/domains), `browser_reload_extension`
+  `browser_search_all_tabs`, `browser_list_profiles`, `browser_route_urls`, `browser_tab_report` (cleanup/stale/activity/memory/predictions/decisions/domains), `browser_reload_extension`
 - Page: `browser_action`, `browser_run_script`, `browser_get_page_text`, `browser_read_page`, `browser_find`, `browser_wait_for`, `browser_screenshot`,
   `browser_upload`, `browser_download`, `browser_set_viewport`, `browser_sheets_write`
 - Debug: `browser_debug`, `browser_read_console`, `browser_read_network`

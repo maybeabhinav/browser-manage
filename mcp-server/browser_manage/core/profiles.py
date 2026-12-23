@@ -55,6 +55,13 @@ def match(profile: str, active: Sequence[ProfileInfo], known: Sequence[ProfileIn
     return exact or [e for e in active if needle in key(e).lower()]
 
 
+def is_whole(profile: str, entry: ProfileInfo) -> bool:
+    """Whether profile is one of entry's names, its key or its bare id, not just a part of the key."""
+    needle = profile.strip().lower()
+    return (needle in (entry.get("name"), key(entry).lower(), str(entry.get("profile")).lower())
+            or bool(_by_browser_name(needle, [entry])))
+
+
 def no_profile(active: list[ProfileInfo]) -> str:
     """BASE's refusal of a call that names no profile, listing the live ones by label (no default: never a guess)."""
     return f"no profile given: pass profile (--profile=...), one of {[label(e) for e in active]}"

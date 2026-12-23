@@ -8,6 +8,8 @@ dependencies = [
     "jsonschema>=4.26.0",
     "mcp>=2.3.0,<3",
     "pillow>=12.3.0",
+    # routing.toml is read with tomllib, which Python 3.10 doesn't have yet
+    "tomli>=2.2.1; python_version < '3.11'",
 ]
 
 [project.scripts]

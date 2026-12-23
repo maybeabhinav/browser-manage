@@ -5,7 +5,9 @@ import json
 from browser_manage.core import profiles
 from browser_manage.core.reply import ProfileInfo
 from browser_manage.core.results import Args, Content, Failed, as_json, fail, text, text_of
+from browser_manage.core.routing import route_url
 
+from . import routing
 from .context import ToolContext, ask, ask_raw, checked, connected
 from .registry import tool
 from .schemas import schema
@@ -34,6 +36,31 @@ def list_profiles(args: Args, ctx: ToolContext) -> Content:
     if isinstance(found, str):
         return fail(found)
     return as_json([{k: v for k, v in p.items() if k not in WIRE_FIELDS} for p in found])
+
+
+@tool("browser_route_urls", "Dry run of routing.toml: each URL's profile and rule. "
+      "browser_open_tabs without `profile` opens each URL there.", schema({
+    "urls": {"type": "array", "items": {"type": "string"}},
+}, ["urls"], profile=False))
+def route_urls(args: Args, ctx: ToolContext) -> Content:
+    if bad := routing.urls_error(args):
+        return bad
+    rules = routing.load(ctx)
+    if isinstance(rules, Failed):
+        return rules
+    if rules is None:
+        return fail(f"Error: no routing config: create {ctx.routing.path} (default = \"<profile>\", then [[rules]] "
+                    "with host, prefix or pattern, and target)")
+    routes = [(u, route_url(u, rules)) for u in args["urls"]]
+    # As browser_open_tabs resolves them, so a mistyped or offline target shows up here first
+    resolved = routing.resolve({r.target for _, r in routes}, ctx)
+    rows = []
+    for url, route in routes:
+        found = resolved[route.target]
+        rows.append({"url": url, "target": route.target, "rule": route.rule.shown() if route.rule else None,
+                     **({"profile": None, "error": found} if isinstance(found, str) else
+                        {"profile": profiles.key(found)})})
+    return as_json(rows)
 
 
 @tool("browser_search_all_tabs", "Search tabs of every connected profile by title or URL substring.", schema({

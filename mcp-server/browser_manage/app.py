@@ -15,6 +15,7 @@ from mcp.types import CallToolResult, ListToolsResult, Tool
 from browser_manage.analysis.prs import PrStatus
 from browser_manage.core.clock import SYSTEM
 from browser_manage.core.results import Args, Content, Failed, fail
+from browser_manage.files.routing import RoutingError, RoutingFile, config_dir
 from browser_manage.files.store import RunDirFiles
 from browser_manage.tools import catalog, pipeline
 from browser_manage.tools.context import ToolContext
@@ -29,6 +30,11 @@ TOOL_QUEUE = 16
 SERVER_NAME = "browser-tabs"
 # The installed distribution (pyproject's name): its version is the manifest's (hatch reads it from there)
 DIST_NAME = "browser-tabs-mcp"
+# What the server tells a client on connecting, only when there is a routing.toml
+ROUTING_INSTRUCTIONS = """The user's routing.toml says which browser profile opens which site.
+- The user named a profile: pass it as `profile`.
+- Otherwise call browser_open_tabs without `profile`: the rules pick the profile for each URL.
+  browser_route_urls shows the choice without opening anything."""
 
 
 def server_version() -> str | None:
@@ -43,7 +49,22 @@ def make_context(version: str | None = None) -> ToolContext:
     """The real context: the run dir's files, the socket transport (D11's hint on with a version), gh, the clock."""
     files = RunDirFiles(clock=SYSTEM)
     ext = ExtensionClient(SYSTEM, run_dir=files.run_dir, server_version=version)
-    return ToolContext(ext, SYSTEM, files, PrStatus(clock=SYSTEM))
+    return ToolContext(ext, SYSTEM, files, PrStatus(clock=SYSTEM), routing=RoutingFile(config_dir()))
+
+
+def instructions(routing_file: RoutingFile) -> str | None:
+    """The server's instructions: None without a routing.toml, else how routing works and the user's guidance."""
+    try:
+        routing = routing_file.load()
+    except RoutingError:
+        # There is a file, but it can't be used now: browser_open_tabs says why until it is fixed
+        return ROUTING_INSTRUCTIONS
+    if routing is None:
+        return None
+    guidance = (routing.guidance or "").strip()
+    if not guidance:
+        return ROUTING_INSTRUCTIONS
+    return f"{ROUTING_INSTRUCTIONS}\n\nThe user's own guidance, from that file:\n{guidance}"
 
 
 class App:
@@ -58,7 +79,8 @@ class App:
         # The cancel flags of the calls taken and not yet ended (close() sets them all)
         self._running: set[threading.Event] = set()
         self._lock = threading.Lock()
-        self.server = Server(SERVER_NAME, on_list_tools=self.on_list_tools, on_call_tool=self.on_call_tool)
+        self.server = Server(SERVER_NAME, instructions=instructions(ctx.routing),
+                             on_list_tools=self.on_list_tools, on_call_tool=self.on_call_tool)
 
     @staticmethod
     def list_tools() -> list[Tool]:

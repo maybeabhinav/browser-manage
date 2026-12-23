@@ -123,7 +123,16 @@ def folder_never_replaces(case: dict[str, Any], got: dict[str, Any]) -> list[str
     return diffs_of({**case, "expect": want}, got)
 
 
-NEW_FORM: dict[str, Form] = {"test_download.py#2": folder_never_replaces, "test_download.py#3": folder_never_replaces}
+def one_more_listed(case: dict[str, Any], got: dict[str, Any]) -> list[str]:
+    """PR #72: browser_route_urls is listed, so the unknown-tool text counts 25 tools, not 24; nothing else differs."""
+    content = [c.replace("--tools lists all 24)", "--tools lists all 25)") if isinstance(c, str) else c for c in case["expect"]["content"]]
+    return diffs_of({**case, "expect": {**case["expect"], "content": content}}, got)
+
+
+# Tools BASE doesn't have, so no golden can be recorded: their answers are pinned by their component tests
+SINCE_BASE = {"browser_route_urls"}
+UNKNOWN_TOOL_CASES = ("test_p2_tools.py#1", "explicit:unknown-tool-synonym", "test_args.py#15", "explicit:unknown-tool")
+NEW_FORM: dict[str, Form] = {**dict.fromkeys(UNKNOWN_TOOL_CASES, one_more_listed), "test_download.py#2": folder_never_replaces, "test_download.py#3": folder_never_replaces}
 
 
 def form_problems(allowed: set[str], names: set[str], forms: Mapping[str, Form] = NEW_FORM) -> list[str]:
@@ -235,9 +244,9 @@ def in_child(index: int) -> dict[str, Any]:
 def check_every_tool_has_goldens() -> None:
     """[golden] every registered tool (listed and hidden) has recorded goldens: none can change unseen."""
     recorded = {c["tool"] for c in golden.load_cases()}
-    missing = sorted(set(kit.REGISTRY) - recorded)
+    missing = sorted(set(kit.REGISTRY) - recorded - SINCE_BASE)
     assert not missing, f"tools without a golden: {missing}"
-    print(f"PASS [golden] all {len(kit.REGISTRY)} registered tools have goldens")
+    print(f"PASS [golden] all {len(recorded)} recorded tools have goldens, {sorted(SINCE_BASE)} came later")
 
 
 def check_sheets_translation() -> None:

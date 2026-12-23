@@ -21,7 +21,7 @@ the shared rules), generated into both; the host relays frames and never looks i
 invariants and how they are tested: [docs/architecture.md](docs/architecture.md).
 
 <!-- BEGIN GENERATED tools (scripts/gen/docs.py, from the tool registry: edit a tool's description, then run scripts/gen/all) -->
-## Available MCP Tools (24)
+## Available MCP Tools (25)
 
 | Tool | What it does (its description) |
 |------|------|
@@ -32,6 +32,7 @@ invariants and how they are tested: [docs/architecture.md](docs/architecture.md)
 | `browser_open_tabs` | Open URLs as background tabs (optionally in a group, reused by title) and wait for them to load (wait_until=none: don't). Returns a summary, JSON [{tab_id, url, group_id, ready, title}], then {failed} for refused URLs. |
 | `browser_tab` | Named tab handle (find or open): the tab bound to name, else an open tab matching url/match (also after a restart renumbered tabs), else url opened in the background. Then use the name as tab_id anywhere. list=true lists handles, forget=true deletes one. Never takes focus. |
 | `browser_list_profiles` | List the connected browser profiles. |
+| `browser_route_urls` | Dry run of routing.toml: each URL's profile and rule. browser_open_tabs without `profile` opens each URL there. |
 | `browser_search_all_tabs` | Search tabs of every connected profile by title or URL substring. |
 | `browser_reload_extension` | Reload the extension from disk in one profile (after extension code changes). |
 | `browser_tab_report` | Read-only tab reports, kind: cleanup (merged/closed PRs, duplicates, sign-in/search/new-tab pages; safe_to_close_ids), stale (idle over threshold_hours), activity, memory (JS heap, hogs), predictions, decisions (close/keep log), domains. |
@@ -84,7 +85,7 @@ File paths the caller gives (`out_path` of `browser_run_script` / `browser_read_
 
 Failed calls come back as MCP errors (`isError`): the `Error: ...` text first, then any extra fields the extension or transport reported (`retryable`, `extension_alive`, `frozen`, `unsupported`...) as a JSON line.
 
-All extension-based tools take `--profile`: the name you gave the profile in the popup (e.g. `--profile=work`, set it in the field next to the profile badge), else the name the browser's own profile menu shows (`--profile=Work`, or `--profile=edge/Work` when two browsers have one; not the profile's folder name), or its ID (`edge-54f24d93`). A name means the same profile while its browser is closed: the call then says not found, it never goes to another profile of that name. A deleted profile keeps its name for 30 days; use the ID if you give the name to another one. Leaving it out fails at once with the list of connected profiles.
+All extension-based tools take `--profile`: the name you gave the profile in the popup (e.g. `--profile=work`, set it in the field next to the profile badge), else the name the browser's own profile menu shows (`--profile=Work`, or `--profile=edge/Work` when two browsers have one; not the profile's folder name), or its ID (`edge-54f24d93`). A name means the same profile while its browser is closed: the call then says not found, it never goes to another profile of that name. A deleted profile keeps its name for 30 days; use the ID if you give the name to another one. Leaving it out fails at once with the list of connected profiles (`browser_open_tabs` follows [`routing.toml`](#url-routing-which-profile-opens-what) instead, if you have one).
 
 ## Setup
 
@@ -158,6 +159,38 @@ Each browser profile generates a unique ID (stored in `chrome.storage.local`) an
 
 A socket path that would pass the 104-byte AF_UNIX limit (a long home dir) goes to `/tmp/tab-manager-<uid>/` instead (also 0700 and ownership-checked); the registry records where. `TAB_MANAGER_DIR` overrides the run dir (the tests use it).
 
+### URL routing: which profile opens what
+
+Optional. With a `~/.config/browser-manage/routing.toml` (`$BROWSER_MANAGE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/browser-manage`, moves the folder), `browser_open_tabs` without `profile` opens each URL in the profile its first matching rule names, else in `default`. `browser_route_urls` shows the decision without opening anything. Without the file nothing changes.
+
+```toml
+default = "personal"              # a profile's name, browser/name or id, whole
+
+guidance = """
+- personal: sites that need my personal logins.
+- work: sites that need the work login.
+"""                               # optional; added to the server instructions MCP clients read on connecting
+
+[[rules]]
+host = "github.com"               # the host and its subdomains
+target = "work"
+
+[[rules]]
+host = "*.corp.example"           # subdomains only; one of host / prefix / pattern per rule
+target = "work"
+
+[[rules]]
+prefix = "https://mail.example.com/u/1/"
+target = "work"
+
+[[rules]]
+pattern = "https://*.notion.site/*"   # shell-style globs: the host part on the host, the path part on the path (query and fragment ignored)
+target = "personal"
+```
+
+- Every target must name exactly one connected profile; otherwise the call fails and no tab opens. An edit counts from the next call on (`guidance`: from the next connect).
+- A rule sees the URL as given. A short link or a redirect is routed by its first host, wherever it leads.
+
 ## Memory Hog Detection
 
 Tabs are flagged as memory hogs via two methods:
@@ -202,9 +235,9 @@ browser-manage/
 │   │   ├── tools/             # @tool handlers (args, ctx) -> Content, sync, one module per area; registry, pipeline (one
 │   │   │                      #   path for server, batch and composition), context (ToolContext, ask), args, schemas, handles
 │   │   ├── analysis/          # cleanup categories, PR status (gh), the dispose classifier
-│   │   ├── files/             # the path policy for caller-given paths, safe writes, the run dir's own files
+│   │   ├── files/             # the path policy for caller-given paths, safe writes, the run dir's own files, routing.toml
 │   │   ├── transport/         # the profiles registry, the socket, the client (recovery, resend), budgets
-│   │   ├── core/              # results (Content/Failed), the one clamp, the clock, the extension port type, profiles
+│   │   ├── core/              # results (Content/Failed), the one clamp, the clock, the extension port type, profiles, routing rules
 │   │   ├── shared/            # 3.9-safe run dir + wire codecs (copied to the host), GENERATED contract.py (the data)
 │   │   └── gen/               # GENERATED, server only: contract_types.py (the typed boundary), page_fns.py
 │   │                          #   (page-src/server/ functions as strings, called with js_call)
@@ -397,6 +430,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/unit/test_policy.py` | py | files/policy.py: the path policy every caller-given path passes, read or write (F1-F4). |
 | `mcp-server/tests/unit/test_prs.py` | py | analysis/prs.py: a PR tab's state through gh (the argv), cached per PR (final states for good, open for the TTL, unknown for a minute). |
 | `mcp-server/tests/unit/test_release_gate.py` | py | [R7-T-4] scripts/check_release.py: the release's provenance gate (the tagged commit is main's and CI passed on it). |
+| `mcp-server/tests/unit/test_routing.py` | py | core/routing.py and files/routing.py: which profile a URL goes to (RT1-RT3). |
 | `mcp-server/tests/unit/test_shared.py` | py, py39 | shared/runtime.py and shared/wire.py, both copies (the server's and native-host/bm_shared/), stdlib only: runs on Python 3.9 too. |
 | `mcp-server/tests/unit/test_signoff.py` | py | [R6-SIGNOFF] scripts/check_signoff.py: the release's golden sign-off check. |
 | `mcp-server/tests/unit/test_store.py` | py | files/store.py: safe writes (F5-F8) and the run dir's own files (F9). |
@@ -410,6 +444,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/component/test_contract_calls.py` | py | What Python sends the extension is the contract's (CT3, CT4), and every tool survives odd answers without leaking page data to stderr (PV3). |
 | `mcp-server/tests/component/test_pipeline.py` | py | tools/pipeline.run_tool (PL1, PL2) and tools/args coercion (AR1), through FakeExtension's call log. |
 | `mcp-server/tests/component/test_record.py` | py | browser_record through tool calls in one ToolContext: frames, labels, click ring, status, stop, export, restart, keys per profile + tab. |
+| `mcp-server/tests/component/test_routed_tabs.py` | py | browser_open_tabs and browser_route_urls under a routing.toml, and what a client is told about it (RT4-RT6). |
 | `mcp-server/tests/component/test_tool_goldens.py` | py | The 661 tool goldens recorded on BASE (architecture.md §4.2a) replayed through the new pipeline: run_tool on FakeExtension, FakeClock, a fake gh. |
 | `mcp-server/tests/component/test_tool_limits.py` | py | What tools send and refuse at the edges: clamped timeouts in the payload, quarantined out_path files, coercion and unknown-tool texts, reply_fields for runScript. |
 | `mcp-server/tests/component/test_tools.py` | py | Tool rows of architecture.md §2.3 and their mutants (M21-M25): cleanup categories (AN1, AN2), PR status via gh, search_all_tabs, Sheets, wait_for slices, out_path checks. |

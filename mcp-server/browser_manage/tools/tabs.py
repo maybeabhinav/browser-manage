@@ -1,15 +1,19 @@
 """Tab listing, closing, grouping and opening, and named tab handles (browser_tab)."""
 
 import json
+from dataclasses import dataclass
 from typing import Any
 
 from browser_manage.analysis.cleanup import find_duplicates
+from browser_manage.core import profiles
 from browser_manage.core.numbers import clamp
 from browser_manage.core.results import Args, Content, Failed, as_json, fail, text, text_of
+from browser_manage.core.routing import Routing, route_url
 from browser_manage.gen.contract_types import CreateGroupPayload, OpenTabsPayload, TabHandlePayload
 from browser_manage.shared.contract import (HANDLE_TIMEOUT_MS, HANDLE_TIMEOUT_MS_MAX, HANDLE_TIMEOUT_MS_MIN,
                                             OPEN_TIMEOUT_MS, OPEN_TIMEOUT_MS_MAX, OPEN_TIMEOUT_MS_MIN)
 
+from . import routing
 from .context import ToolContext, ask
 from .handles import HANDLE_RE
 from .pipeline import run_tool
@@ -184,33 +188,31 @@ def _group_opened(ctx: ToolContext, args: Args, tab_ids: list[int]) -> tuple[Con
     return grouped, f"; {text_of(grouped)}", {t["id"]: t.get("groupId", NO_GROUP) for t in tab_list(listing)}
 
 
-def _grouping_failed(msg: str, grouped: Content, tab_ids: list[int], rest: Content) -> Failed:
-    """The tabs are open but not grouped as asked: a failed call, the opened tabs still listed."""
-    # Not the grouping's flags (its retryable is about a getTabs read): running open_tabs again would open every tab
-    # twice
-    why = text_of(grouped).removeprefix('Error: ').rstrip('.')
-    head = (f"Error: {msg}, but grouping them failed: {why}. The tabs are open and only the grouping failed: group "
-            f"them with browser_create_group tab_ids={tab_ids}, don't open them again")
-    return Failed([text(head), *rest, text(json.dumps({"retryable": False, "opened_tab_ids": tab_ids}))])
+@dataclass(frozen=True)
+class Opening:
+    """What opening URLs in one profile gave: the summary, the tab rows, the refused URLs, the grouping's result."""
+
+    msg: str
+    tab_ids: list[int]
+    tabs: list[dict[str, Any]]
+    failed: list[dict[str, Any]]
+    grouped: Content
 
 
-@tool("browser_open_tabs", "Open URLs as background tabs (optionally in a group, reused by title) and wait for them to "
-      "load (wait_until=none: don't). Returns a summary, JSON [{tab_id, url, group_id, ready, title}], then {failed} "
-      "for refused URLs.", schema({
-          "urls": {"type": "array", "items": {"type": "string"}},
-          "group": {"type": "string"},
-          "color": {"type": "string", "description": "For a new group", "default": GROUP_COLOR},
-          "wait_until": {"type": "string", "enum": ["load", "none"], "default": "load"},
-          "timeout_ms": {"type": "integer", "default": OPEN_TIMEOUT_MS, "description": "Total load wait"},
-          "active": {"type": "boolean", "description": "Focus the first tab (needs allow_focus)", "default": False},
-          "allow_focus": {"type": "boolean", "default": False},
-      }, ["urls"]))
-def open_tabs(args: Args, ctx: ToolContext) -> Content:
-    urls = args.get("urls", [])
-    # Any scheme: an agent with a shell can open edge:// anyway (stealing focus, wrong profile); the browser rejects
-    # what it can't open
-    if not urls or not all(isinstance(u, str) and u for u in urls):
-        return fail("Error: urls must be a non-empty list of URL strings")
+def _rows(tabs: list[dict[str, Any]], failed: list[dict[str, Any]]) -> Content:
+    """The opened tabs as JSON, then {failed} when the browser refused URLs."""
+    return [text(json.dumps(tabs)), *([text(json.dumps({"failed": failed}))] if failed else [])]
+
+
+def _grouping_error(done: Opening) -> str:
+    """'Error: ...' for tabs that are open but not grouped as asked."""
+    why = text_of(done.grouped).removeprefix('Error: ').rstrip('.')
+    return (f"Error: {done.msg}, but grouping them failed: {why}. The tabs are open and only the grouping failed: "
+            f"group them with browser_create_group tab_ids={done.tab_ids}, don't open them again")
+
+
+def _open(args: Args, ctx: ToolContext, urls: list[Any]) -> Opening | Failed:
+    """Open urls in the profile args names, and group them as asked; Failed when openTabs failed."""
     # timeout_ms 0 counts as not given (the default), as before, not as the minimum
     payload: OpenTabsPayload = {
         "urls": urls, "active": args.get("active", False), "allowFocus": args.get("allow_focus", False),
@@ -230,12 +232,96 @@ def open_tabs(args: Args, ctx: ToolContext) -> Content:
     tabs = [{"tab_id": t["tabId"], "url": t.get("url"),
              "group_id": group_ids.get(t["tabId"], NO_GROUP) if group_ids is not None else None,
              "ready": t.get("ready"), "title": t.get("title")} for t in opened]
-    rest: Content = [text(json.dumps(tabs))]
-    if failed:
-        rest.append(text(json.dumps({"failed": failed})))
-    if isinstance(grouped, Failed):
-        return _grouping_failed(msg, grouped, tab_ids, rest)
-    return [text(msg), *rest]
+    return Opening(msg, tab_ids, tabs, failed, grouped)
+
+
+def _batches(urls: list[str], rules: Routing, ctx: ToolContext) -> list[tuple[str, str, list[str]]] | Failed:
+    """(target, profile key, its URLs in the order given) per profile, or Failed unless every target names one."""
+    targets = [route_url(u, rules).target for u in urls]
+    resolved = routing.resolve(dict.fromkeys(targets), ctx)
+    problems = []
+    batches: dict[str, tuple[str, str, list[str]]] = {}
+    for target, found in resolved.items():
+        if isinstance(found, str):
+            uncovered = [u for u, t in zip(urls, targets, strict=True) if t is None]
+            problems.append(found if target is not None else f"{found} (URLs no rule covers: {uncovered})")
+    if problems:
+        return fail("Error: routing targets: " + " | ".join(problems))
+    for url, target in zip(urls, targets, strict=True):
+        entry = resolved[target]
+        if target is not None and not isinstance(entry, str):
+            # Two targets may name one profile (its name and its key): one batch
+            key = profiles.key(entry)
+            batches.setdefault(key, (target, key, []))[2].append(url)
+    return list(batches.values())
+
+
+def _stopped(why: str, target: str, tabs: list[dict[str, Any]], failed: list[dict[str, Any]],
+             left: list[str]) -> Failed:
+    """A routed call that failed in one profile once tabs were open: those listed, the URLs never tried named."""
+    # retryable false whatever the step said: running the call again would open the listed tabs twice
+    head = f"{why} (profile {target}; {len(tabs)} tabs already opened, listed below"
+    head += f"; not tried: {left})" if left else ")"
+    return Failed([text(head), *_rows(tabs, failed), text(json.dumps({"retryable": False}))])
+
+
+def _open_routed(args: Args, ctx: ToolContext, urls: list[str], rules: Routing) -> Content:
+    """Open each URL in the profile the rules pick, one profile after the other; the first failure stops it."""
+    batches = _batches(urls, rules, ctx)
+    if isinstance(batches, Failed):
+        return batches
+    summaries: list[str] = []
+    tabs: list[dict[str, Any]] = []
+    failed: list[dict[str, Any]] = []
+    for i, (target, key, batch) in enumerate(batches):
+        # One call focuses at most one tab: only the first profile keeps `active`
+        done = _open({**args, "profile": key, "active": bool(args.get("active")) and i == 0}, ctx, batch)
+        left = [u for _, _, later in batches[i + 1:] for u in later]
+        if isinstance(done, Failed):
+            # Nothing open yet: the failure as it came, its flags with it
+            return _stopped(text_of(done), target, tabs, failed, left) if tabs else done
+        # The registry key, so a row's profile goes straight back into another tool
+        tabs += [{**t, "profile": key} for t in done.tabs]
+        failed += [{**f, "profile": key} for f in done.failed]
+        if isinstance(done.grouped, Failed):
+            return _stopped(_grouping_error(done), target, tabs, failed, left)
+        summaries.append(f"[{target}] {done.msg}")
+    return [text("; ".join(summaries)), *_rows(tabs, failed)]
+
+
+@tool("browser_open_tabs", "Open URLs as background tabs (optionally in a group, reused by title) and wait for them to "
+      "load (wait_until=none: don't). Returns a summary, JSON [{tab_id, url, group_id, ready, title}], then {failed} "
+      "for refused URLs.", schema({
+          "urls": {"type": "array", "items": {"type": "string"}},
+          "group": {"type": "string"},
+          "color": {"type": "string", "description": "For a new group", "default": GROUP_COLOR},
+          "wait_until": {"type": "string", "enum": ["load", "none"], "default": "load"},
+          "timeout_ms": {"type": "integer", "default": OPEN_TIMEOUT_MS, "description": "Total load wait"},
+          "active": {"type": "boolean", "description": "Focus the first tab (needs allow_focus)", "default": False},
+          "allow_focus": {"type": "boolean", "default": False},
+      }, ["urls"]))
+def open_tabs(args: Args, ctx: ToolContext) -> Content:
+    # Any scheme: an agent with a shell can open edge:// anyway (stealing focus, wrong profile); the browser rejects
+    # what it can't open
+    if bad := routing.urls_error(args):
+        return bad
+    urls = args["urls"]
+    if not args.get("profile"):
+        rules = routing.load(ctx)
+        if isinstance(rules, Failed):
+            return rules
+        if rules is not None:
+            return _open_routed(args, ctx, urls, rules)
+    done = _open(args, ctx, urls)
+    if isinstance(done, Failed):
+        return done
+    rest = _rows(done.tabs, done.failed)
+    if isinstance(done.grouped, Failed):
+        # Not the grouping's flags (its retryable is about a getTabs read): running open_tabs again would open every
+        # tab twice
+        return Failed([text(_grouping_error(done)), *rest,
+                       text(json.dumps({"retryable": False, "opened_tab_ids": done.tab_ids}))])
+    return [text(done.msg), *rest]
 
 
 def _handle_payload(args: Args, op: str, name: str) -> TabHandlePayload:

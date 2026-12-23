@@ -4,7 +4,7 @@
 # (waits on events have ceilings far past the failure mode). tools_list.golden.json is every registered tool as
 # tools/list shows it (names in order, hidden flags, input schemas, descriptions), written by scripts/gen/docs.py from
 # the registry and checked like README's tables (CT5): a change to a tool's surface is a reviewed diff of it. It started
-# as BASE's (v3.5.0) listing; the one change since is the owner-approved removal promise, v4.0 now v5.0.
+# as BASE's (v3.5.0) listing; the changes since: the owner-approved removal promise, v4.0 now v5.0, and browser_route_urls.
 import asyncio
 import json
 import os
@@ -69,7 +69,7 @@ class Blocker:
 
 
 def check_tools_list() -> None:
-    """[CT5] tools/list is tools_list.golden.json's 24 listed tools, in its order with its schemas and texts; its 12 hidden ones are left out but callable."""
+    """[CT5] tools/list is tools_list.golden.json's 25 listed tools, in its order with its schemas and texts; its 12 hidden ones are left out but callable."""
     with open(GOLDEN_LIST, encoding="utf-8") as f:
         golden = json.load(f)
     tools = listed(served(kit.fake()))
@@ -79,13 +79,13 @@ def check_tools_list() -> None:
         assert t.input_schema == b["input_schema"], (t.name, t.input_schema, b["input_schema"])
         assert t.description == b["description"], (t.name, t.description)
     hidden = [b["name"] for b in golden if b["hidden"]]
-    assert len(tools) == 24 and len(hidden) == 12 and set(kit.REGISTRY) == {b["name"] for b in golden}
+    assert len(tools) == 25 and len(hidden) == 12 and set(kit.REGISTRY) == {b["name"] for b in golden}
     for name in hidden:
         content, failed = asyncio.run(call(served(kit.fake(("getTabs", [TAB]))), name, {"profile": "work"}))
         assert not content[0].startswith("Error: unknown tool"), (name, content)
     content, failed = asyncio.run(call(served(kit.fake(("getTabs", [TAB]))), "browser_close_duplicates", {"profile": "work"}))
     assert not failed, content
-    print("PASS [CT5] tools/list: the golden's 24 tools, order, schemas and texts; its 12 hidden ones are not listed and stay callable")
+    print("PASS [CT5] tools/list: the golden's 25 tools, order, schemas and texts; its 12 hidden ones are not listed and stay callable")
 
 
 def check_is_error_from_failed() -> None:

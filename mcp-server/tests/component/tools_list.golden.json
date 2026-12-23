@@ -261,6 +261,26 @@
   }
  },
  {
+  "name": "browser_route_urls",
+  "hidden": false,
+  "description": "Dry run of routing.toml: each URL's profile and rule. browser_open_tabs without `profile` opens each URL there.",
+  "input_schema": {
+   "type": "object",
+   "properties": {
+    "urls": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "urls"
+   ]
+  }
+ },
+ {
   "name": "browser_search_all_tabs",
   "hidden": false,
   "description": "Search tabs of every connected profile by title or URL substring.",
