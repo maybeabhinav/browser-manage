@@ -383,7 +383,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/component/test_tool_limits.py` | py | What tools send and refuse at the edges: clamped timeouts in the payload, quarantined out_path files, coercion and unknown-tool texts, reply_fields for runScript. |
 | `mcp-server/tests/component/test_tools.py` | py | Tool rows of architecture.md §2.3 and their mutants (M21-M25): cleanup categories (AN1, AN2), PR status via gh, search_all_tabs, Sheets, wait_for slices, out_path checks. |
 | `mcp-server/tests/integration/test_host_wire.py` | py, py39 | The native host as a subprocess, a fake extension on its stdio, the real transport over real sockets (H1-H12, TR1-TR6 end to end). |
-| `mcp-server/tests/integration/test_install.py` | py | native-host/install.sh run for real with a throwaway HOME: the manifest it writes, and what it refuses. |
+| `mcp-server/tests/integration/test_install.py` | py | native-host/install.sh run for real on a copy of native-host/ with a throwaway HOME: the manifests and launcher it writes, and what it refuses. |
 | `mcp-server/tests/integration/test_protocol.py` | py | server.py over stdio with raw JSON-RPC, as mcp-call speaks it; never touches live hosts. |
 <!-- END GENERATED tests -->
 
