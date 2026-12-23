@@ -414,6 +414,16 @@ def check_names_file() -> None:
     assert names_of(run) == {"e-old": ("a", None), "e-b": (None, "B")}
     remember("new", NAMES_TTL_S, "a", folder="/A")
     assert names_of(run) == {"e-b": (None, "B"), "e-new": ("a", None)}, "the re-added extension's old id is gone"
+    remember("f1", NAMES_TTL_S, "a")
+    assert set(names_of(run)) == {"e-b", "e-new", "e-f1"}, "one with a folder is another profile"
+    remember("f2", NAMES_TTL_S, "a")
+    assert set(names_of(run)) == {"e-b", "e-new", "e-f2"}, "no folder on either: the popup name says it was added again"
+    remember("f3", NAMES_TTL_S, "z")
+    f.remember("x-f4", {"browser": "x", "profile": "f4", "name": "z", "browser_name": None, "folder": None, "last_seen": NAMES_TTL_S})
+    assert {"e-f2", "e-f3", "x-f4"} <= set(names_of(run)), "another name or another browser: another profile"
+    for gone in ("f2", "f3"):
+        remember(gone, NAMES_TTL_S)
+    f.remember("x-f4", {"browser": "x", "profile": "f4", "name": None, "browser_name": None, "folder": None, "last_seen": NAMES_TTL_S})
     remember("b", NAMES_TTL_S)
     assert names_of(run) == {"e-new": ("a", None)}, "a profile left without a name is forgotten"
     remember("c", 2 * NAMES_TTL_S + 1, "c")
