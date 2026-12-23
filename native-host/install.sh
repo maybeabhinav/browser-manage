@@ -109,7 +109,8 @@ echo
 echo "Installing native messaging host (interpreter: $PYTHON)..."
 chmod +x "$HOST_PATH"
 # Rewritten on every run: the interpreter may have changed
-"$PYTHON" -I -c 'import shlex, sys
+"$PYTHON" -I - "$PYTHON" "$HOST_PATH" <<'PY' | write_new "$LAUNCHER"
+import shlex, sys
 python, host = map(shlex.quote, sys.argv[1:])
 print(f"""#!/bin/sh
 # Written by install.sh: starts the host with the Python found then, or, once that one is gone (a toolchain upgrade),
@@ -120,7 +121,8 @@ for python in {python} /usr/bin/python3 "$(command -v python3)"; do
     exec "$python" {host} "$@"
 done
 echo "run-host.sh: no Python 3.9 or newer found: run install.sh again" >&2
-exit 1""")' "$PYTHON" "$HOST_PATH" | write_new "$LAUNCHER"
+exit 1""")
+PY
 chmod +x "$LAUNCHER"
 
 while IFS=$'\t' read -r browser user_data; do
