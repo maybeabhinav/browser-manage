@@ -19,3 +19,7 @@ node_modules/
 # OS
 .DS_Store
 
+
+# Written by native-host/install.sh (pins the local python3) and extension/build-firefox.sh
+native-host/run-host.sh
+/dist/
