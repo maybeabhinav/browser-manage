@@ -103,9 +103,9 @@ def check_normalize() -> None:
     """[RT1] a URL is compared as the browser requests it: scheme and host folded, dot segments gone, everything else as given."""
     for given, want in {
             "HTTPS://User:PassWord@Host.Example/P": "https://User:PassWord@host.example/P", "https://x.example/search?": "https://x.example/search?",
-            "https://x.example/p#": "https://x.example/p#", "mailto:Someone@Example.com": "mailto:Someone@Example.com",
+            "https://x.example/p#": "https://x.example/p#", "https://x.example": "https://x.example/", "https://x.example?a": "https://x.example/?a", "mailto:Someone@Example.com": "mailto:Someone@Example.com",
             "https://x.example/a/./b/../c?q=/../d#f": "https://x.example/a/c?q=/../d#f",
-            "https://User:PassWord@Host.Example:8443/P": "https://User:PassWord@host.example:8443/P", "https://x.example:443/a": "https://x.example/a",
+            "https://User:PassWord@Host.Example:8443/P": "https://User:PassWord@host.example:8443/P", "https://x.example:443/a": "https://x.example/a", "https://x.example:0/a": "https://x.example:0/a",
             "http://[::1]:8080/a": "http://[::1]:8080/a", "https://x.example/a?u=\\b": "https://x.example/a?u=\\b"}.items():
         assert r._normalize(given)[0] == want, (given, r._normalize(given))
     assert r._normalize("https://bücher.example/x")[1] == "xn--bcher-kva.example"
@@ -140,6 +140,65 @@ def check_hostile_urls() -> None:
     assert r._normalize("https://stra\u00dfe.example/")[1] == "xn--strae-oqa.example"
     assert r._normalize("https://stra\u00ad\u00dfe.example/")[1] == "xn--strae-oqa.example"
     print("PASS [RT1] hostile spellings: the browser's host decides, a URL no browser opens matches no rule, nothing raises")
+
+
+def check_bare_address() -> None:
+    """[RT1] a site's bare address is its / page: a prefix that ends in the host's slash covers it, with a query too."""
+    slash = r.parse_routing({"default": "Personal", "rules": [{"prefix": "https://x.com/", "target": "Work"}]})
+    bare = r.parse_routing({"default": "Personal", "rules": [{"prefix": "https://x.com", "target": "Work"}]})
+    for rules in (slash, bare):
+        goes(rules, {**dict.fromkeys(["https://x.com", "https://x.com/", "https://x.com?q=1", "https://x.com#f", "https://x.com/a", "https://me@x.com"], "Work"),
+                     "https://x.com.evil.example": "Personal", "https://x.com:8443": "Personal"})
+    print("PASS [RT1] https://x.com, https://x.com/ and https://x.com?q=1 are one site's page to a prefix")
+
+
+# What browsers ignore inside a host name (Unicode's IDNA table), beyond the ones Python's IDNA codec knows
+IGNORED = (0xAD, 0x200B, 0x34F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x180F, 0x2061, 0x2064, 0x206A, 0x206F, 0x3164, 0xFFA0, 0x1BCA0, 0x1BCA3,
+           0x1D173, 0x1D17A, 0xE0100, 0xE01EF)
+# Letters this Python's tables may not have, or that fold the other way in a browser (Cherokee): no certain reading
+UNCERTAIN = ("https://git\U000e0fffhub.com/", "https://\uab70.example/", "https://" + "\u00fc" * 5000 + ".example/", "https://1.2.3.4.5/", "https://300.1.1.1/",
+             "https://github.com%2f.example/", "http://[::1")
+
+
+def check_uncertain_hosts() -> None:
+    """[RT1] a character a browser ignores is dropped; a host that can't be read for certain matches no rule and is marked."""
+    rules = loaded(RULES)
+    goes(rules, dict.fromkeys([f"https://git{chr(c)}hub.com/" for c in IGNORED], "Work"))
+    # U+1806 is a letter to a browser (someone else's domain) and nothing at all to Python's IDNA codec
+    goes(rules, {"https://git\u1806hub.com/": "Personal"})
+    assert r._normalize("https://git\u1806hub.com/")[1].startswith("xn--github")
+    # Sigma's forms: a browser keeps only a final sigma typed as one
+    sigma = r.parse_routing({"rules": [{"prefix": "https://\u03c3.example/", "target": "Work"}]})
+    goes(sigma, {**dict.fromkeys(["https://\u03a3.example/", "https://\u03f2.example/", "https://\U0001d6d3.example/"], "Work"), "https://\u03c2.example/": None})
+    assert r._normalize("https://\u0391\u03a3.example/")[1] == r._normalize("https://\u03b1\u03c3.example/")[1]
+    anything = r.parse_routing({"rules": [{"pattern": "*://*/*", "target": "Work"}]})
+    for url in UNCERTAIN:
+        assert r.route_url(url, anything) == r.Route(None, None, uncertain=True), (url[:60], r.route_url(url, anything))
+    for url in ("https://github.com/", "mailto:a@github.com", "about:blank", "https://", "", 5):
+        assert not r.route_url(url, rules).uncertain, url
+    print("PASS [RT1] ignored characters dropped, U+1806 kept, unassigned or oddly folding letters and broken hosts match no rule and are marked")
+
+
+def check_ip_and_path_spellings() -> None:
+    """[RT1] an IP address and a path are compared as the browser writes them, whatever the spelling."""
+    rules = r.parse_routing({"default": "Personal", "rules": [
+        {"host": "127.0.0.1", "target": "Work"}, {"prefix": "http://[::1]/", "target": "Work"}, {"prefix": "https://x.com/\u00e9 1", "target": "Work"},
+        {"pattern": "https://y.com/\u00e9/*", "target": "Work"}]})
+    goes(rules, {**dict.fromkeys(["http://127.1/", "http://2130706433/", "http://0x7f.0.0.1/", "http://0177.0.0.1/", "http://127.0.0.1./",
+                                  "http://[0:0:0:0:0:0:0:1]/a", "https://x.com/%C3%A9%201", "https://x.com/\u00e9 1/a", "https://y.com/%C3%A9/z",
+                                  "https://y.com/\u00e9/z"], "Work"),
+                 **dict.fromkeys(["http://127.0.0.2/", "http://2130706434/", "http://0128.0.0.1/", "http://" + "9" * 5000 + "/", "http://[::2]/", "http://[x]/",
+                                  "https://x.com/e%201"], "Personal")})
+    print("PASS [RT1] short, decimal, hex and octal IPv4, long IPv6, spaces and non-ASCII letters in a path")
+
+
+def check_empty_file() -> None:
+    """[RT3] a routing.toml that says nothing (no default, rules or guidance) counts as no file."""
+    for text in ("", "# later\n", "rules = []\n"):
+        assert RoutingFile(folder(text)).load() is None, text
+    for text in ('default = "Work"\n', 'guidance = "x"\n'):
+        assert RoutingFile(folder(text)).load() is not None, text
+    print("PASS [RT3] an empty or commented-out routing.toml is no routing")
 
 
 def check_bad_files() -> None:
@@ -223,5 +282,5 @@ def check_config_dir_guarded() -> None:
 
 
 if __name__ == "__main__":
-    kit.checks(check_rules, check_normalize, check_browser_spellings, check_hostile_urls, check_bad_files, check_whose_file, check_no_file,
+    kit.checks(check_rules, check_normalize, check_browser_spellings, check_hostile_urls, check_bare_address, check_uncertain_hosts, check_ip_and_path_spellings, check_empty_file, check_bad_files, check_whose_file, check_no_file,
                check_config_dir_guarded)

@@ -5,12 +5,13 @@
 # WHATWG URL rules that move the host or the path); anything it can't read as a URL matches no rule. The rule sees the
 # URL as given: where a redirect or a short link leads is not known here
 import fnmatch
+import ipaddress
 import re
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 MATCHERS = ("host", "prefix", "pattern")
 TOP_KEYS = {"default", "guidance", "rules"}
@@ -32,13 +33,19 @@ _PATTERN_RULE = re.compile(r"^[^/]+://[^/?#]+")
 # No URL with one of these in its host opens
 _BAD_HOST = re.compile(r"[\x00-\x20\x7f#%/<>?@\\^|]")
 _HOST_DOTS = re.compile("[.\u3002\uff0e\uff61]")
-# Letters today's browsers keep (their own domains) where Python's older IDNA codec makes ss of the first, and so on
-_KEPT_LETTERS = re.compile("[\u00df\u03c2\u200c\u200d]")
-# Invisible ones both drop (a soft hyphen, joiners, variation selectors), which the punycode codec alone would keep
-_INVISIBLE = re.compile("[\u00ad\u034f\u180b-\u180d\u2060\ufe00-\ufe0f\ufeff]")
+# What browsers ignore inside a host name (UTS 46's ignored characters: soft hyphen, fillers, invisible operators...)
+_IGNORED = re.compile("[\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u2060-\u2064\u206a-\u206f\u3164"
+                      "\ufe00-\ufe0f\ufeff\uffa0\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0100-\U000e01ef]")
+# Letters browsers keep as they are although case folding changes them (sharp s, final sigma), and the joiners
+_KEPT = re.compile("[\u00df\u03c2\u200c\u200d]")
+# An IPv4 address's last part, which makes a browser read the whole host as one: decimal, octal (0...) or hex (0x...)
+_IPV4_PART = re.compile(r"[0-9]+|0x[0-9a-f]*")
+_IPV4_PARTS = 4
+# A path as given but for what a browser percent-encodes in it (quote() keeps letters, digits and _.-~ too)
+_PATH_SAFE = "!$%&'()*+,/:;=?@[]|\\"
 # host[:port], the host in brackets when it is an IPv6 address
 _HOST_PORT = re.compile(r"(\[[^\]]*\]|[^:]*)(?::(\d*))?")
-# Longer than any host name: not worth the IDNA codec's time
+# Longer than any host name: not worth the punycode codec's time
 _HOST_MAX = 1024
 
 
@@ -70,6 +77,8 @@ class Route:
 
     target: str | None
     rule: Rule | None = None
+    # The URL names a host that can't be read for certain, so no rule was tried
+    uncertain: bool = False
 
 
 def _non_empty(value: object) -> bool:
@@ -117,22 +126,54 @@ def parse_routing(data: Mapping[str, Any]) -> Routing:
     return Routing(default, guidance, tuple(_parse_rule(i, r) for i, r in enumerate(rules, 1)))
 
 
+def _folded(c: str) -> str:
+    """One character of a host name as a browser folds it: compatibility form, lower case."""
+    # By itself: str.lower() of a whole word ends it in a final sigma, which a browser keeps only when typed as one
+    return c if _KEPT.match(c) else unicodedata.normalize("NFKC", c).lower().replace("\u03c2", "\u03c3")
+
+
 def _ascii_label(label: str) -> str:
-    """One label of a host name as DNS has it (xn--... for a non-ASCII one)."""
-    if _KEPT_LETTERS.search(label):
-        return "xn--" + label.encode("punycode").decode("ascii")
-    return label.encode("idna").decode("ascii")
+    """One label of a host name as DNS has it (xn--... for a non-ASCII one); ValueError without a certain reading."""
+    if label.isascii():
+        return label
+    # A letter this Python's Unicode tables lack, or one that folds further than lower case (Cherokee): the browser may
+    # well read another name
+    plain = _KEPT.sub("", label)
+    if plain != plain.casefold() or any(unicodedata.category(c) == "Cn" for c in label):
+        raise ValueError(label)
+    return "xn--" + label.encode("punycode").decode("ascii")
+
+
+def _ip_address(host: str) -> str:
+    """An IP address in the one spelling a browser writes (127.1 is 127.0.0.1), any other host as is."""
+    if host.startswith("["):
+        return f"[{ipaddress.IPv6Address(host[1:-1])}]"
+    parts = host.split(".")
+    if not _IPV4_PART.fullmatch(parts[-1]):
+        return host
+    numbers = [int(p[2:] or "0", 16) if p.startswith("0x") else int(p, 8 if p.startswith("0") else 10) for p in parts]
+    # The last part fills the bytes the others leave
+    *first, last = numbers
+    if len(parts) > _IPV4_PARTS or any(n > 0xFF for n in first) or last >= 1 << 8 * (_IPV4_PARTS - len(first)):
+        raise ValueError(host)
+    return str(ipaddress.IPv4Address(last + sum(n << 8 * (3 - i) for i, n in enumerate(first))))
 
 
 def _ascii_host(host: str) -> str:
-    """The host as a browser sees it: percent-decoded, compatibility forms folded, IDNA, lower case, no final dot."""
-    host = _INVISIBLE.sub("", unicodedata.normalize("NFKC", unquote(host)).lower())
-    if not host.isascii() and len(host) <= _HOST_MAX:
-        try:
-            host = ".".join(_ascii_label(p) if p else "" for p in _HOST_DOTS.split(host))
-        except UnicodeError:
-            pass
-    return "" if _BAD_HOST.search(host) else host.rstrip(".")
+    """The host as a browser sees it (percent-decoded, folded, xn--, no final dot); '' without a certain reading."""
+    # Python's idna codec isn't used: it follows an older standard, which drops or replaces letters browsers keep, so
+    # another site's name could come out as the user's
+    host = unquote(host)
+    if not host.isascii():
+        if len(host) > _HOST_MAX:
+            return ""
+        host = unicodedata.normalize("NFKC", _IGNORED.sub("", "".join(map(_folded, host))))
+    host = host.lower()
+    try:
+        host = _ip_address(".".join(map(_ascii_label, _HOST_DOTS.split(host))).removesuffix("."))
+    except ValueError:
+        return ""
+    return "" if _BAD_HOST.search(host) else host
 
 
 def _remove_dot_segments(path: str) -> str:
@@ -175,11 +216,15 @@ def _normalize(url: object) -> tuple[str, str]:
     if not m or not host_port or not host:
         return url, ""
     scheme, rest = m.group(1).lower(), m.group(3)
-    port = (host_port.group(2) or "").lstrip("0")
+    digits = host_port.group(2)
+    port = (digits.lstrip("0") or "0") if digits else ""
     port = f":{port}" if port and port != _DEFAULT_PORTS.get(scheme.removesuffix("://")) else ""
     tail = _TAIL.search(rest)
     end = tail.start() if tail else len(rest)
-    return scheme + userinfo + at + host + port + _remove_dot_segments(rest[:end]) + rest[end:], host
+    path = quote(_remove_dot_segments(rest[:end]), safe=_PATH_SAFE, errors="replace")
+    # https://host is its / page
+    path = path or ("/" if _SPECIAL.match(scheme) else "")
+    return scheme + userinfo + at + host + port + path + rest[end:], host
 
 
 def _host_matches(rule_host: str, host: str) -> bool:
@@ -204,9 +249,10 @@ def _pattern_matches(pattern: str, url: str, host: str) -> bool:
     scheme, _, rest = pattern.partition("://")
     pattern_host, slash, pattern_path = rest.partition("/")
     path = _TAIL.split(parts.group(3), maxsplit=1)[0] or "/"
+    pattern_path = quote(pattern_path.split("#")[0], safe=_PATH_SAFE)
     return (fnmatch.fnmatchcase(parts.group(1).removesuffix("://"), scheme.lower())
             and fnmatch.fnmatchcase(host, pattern_host.lower())
-            and fnmatch.fnmatchcase(path, slash + pattern_path.split("#")[0] if slash else "/*"))
+            and fnmatch.fnmatchcase(path, slash + pattern_path if slash else "/*"))
 
 
 def _matches(rule: Rule, url: str, host: str) -> bool:
@@ -231,4 +277,5 @@ def route_url(url: object, routing: Routing) -> Route:
     for rule in routing.rules:
         if _matches(rule, seen, host):
             return Route(rule.target, rule)
-    return Route(routing.default)
+    named = _SCHEME_NETLOC.match(seen)
+    return Route(routing.default, uncertain=not host and named is not None and named.group(2) != "")

@@ -17,6 +17,7 @@ from .shapes import tab_list, tab_row
 PROFILE_FILTER = {"profile": {"type": "string", "description": "Only this profile"}}
 # Registry fields the new host adds (D2): left out of the listing, so it stays BASE's on a live registry
 WIRE_FIELDS = ("ext_version", "protocol")
+UNCERTAIN_HOST = "its host can't be read for certain, so no rule applies"
 
 
 def _profiles(ctx: ToolContext, profile: str | None) -> list[ProfileInfo] | str:
@@ -59,7 +60,8 @@ def route_urls(args: Args, ctx: ToolContext) -> Content:
         found = resolved[route.target]
         rows.append({"url": url, "target": route.target, "rule": route.rule.shown() if route.rule else None,
                      **({"profile": None, "error": found} if isinstance(found, str) else
-                        {"profile": profiles.key(found)})})
+                        {"profile": profiles.key(found)}),
+                     **({"warning": UNCERTAIN_HOST} if route.uncertain else {})})
     return as_json(rows)
 
 

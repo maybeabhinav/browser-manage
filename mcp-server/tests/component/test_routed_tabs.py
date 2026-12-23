@@ -144,6 +144,10 @@ def check_route_urls() -> None:
     rows = json.loads(out[0])
     assert not failed and rows[0]["profile"] is None and rows[0]["error"].startswith("Profile 'Wrok' not found"), out
     assert rows[1]["target"] is None and rows[1]["error"] == NO_PROFILE, rows
+    odd = "https://github.com%2f.example/"
+    out, failed, _ = run("browser_route_urls", {"urls": [odd]}, DEFAULT + GITHUB)
+    assert not failed and json.loads(out[0]) == [{"url": odd, "target": "Personal", "rule": None, "profile": PERSONAL,
+                                                  "warning": "its host can't be read for certain, so no rule applies"}], out
     out, failed, _ = run("browser_route_urls", {"urls": [A]}, GITHUB.replace('target = "Work"\n', ""))
     assert failed and out[0].startswith("Error: routing config: "), out
     out, failed, _ = run("browser_route_urls", {"urls": [A]}, None)
@@ -161,7 +165,7 @@ def told(toml: str | None) -> str | None:
 
 def check_instructions() -> None:
     """[RT6] a client hears of routing only when there is a routing.toml; the user's guidance follows as theirs, cut at GUIDANCE_MAX."""
-    assert told(None) is None
+    assert told(None) is None and told("# nothing yet\n") is None
     assert told(GITHUB) == app.ROUTING_INSTRUCTIONS == told("[[rules]\n"), "a broken file is still there: its error comes with the call"
     text = told('guidance = """\n- Work: sites that need the work login.\n"""\n')
     assert text == f"{app.ROUTING_INSTRUCTIONS}\n\nThe user's own guidance, from that file:\n- Work: sites that need the work login.", text

@@ -62,9 +62,11 @@ class RoutingFile:
         except OSError as e:
             raise RoutingError(f"cannot read {self.path}: {e.strerror}") from e
         try:
-            return parse_routing(tomllib.loads(data.decode()))
+            routing = parse_routing(tomllib.loads(data.decode()))
         except (ValueError, RecursionError) as e:
             raise RoutingError(f"{self.path}: {e}") from e
+        # A file that says nothing yet (empty, all comments) is no routing: every URL would be one no rule covers
+        return None if routing == Routing() else routing
 
     def _read(self, folder: str) -> bytes:
         """The file's bytes, refused when anyone but this user (or root) could have written them."""

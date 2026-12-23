@@ -190,6 +190,8 @@ target = "personal"
 
 - Every target must name exactly one connected profile; otherwise the call fails and no tab opens. An edit counts from the next call on (`guidance`: from the next connect).
 - A rule sees the URL as given. A short link or a redirect is routed by its first host, wherever it leads.
+- URLs are compared as a browser requests them (`https://x.com` is `https://x.com/`, `127.1` is `127.0.0.1`, `é` in a path is `%C3%A9`). A host that can't be read for certain (a letter newer than the server's Python knows, some rare scripts) matches no rule: it goes to `default`, and `browser_route_urls` shows a `warning`.
+- A file with no `default`, rules or `guidance` counts as no file.
 - The file and its folder must be writable by you alone (`chmod go-w`), or the server refuses it: whoever can write it decides which logins a link opens with.
 
 ## Memory Hog Detection

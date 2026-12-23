@@ -1515,6 +1515,39 @@
    ]
   },
   {
+   "id": "M93b",
+   "row": "routing: Python's old IDNA codec reads hosts",
+   "file": "mcp-server/browser_manage/core/routing.py",
+   "find": "\"xn--\" + label.encode(\"punycode\").decode(\"ascii\")",
+   "replace": "label.encode(\"idna\").decode(\"ascii\")",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
+   "id": "M93c",
+   "row": "routing: an uncertain letter is read anyway",
+   "file": "mcp-server/browser_manage/core/routing.py",
+   "find": "        raise ValueError(label)\n",
+   "replace": "        pass\n",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
+   "id": "M93d",
+   "row": "routing: a short IPv4 address stays as written",
+   "file": "mcp-server/browser_manage/core/routing.py",
+   "find": "    if not _IPV4_PART.fullmatch(parts[-1]):",
+   "replace": "    if parts:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
    "id": "M94a",
    "row": "routing: a prefix also matches a longer host",
    "file": "mcp-server/browser_manage/core/routing.py",
@@ -1537,6 +1570,17 @@
    ]
   },
   {
+   "id": "M94c",
+   "row": "routing: a prefix ending in the host's slash misses the bare address",
+   "file": "mcp-server/browser_manage/core/routing.py",
+   "find": "path = path or (\"/\" if _SPECIAL.match(scheme) else \"\")",
+   "replace": "path = path or \"\"",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
    "id": "M95",
    "row": "routing: a part of a profile id is enough for a target",
    "file": "mcp-server/browser_manage/tools/routing.py",
@@ -1553,6 +1597,17 @@
    "file": "mcp-server/browser_manage/files/routing.py",
    "find": "stat.S_IWGRP | stat.S_IWOTH",
    "replace": "0",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
+   "id": "M96b",
+   "row": "routing: an empty routing.toml counts as rules",
+   "file": "mcp-server/browser_manage/files/routing.py",
+   "find": "return None if routing == Routing() else routing",
+   "replace": "return routing",
    "target": "py",
    "tests": [
     "mcp-server/tests/unit/test_routing.py"
