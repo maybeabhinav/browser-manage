@@ -71,7 +71,8 @@ driver.on('error', e => { driverLog += `geckodriver did not start: ${e.message}\
 for (const s of [driver.stdout, driver.stderr]) s.on('data', d => { driverLog = (driverLog + d).slice(-4000); });
 async function wd(method, path, body) {
   const r = await globalThis.fetch(`http://127.0.0.1:${DRIVER_PORT}${path}`,
-    { method, ...(body ? { body: JSON.stringify(body) } : {}), signal: globalThis.AbortSignal.timeout(60000) });
+    { method, ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}),
+      signal: globalThis.AbortSignal.timeout(60000) });
   const { value } = await r.json();
   if (!r.ok) throw new Error(`${method} ${path}: ${value?.error}: ${value?.message}`);
   return value;
