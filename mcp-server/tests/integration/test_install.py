@@ -166,6 +166,31 @@ def check_python(tmp):
     print("PASS [IN3] install.sh refuses a Python older than 3.9 and a virtualenv's, with nothing written")
 
 
+def check_pin_gone(tmp):
+    """[IN3] run-host.sh passes over a pinned Python that is gone or too old by now, and takes one that is there."""
+    box = Box(tmp)
+    box.browser(CHROME)
+    r = box.install()
+    assert r.returncode == 0 and "version-named" not in r.stderr, (r.stdout, r.stderr)
+    with open(os.path.join(box.native, "host.py"), "w") as f:
+        f.write("import sys\nprint('ran', sys.stdin.read(), sys.version_info >= (3, 9))\n")
+    launcher = os.path.join(box.native, "run-host.sh")
+    with open(launcher) as f:
+        text = f.read()
+    pin = BASE_PYTHON if BASE_PYTHON in text else None
+    assert pin, f"{BASE_PYTHON} isn't in {text}"
+    old = os.path.join(tmp, "old-python")
+    with open(old, "w") as f:
+        f.write("#!/bin/sh\nexit 1\n")
+    os.chmod(old, 0o755)
+    for stand_in in (os.path.join(tmp, "gone", "python3"), old):
+        with open(launcher, "w") as f:
+            f.write(text.replace(pin, stand_in))
+        out = subprocess.run([launcher], input="frame", env={"PATH": f"{box.bin}:/usr/bin:/bin"}, capture_output=True, text=True, timeout=30)
+        assert out.stdout.strip() == "ran frame True", (stand_in, out.returncode, out.stdout, out.stderr)
+    print("PASS [IN3] run-host.sh falls back to another Python when the pinned one is gone or too old")
+
+
 def check_earlier_manifest(tmp):
     """[IN4] A manifest from before is replaced, and what changes is said: it started host.py directly, it had another id."""
     box = Box(tmp)
@@ -206,7 +231,7 @@ def check_firefox_and_override(tmp):
 
 def main():
     """Run every check, each in a folder of its own."""
-    for check in (check_every_browser, check_given_id, check_planted_links, check_odd_paths, check_python,
+    for check in (check_every_browser, check_given_id, check_planted_links, check_odd_paths, check_python, check_pin_gone,
                   check_earlier_manifest, check_firefox_and_override):
         # realpath: macOS's temp dir is behind a link, and the paths written are compared as text
         with tempfile.TemporaryDirectory() as tmp:

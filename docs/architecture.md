@@ -392,7 +392,8 @@ The invariants of the rows marked (below), one a line:
   id is the unpacked folder's unless one is given, and a given one that isn't an id writes nothing
 - **IN2** files are made anew, never through a planted link; the path is JSON-escaped in the manifest and shell-quoted in
   `run-host.sh`, and one with a control character is refused
-- **IN3** `run-host.sh` pins the Python found, which must be 3.9+ and no virtualenv's
+- **IN3** `run-host.sh` pins the Python found, which must be 3.9+ and no virtualenv's; once it is gone, `/usr/bin/python3`
+  or PATH's `python3` stands in, if 3.9+
 - **IN4** replacing a manifest that started `host.py` directly, or had another id, is said; a second run changes nothing
 - **IN5** the Firefox manifest is made from `extension/manifest.json` (one version number)
 
