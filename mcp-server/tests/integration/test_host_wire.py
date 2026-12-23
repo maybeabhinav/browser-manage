@@ -25,12 +25,14 @@ SERVER = os.path.dirname(TESTS)
 ROOT = os.path.dirname(SERVER)
 NATIVE = os.path.join(ROOT, "native-host")
 sys.path.insert(0, SERVER)
-sys.path.insert(0, os.path.join(SERVER, "tests", "unit"))
+sys.path.insert(0, TESTS)
+sys.path.insert(0, os.path.join(TESTS, "unit"))
 
 from browser_manage.core.clock import SystemClock  # noqa: E402
 from browser_manage.core.reply import ExtFailure, Ok  # noqa: E402
 from browser_manage.shared import contract as C  # noqa: E402
 from browser_manage.transport.client import ExtensionClient  # noqa: E402
+from host_proc import start_host  # noqa: E402
 from test_host_names import Browser  # noqa: E402
 
 HOST = os.environ.get("BM_HOST") or os.path.join(NATIVE, "host.py")
@@ -89,13 +91,12 @@ class Ext:
     """The browser's end of one host: it starts host.py, identifies, and answers each request by its action."""
 
     def __init__(self, run: str, profile: str = "p", name: str | None = "work", version: str | None = "4.0.0",
-                 protocol: int | None = 1, read: bool = True, identify: bool = True, tag: str = "", browsers: str | None = None) -> None:
+                 protocol: int | None = 1, read: bool = True, identify: bool = True, tag: str = "", browsers: str | None = None,
+                 browser: str = "e") -> None:
         """Start the host with TAB_MANAGER_DIR=run; browsers: the user data dir it may look in (default: a missing one)."""
         self.run, self.tag = run, tag
-        self.proc = subprocess.Popen([HOST_PYTHON, HOST, f"chrome-extension://{EXTENSION_ID}/"], stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, "TAB_MANAGER_DIR": run,
-                                          # Never the real browsers' folders
-                                          "BROWSER_MANAGE_USER_DATA_DIRS": browsers or os.path.join(run, "no-browser")})
+        self.proc = start_host([HOST_PYTHON, HOST, f"chrome-extension://{EXTENSION_ID}/"], run, browsers, stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.lock = threading.Lock()
         self.frames: list[tuple[int, Any]] = []
         self.held: dict[str, dict[str, Any]] = {}
@@ -104,7 +105,7 @@ class Ext:
         if read:
             threading.Thread(target=self.loop, daemon=True).start()
         if identify:
-            payload: dict[str, Any] = {"browser": "e", "profile": profile, "name": name}
+            payload: dict[str, Any] = {"browser": browser, "profile": profile, "name": name}
             if version is not None:
                 payload["version"] = version
             if protocol is not None:
@@ -673,6 +674,43 @@ def check_browser_name() -> None:
     print("PASS [H13] [H15] real host: the browser's name is found beside the loop, registered at once and usable; the folder name isn't")
 
 
+def check_added_again() -> None:
+    """[H15] [NM1] an add-on without a known folder (Firefox) added again keeps its popup name; offline, no other browser gets it."""
+    run, chrome = run_dir("f"), Browser({"Default": "Research"})
+    DIRS.append(chrome.udd)
+    chrome.make("Default", "c", ext_id=EXTENSION_ID)
+    client = ExtensionClient(clock=SystemClock(), run_dir=run)
+    running: list[Ext] = []
+
+    def host(profile: str, **kw: Any) -> Ext:
+        ext = Ext(run, profile, **{"name": "research", "browser": "firefox", **kw})
+        running.append(ext)
+        started(ext, f"{kw.get('browser', 'firefox')}-{profile}")
+        return ext
+
+    def stop(ext: Ext) -> None:
+        running.remove(ext)
+        ext.close()
+        exited(ext)
+    try:
+        stop(host("old"))
+        new = host("new")
+        assert client.call("getTabs", {"n": 2}, profile="research") == Ok({"n": 2}), "the old id made it ambiguous"
+        twin = host("two")
+        got = client.call("getTabs", {}, profile="research")
+        assert isinstance(got, ExtFailure) and "matches several" in got.message, got
+        stop(new)
+        stop(twin)
+        host("c", browser="chrome", name=None, browsers=chrome.udd)
+        assert wait_for(lambda: registry(run)["chrome-c"].get("browser_name") == "Research"), registry(run)
+        got = client.call("getTabs", {}, profile="research")
+        assert isinstance(got, ExtFailure) and got.message == "Profile 'research' not found. Active: ['Research (chrome-c)']", got
+    finally:
+        for ext in list(running):
+            stop(ext)
+    print("PASS [H15] [NM1] an add-on added again is found by its popup name; two online are ambiguous; offline, no other profile is taken")
+
+
 def main() -> None:
     """Run every check against one long-lived pair of hosts, then the ones that need their own host; list the failures."""
     failed = []
@@ -687,7 +725,7 @@ def main() -> None:
         except Exception:
             failed.append(check.__name__)
             print(f"FAIL {check.__name__}\n{traceback.format_exc()}")
-    for solo in (check_exact_cap, check_epipe, check_corrupt_length, check_bad_run_dir, check_browser_name):
+    for solo in (check_exact_cap, check_epipe, check_corrupt_length, check_bad_run_dir, check_browser_name, check_added_again):
         try:
             solo()
         except Exception:

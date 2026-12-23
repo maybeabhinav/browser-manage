@@ -378,7 +378,7 @@ native-reachable action.
 | `Log` | one line per message: action, id, size; 5 MB rotation by inode | **H12** no payload or result bytes ever logged |
 | `BrowserName` | the profile's folder (found once) and its name in the browser's menu (`Local State`, parsed again when its mtime changes), on a daemon thread that wakes the loop | **H13** `identify` registers at once and the loop never waits for a lookup; a search that found nothing is repeated on later heartbeats, less and less often |
 | `profile_dir`, `leveldb` | the folder whose storage of our extension (id from the host's argv) holds this `profileId`; one key's newest value in a LevelDB folder | **H14** opens only `Local State` and our own extension's storage folders; any bytes give a value or None, never an exception, in bounded time and memory; a damaged or oversized file, or two folders with the id: no name (a torn last log record is the log's end; a file gone since the listing: list again) |
-| `NamesFile` | `tab-manager-names.json`, under the registry's lock: the names of every profile registered in the last 30 days | **H15** names outlive their host; one entry per profile folder (a re-added extension's new id replaces the old); a new host starts from the remembered browser name |
+| `NamesFile` | `tab-manager-names.json`, under the registry's lock: the names of every profile registered in the last 30 days | **H15** names outlive their host; one entry per profile: a re-added extension's new id replaces the old (same folder; without one, as in Firefox, same browser and popup name); a new host starts from the remembered browser name |
 
 The invariants of the rows marked (below), one a line:
 

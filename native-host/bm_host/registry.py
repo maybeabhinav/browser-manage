@@ -80,14 +80,22 @@ class NamesFile(RegistryFile):
         super().__init__(path)
         self.lock_path = registry.lock_path
 
+    @staticmethod
+    def _same_profile(old: dict[str, Any], entry: dict[str, Any]) -> bool:
+        """Whether old is entry's profile under an earlier id: the extension was removed and added again."""
+        if entry["folder"] or old.get("folder"):
+            return bool(entry["folder"] == old.get("folder"))
+        # No folder tells them apart (Firefox, whose temporary add-on is new after each restart): the popup name does.
+        # Two profiles that share it are still told as ambiguous while both are connected
+        return bool(entry["name"]) and (entry["browser"], entry["name"]) == (old.get("browser"), old.get("name"))
+
     def remember(self, key: str, entry: dict[str, Any]) -> None:
-        """Write one profile's names (none left: forget it), dropping expired entries and its folder's earlier ids."""
+        """Write one profile's names (none left: forget it), dropping expired entries and the profile's earlier ids."""
         def put(names: dict[str, Any]) -> None:
             for k, v in list(names.items()):
                 old = runtime.decode_entry(v)
-                # The folder under another key: the extension was removed and added again, which gave it a new id
                 if old is None or entry["last_seen"] - old["last_seen"] > NAMES_TTL_S or \
-                        (entry["folder"] and old.get("folder") == entry["folder"]):
+                        self._same_profile(old, entry):
                     del names[k]
             names.pop(key, None)
             if entry["name"] or entry["browser_name"]:
