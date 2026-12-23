@@ -9,7 +9,8 @@ import pwd
 import tempfile
 from collections.abc import Mapping
 
-XDG_VARS = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR")
+# BROWSER_MANAGE_CONFIG_DIR: routing.toml's folder when set (page bytes there could route the user's links)
+XDG_VARS = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR", "BROWSER_MANAGE_CONFIG_DIR")
 # A folder opened to write or read in it (and to walk up from): search-only where the OS has it (macOS O_SEARCH, Linux
 # O_PATH), so a folder this user may write but not list (a drop box) still works; read-only elsewhere
 FOLDER_FLAGS = os.O_DIRECTORY | os.O_CLOEXEC | (getattr(os, "O_SEARCH", 0) or getattr(os, "O_PATH", 0) or os.O_RDONLY)

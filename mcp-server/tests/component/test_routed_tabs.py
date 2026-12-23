@@ -160,12 +160,14 @@ def told(toml: str | None) -> str | None:
 
 
 def check_instructions() -> None:
-    """[RT6] a client hears of routing only when there is a routing.toml; the user's guidance follows as theirs."""
+    """[RT6] a client hears of routing only when there is a routing.toml; the user's guidance follows as theirs, cut at GUIDANCE_MAX."""
     assert told(None) is None
     assert told(GITHUB) == app.ROUTING_INSTRUCTIONS == told("[[rules]\n"), "a broken file is still there: its error comes with the call"
     text = told('guidance = """\n- Work: sites that need the work login.\n"""\n')
     assert text == f"{app.ROUTING_INSTRUCTIONS}\n\nThe user's own guidance, from that file:\n- Work: sites that need the work login.", text
-    print("PASS [RT6] instructions: none without a file, else how routing works plus the user's guidance")
+    long = told(f'guidance = "{"g" * app.GUIDANCE_MAX}TAIL"\n') or ""
+    assert "g" * app.GUIDANCE_MAX in long and "TAIL" not in long and long.endswith(f"... (cut at {app.GUIDANCE_MAX} characters)"), long[-80:]
+    print("PASS [RT6] instructions: none without a file, else how routing works plus the user's guidance, capped")
 
 
 if __name__ == "__main__":

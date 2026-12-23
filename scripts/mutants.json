@@ -349,8 +349,8 @@
    "id": "M19d",
    "row": "policy: XDG_RUNTIME_DIR",
    "file": "mcp-server/browser_manage/files/policy.py",
-   "find": "XDG_VARS = (\"XDG_CONFIG_HOME\", \"XDG_DATA_HOME\", \"XDG_STATE_HOME\", \"XDG_RUNTIME_DIR\")",
-   "replace": "XDG_VARS = (\"XDG_CONFIG_HOME\", \"XDG_DATA_HOME\", \"XDG_STATE_HOME\")",
+   "find": "\"XDG_RUNTIME_DIR\", \"BROWSER_MANAGE_CONFIG_DIR\")",
+   "replace": "\"BROWSER_MANAGE_CONFIG_DIR\")",
    "target": "py",
    "tests": [
     "mcp-server/tests/unit/test_policy.py"
@@ -1501,6 +1501,94 @@
    "target": "py",
    "tests": [
     "mcp-server/tests/component/test_pipeline.py"
+   ]
+  },
+  {
+   "id": "M93",
+   "row": "routing: a rule sees a backslash as text, not as the slash a browser reads",
+   "file": "mcp-server/browser_manage/core/routing.py",
+   "find": "rest[:end].replace(\"\\\\\", \"/\")",
+   "replace": "rest[:end]",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
+   "id": "M94a",
+   "row": "routing: a prefix also matches a longer host",
+   "file": "mcp-server/browser_manage/core/routing.py",
+   "find": "return url.startswith(prefix) and (",
+   "replace": "return url.startswith(prefix) or (",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
+   "id": "M94b",
+   "row": "routing: a host rule matches a look-alike without the dot",
+   "file": "mcp-server/browser_manage/core/routing.py",
+   "find": "host.endswith(\".\" + rule_host)",
+   "replace": "host.endswith(rule_host)",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
+   "id": "M95",
+   "row": "routing: a part of a profile id is enough for a target",
+   "file": "mcp-server/browser_manage/tools/routing.py",
+   "find": "if profiles.is_whole(target, p)]",
+   "replace": "if p]",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_routed_tabs.py"
+   ]
+  },
+  {
+   "id": "M96",
+   "row": "routing: a routing.toml others can write is used",
+   "file": "mcp-server/browser_manage/files/routing.py",
+   "find": "stat.S_IWGRP | stat.S_IWOTH",
+   "replace": "0",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/unit/test_routing.py"
+   ]
+  },
+  {
+   "id": "M97",
+   "row": "open_tabs: a routed call opens the resolved targets although another names no profile",
+   "file": "mcp-server/browser_manage/tools/tabs.py",
+   "find": "    if problems:",
+   "replace": "    if len(problems) == len(resolved):",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_routed_tabs.py"
+   ]
+  },
+  {
+   "id": "M98",
+   "row": "app: the guidance goes out uncapped",
+   "file": "mcp-server/browser_manage/app.py",
+   "find": "if len(guidance) > GUIDANCE_MAX:",
+   "replace": "if not guidance:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_routed_tabs.py"
+   ]
+  },
+  {
+   "id": "M99",
+   "row": "open_tabs: a routed failure after tabs opened keeps retryable true",
+   "file": "mcp-server/browser_manage/tools/tabs.py",
+   "find": "text(json.dumps({\"retryable\": False}))",
+   "replace": "text(json.dumps({\"retryable\": True}))",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/component/test_routed_tabs.py"
    ]
   }
  ],

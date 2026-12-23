@@ -12,13 +12,13 @@ the tag holds its sources. A "(from …)" in a module row names the BASE file th
 `preview.js`, …), for provenance: those files are gone since 4.0.0. "(r5)" marks a behaviour BASE got in its last review
 round (v3.5.0), "(r6)" one the rewrite added in round 6 (4.0.1). D1–D14 are the owner's decisions on the rewrite (the
 table in `docs/rewrite-notes.md`, "6. Decisions for the owner"; §5–6 below lists the ones this doc cites).
-**Contract (unchanged):** the 24 listed + 12 hidden tools (`browser_smart_cleanup`, `_get_stale_tabs`, `_get_tab_activity`,
+**Contract (unchanged):** the 24 listed (25 with `browser_route_urls`, 4.1.0) + 12 hidden tools (`browser_smart_cleanup`, `_get_stale_tabs`, `_get_tab_activity`,
 `_get_memory`, `_get_predictions`, `_get_decision_log`, `_get_domain_stats`, `_record_cleanup`, `_close_duplicates`,
 `_script_info`, `_batch`, `_record`), their names, arguments, result texts/shapes/key order, error texts and `isError`;
 the launch command (`uv run --directory mcp-server server.py`), `install.sh`'s host name and paths, the run dir layout
 (since 4.1.0 install.sh covers more browsers and its manifest starts `run-host.sh`; one that starts `host.py` still works).
 The `id` alias and the hidden tools (all but `browser_record`) are promised to go in v5.0 (D1).
-**Limits:** no new runtime dependency; server Python 3.10+; host (and what it imports) Python 3.9 (`/usr/bin/python3`);
+**Limits:** no new runtime dependency (one since: `tomli`, on Python 3.10 only, which has no `tomllib`); server Python 3.10+; host (and what it imports) Python 3.9 (`/usr/bin/python3`);
 `minimum_chrome_version` stays 103 (so no JSON module imports in the worker).
 
 ---
@@ -123,9 +123,9 @@ browser_manage/app.py  cli.py       MCP wiring + bounded pool / the owner's CLI
 browser_manage/tools/…              registry, pipeline, context, args, schemas, handles, shapes, shots, recordings, one module
                                     per tool area; catalog.py imports the areas in the listing order
 browser_manage/analysis/…           cleanup categories, PR status (gh), dispose classifier
-browser_manage/files/…              path policy, safe writes, run-dir files
+browser_manage/files/…              path policy, safe writes, run-dir files, the user's routing.toml
 browser_manage/transport/…          profiles registry, socket, client (recovery/resend), budgets
-browser_manage/core/…               results (Content/Failed), numbers (the one clamp), clock, reply (the port type), profiles
+browser_manage/core/…               results (Content/Failed), numbers (the one clamp), clock, reply (the port type), profiles, routing
 browser_manage/shared/…  gen/…      3.9-safe runtime + wire + generated contract data (copied to the host);
                                     generated, server only: the contract's typed boundary, the in-page sources
 ```
@@ -410,7 +410,8 @@ the server (§1.2). Host `main()`: umask 077, private run dir or exit 1 with std
 | `core/results.py` (tools/results.py) | `Content`, `Failed`, `text`, `as_json`, `fail(message, fields)` | **R1** `fail` puts `Error: …` first, then non-`error` fields as one JSON line (BASE); **R2** every text block goes through `text`, which makes a lone UTF-16 surrogate U+FFFD (the MCP writer can't encode one, and its error ends the server) |
 | `core/numbers.py` | `clamp(v, lo, hi, default)` — the only clamp (7 inline copies in BASE); `clamp_float`; `is_finite` (a finite int or float, no bool: a TypeGuard) | layout test: no `min(max(` in `tools/` |
 | `core/clock.py` | `Clock` protocol (`monotonic`, `time`, `sleep`), `SYSTEM` | only module importing `time` for those |
-| `core/profiles.py` | `key`, `label`, `could_name`, `match(profile, active, known)`, `no_profile(active)` (the one no-profile text) | `transport/profiles.py` and the tools use them, no copies. **NM1** the first that fits: popup name, exact key, the browser's name (profiles without a popup name), `browser/name`, a part of the key; names are looked up among the known profiles, online or not: an offline winner is not found, never the runner-up; a folder name is no name |
+| `core/profiles.py` | `key`, `label`, `could_name`, `match(profile, active, known)`, `is_whole` (a name, key or id, not a part of one), `no_profile(active)` (the one no-profile text) | `transport/profiles.py` and the tools use them, no copies. **NM1** the first that fits: popup name, exact key, the browser's name (profiles without a popup name), `browser/name`, a part of the key; names are looked up among the known profiles, online or not: an offline winner is not found, never the runner-up; a folder name is no name |
+| `core/routing.py` | `parse_routing(data) → Routing(default, guidance, rules)`; `route_url(url, routing) → Route(target, rule)` | **RT1** a rule is compared with the URL as the browser requests it (host, port, dot segments), so no spelling hides or fakes a host; a URL without a readable host matches no rule. It is the URL as given: a redirect or a short link is routed by its first host. **RT2** a rule set that isn't exactly usable is a ValueError naming the rule, never half applied |
 | `core/reply.py` (new) | `ExtensionPort` Protocol (`call(action, payload, *, profile, extra_s) → Reply`, `profiles() → list[ProfileInfo]`, `named(profile)`), `Ok`, `ExtFailure(message, fields)`, `Reply` | the one boundary type: `ExtensionClient` and `FakeExtension` both implement it |
 | `transport/profiles.py` (ipc.py) | `ProfileEntry` TypedDict, `active_profiles(clock)`, `named`, `resolve` | **TR1** owner-checked registry; wrong-typed or stale entries skipped; no default profile; ambiguous refused (BASE texts) |
 | `transport/sock.py` (ipc._send_to_socket) | `request(path, line, budget, clock, connect=socket factory)` | **TR2** one deadline per call; while bytes flow each gap ≤ `REPLY_IDLE_S`, total ≤ cap; newline searched only in new chunks |
@@ -422,8 +423,10 @@ the server (§1.2). Host `main()`: umask 077, private run dir or exit 1 with std
 | `tools/{tabs,profiles,reports,learning,page,script,capture,record,download,actions,debug,sheets,batch}.py` (+ `shots.py`, `recordings.py`: helpers that register no tool) | handlers `(args, ctx) → Content` (sync; D4) | per tool: goldens (§4.2). Report functions return data; only the `@tool` wrapper serializes. `search_all_tabs` names profiles that failed (r5) |
 | `files/policy.py` (tools/files.py) | `path_policy_error`, `out_path_error`, `guarded_dirs` | F1–F4 (below) |
 | `files/store.py` (files.py write_out, capture.py prune, record.py dirs) | `write_out(path, data, overwrite, own)`, `RunDirFiles(prefixes)` (`new_tmp_file`, prune by age and owner) | F5–F9 (below) |
+| `files/routing.py` | `RoutingFile(folder).load() → Routing \| None`, `RoutingError`; `config_dir()` | **RT3** None only without a file; it and its folder must be this user's (or root's) with no group or other write bit, a regular file of at most `MAX_BYTES`; read afresh per call |
+| `tools/routing.py` (no tool), `open_tabs`, `route_urls` | `load(ctx)`, `resolve(targets, ctx)` | **RT4** a routed call opens nothing unless every target names exactly one connected profile, whole; one batch per profile; a failure after tabs opened lists them, `retryable: false`; the dry run resolves the same way. **RT5** without a routing.toml, or with `profile`, `browser_open_tabs` is unchanged |
 | `analysis/{cleanup,prs,classifier}.py` (analysis.py) | categories, `pr_status` (gh argv, injectable runner), classifier from `core` rules | **AN1** grouped tabs kept; **AN2** sign-in matched by segment (not `/signing`) |
-| `app.py`, `cli.py` (server.py, bm.py) | MCP list/call, pool `TOOL_WORKERS`+`TOOL_QUEUE`; CLI with aliases from `BROWSER_MANAGE_ALIASES` | AP1, AP2 (below) |
+| `app.py`, `cli.py` (server.py, bm.py) | MCP list/call, pool `TOOL_WORKERS`+`TOOL_QUEUE`; CLI with aliases from `BROWSER_MANAGE_ALIASES` | AP1, AP2, RT6 (below) |
 
 The invariants of the rows marked (below), one a line:
 
@@ -456,6 +459,8 @@ The invariants of the rows marked (below), one a line:
   run dir (`.tab-manager-<hex>.tmp`) once older than the TTL
 
 `app.py`, `cli.py`:
+- **RT6** the server has instructions only when there is a routing.toml; the user's `guidance` follows as the user's,
+  cut at `GUIDANCE_MAX`
 - **AP1** over capacity → BASE retryable refusal
 - **AP2** a cancelled call returns its slot and sets its own cancel flag (`ToolContext.cancelled`: `browser_batch` runs
   no further step, `browser_wait_for` sends no further slice; the extension call in flight still ends); `close()` at the
@@ -723,11 +728,13 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M86 | leveldb: a Snappy block may grow past the length it claims | M87 | profile_dir: a `Local State` key that is a path leads out of the user data dir |
 | M88 | profile_dir: two folders with one id: the first is taken | M89 | host: a new host forgets the remembered browser name |
 | M90 | profiles: an offline winner's name goes to the runner-up | M91 | profiles: twins are told apart by who is online |
-| M92 | pipeline: the profile is resolved again for each extension call | | |
+| M92 | pipeline: the profile is resolved again for each extension call | M93 | routing: a rule sees a backslash as text, not as the slash a browser reads |
+| M94 | routing: a prefix also matches a longer host (M94a), a host rule a look-alike without the dot (M94b) | M95 | routing: a part of a profile id is enough for a target |
+| M96 | routing: a routing.toml others can write is used | M97 | open_tabs: a routed call opens the resolved targets although another names no profile |
+| M98 | app: the guidance goes out uncapped | M99 | open_tabs: a routed failure after tabs opened keeps `retryable: true` |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
-equivalent, with the reason. A new mutant takes the next free number (M100: M85–M99 are
-kept for the other 4.1.0 ports); IDs never reuse an invariant's (C1, C2…).
+equivalent, with the reason. A new mutant takes the next free number (M100); IDs never reuse an invariant's (C1, C2…).
 Round 7's extension mutants are named after the rescore item each guards (`R7J1` for J-1, `R7M6` for md6, …).
 A mutant that survives blocks the merge; an equivalent mutant is removed from the list with a one-line reason.
 

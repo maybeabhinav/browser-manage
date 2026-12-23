@@ -169,7 +169,7 @@ default = "personal"              # a profile's name, browser/name or id, whole
 guidance = """
 - personal: sites that need my personal logins.
 - work: sites that need the work login.
-"""                               # optional; added to the server instructions MCP clients read on connecting
+"""                               # optional; added to the server instructions MCP clients read on connecting (first 2000 characters)
 
 [[rules]]
 host = "github.com"               # the host and its subdomains
@@ -190,6 +190,7 @@ target = "personal"
 
 - Every target must name exactly one connected profile; otherwise the call fails and no tab opens. An edit counts from the next call on (`guidance`: from the next connect).
 - A rule sees the URL as given. A short link or a redirect is routed by its first host, wherever it leads.
+- The file and its folder must be writable by you alone (`chmod go-w`), or the server refuses it: whoever can write it decides which logins a link opens with.
 
 ## Memory Hog Detection
 
@@ -430,7 +431,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/unit/test_policy.py` | py | files/policy.py: the path policy every caller-given path passes, read or write (F1-F4). |
 | `mcp-server/tests/unit/test_prs.py` | py | analysis/prs.py: a PR tab's state through gh (the argv), cached per PR (final states for good, open for the TTL, unknown for a minute). |
 | `mcp-server/tests/unit/test_release_gate.py` | py | [R7-T-4] scripts/check_release.py: the release's provenance gate (the tagged commit is main's and CI passed on it). |
-| `mcp-server/tests/unit/test_routing.py` | py | core/routing.py and files/routing.py: which profile a URL goes to (RT1-RT3). |
+| `mcp-server/tests/unit/test_routing.py` | py | core/routing.py and files/routing.py: which profile a URL goes to, and which routing.toml is trusted (RT1-RT3). |
 | `mcp-server/tests/unit/test_shared.py` | py, py39 | shared/runtime.py and shared/wire.py, both copies (the server's and native-host/bm_shared/), stdlib only: runs on Python 3.9 too. |
 | `mcp-server/tests/unit/test_signoff.py` | py | [R6-SIGNOFF] scripts/check_signoff.py: the release's golden sign-off check. |
 | `mcp-server/tests/unit/test_store.py` | py | files/store.py: safe writes (F5-F8) and the run dir's own files (F9). |

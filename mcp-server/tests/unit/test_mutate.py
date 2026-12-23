@@ -106,7 +106,7 @@ def check_only_patterns() -> None:
     picked, status = mutate.select(argparse.Namespace(only=["M19*", "M20*"], only_touched=None), MUTANTS)
     want = [m["id"] for m in MUTANTS if m["id"].startswith(("M19", "M20"))]
     assert status is None and [m["id"] for m in picked] == want and len(want) >= 7, (status, picked)
-    _, status = mutate.select(argparse.Namespace(only=["M99*"], only_touched=None), MUTANTS)
+    _, status = mutate.select(argparse.Namespace(only=["M0*"], only_touched=None), MUTANTS)
     assert status == 2, "a pattern matching no mutant is a usage error"
     print(f"PASS [R6-N5] --only M19* M20* picks the {len(want)} policy and store mutants; a pattern matching none is refused")
 

@@ -35,6 +35,8 @@ ROUTING_INSTRUCTIONS = """The user's routing.toml says which browser profile ope
 - The user named a profile: pass it as `profile`.
 - Otherwise call browser_open_tabs without `profile`: the rules pick the profile for each URL.
   browser_route_urls shows the choice without opening anything."""
+# The user's guidance goes to every client on every connect: past this it is cut
+GUIDANCE_MAX = 2000
 
 
 def server_version() -> str | None:
@@ -64,6 +66,8 @@ def instructions(routing_file: RoutingFile) -> str | None:
     guidance = (routing.guidance or "").strip()
     if not guidance:
         return ROUTING_INSTRUCTIONS
+    if len(guidance) > GUIDANCE_MAX:
+        guidance = f"{guidance[:GUIDANCE_MAX]}... (cut at {GUIDANCE_MAX} characters)"
     return f"{ROUTING_INSTRUCTIONS}\n\nThe user's own guidance, from that file:\n{guidance}"
 
 

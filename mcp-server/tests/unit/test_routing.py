@@ -1,4 +1,4 @@
-"""core/routing.py and files/routing.py: which profile a URL goes to (RT1-RT3). Run: cd mcp-server && uv run python3 tests/unit/test_routing.py"""
+"""core/routing.py and files/routing.py: which profile a URL goes to, and which routing.toml is trusted (RT1-RT3). Run: cd mcp-server && uv run python3 tests/unit/test_routing.py"""
 
 # The rules are pure, so most checks are tables of (URL, target). The file checks use real files in private temp dirs;
 # the user's own ~/.config is never read (RoutingFile gets its folder).
@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import kit  # noqa: E402
 
 from browser_manage.core import routing as r  # noqa: E402
-from browser_manage.files.routing import RoutingError, RoutingFile, config_dir  # noqa: E402
+from browser_manage.files.policy import path_policy_error  # noqa: E402
+from browser_manage.files.routing import MAX_BYTES, RoutingError, RoutingFile, config_dir  # noqa: E402
 
 RULES = '''
 default = "Personal"
@@ -120,6 +121,27 @@ def check_browser_spellings() -> None:
     print("PASS [RT1] backslashes, missing or extra slashes, percent-encoded and full-width hosts, dot segments: read as a browser does")
 
 
+def check_hostile_urls() -> None:
+    """[RT1] more ways to hide or fake a host: blanks inside, view-source:, IDNA look-alikes, user info, ports, broken hosts."""
+    goes(loaded(RULES), {
+        **dict.fromkeys(["https://git\thub.com/x", "ht\ntps://github.com/x", "\x00\x1f https://github.com/x", "view-source:https://github.com/x",
+                         "View-Source:view-source:https://github.com/x", "https:\\\\github.com\\x", "https://github。com/x", "https://git\u00adhub.com/x",
+                         "https://github.com:443/x", "https://github.com:/x", "https://a:b@github.com/x", "https://evil.example@github.com/x", "https://[@github.com/x", "https://\uff0f@github.com/x",
+                         "https://me@mail.example.com/u/1/x", "https://mail.example.com:443/u/1/x", "https://mail.example.com/a\\..\\u\\1\\x"], "Work"),
+        **dict.fromkeys(["https://github.com@evil.example/", "https://evil.example\\@github.com/", "https://evil.example/https://github.com/",
+                         "https://evil.example#@github.com/", "https://evil.example?@github.com/", "https://evil.example%2f.github.com/",
+                         "https://github.com%2eevil.example/", "https://github.com.evil.example/", "https://mail.example.com:8443/u/1/x",
+                         "https://mail.example.com/u/1", "https://mail.example.com/u/1%2f..%2f0/", "javascript:location='https://github.com/'",
+                         "data:text/html,https://github.com/", "github.com/x", "//github.com/x", "https://", "https://gıthub.com/",
+                         "https://\ud800.example/", "https://" + "ü" * 5000 + ".example/", "", None], "Personal")})
+    # Its own domain to a browser, ss to Python's IDNA codec: someone else's site must not pass for the user's
+    sharp = r.parse_routing({"default": "Personal", "rules": [{"host": "strasse.example", "target": "Work"}]})
+    goes(sharp, {"https://strasse.example/": "Work", "https://stra\u00dfe.example/": "Personal", "https://stra\u200dsse.example/": "Personal", "https://stra\u00ad\u00dfe.example/": "Personal"})
+    assert r._normalize("https://stra\u00dfe.example/")[1] == "xn--strae-oqa.example"
+    assert r._normalize("https://stra\u00ad\u00dfe.example/")[1] == "xn--strae-oqa.example"
+    print("PASS [RT1] hostile spellings: the browser's host decides, a URL no browser opens matches no rule, nothing raises")
+
+
 def check_bad_files() -> None:
     """[RT2] a rule set that isn't exactly usable is refused, never half applied."""
     for bad in ({"rules": [{"host": "a"}]}, {"rules": [{"target": "x"}]}, {"rules": [{"host": ["a", "b"], "target": "x"}]},
@@ -142,6 +164,38 @@ def check_bad_files() -> None:
     print("PASS [RT2] unknown keys, missing or doubled matchers, wrong types, rules that could never match and broken TOML are refused with the reason")
 
 
+def check_whose_file() -> None:
+    """[RT3] only a regular file this user alone can write, in a folder this user alone can write, is used."""
+    good = folder(RULES)
+    path = os.path.join(good, "routing.toml")
+    assert refusal(good) == "" and RoutingFile(good).load() is not None
+    for mode in (0o620, 0o602, 0o666):
+        os.chmod(path, mode)
+        assert "other users can write to it" in refusal(good) and path in refusal(good), (oct(mode), refusal(good))
+    os.chmod(path, 0o644)
+    assert refusal(good) == "", "others may read it"
+    os.chmod(good, 0o770)
+    assert "other users can write to it" in refusal(good), "whoever can write the folder can replace the file"
+    os.chmod(good, 0o755)
+    if os.geteuid() != 0:
+        os.chmod(path, 0)
+        assert refusal(good).startswith(f"cannot read {path}: "), refusal(good)
+        os.chmod(path, 0o600)
+    big = folder("#" * (MAX_BYTES + 1))
+    assert "KB" in refusal(big), refusal(big)
+    odd = folder(None)
+    os.mkfifo(os.path.join(odd, "routing.toml"), 0o600)
+    assert "not a regular file" in refusal(odd), refusal(odd)
+    linked = folder(None)
+    os.symlink(path, os.path.join(linked, "routing.toml"))
+    assert refusal(linked) == "", "a dotfile manager's link works"
+    os.chmod(path, 0o666)
+    assert "other users can write to it" in refusal(linked), "the file the link leads to is the one checked"
+    os.unlink(path)
+    assert "a link to a file that isn't there" in refusal(linked), refusal(linked)
+    print("PASS [RT3] routing.toml or its folder writable by others, a FIFO, an oversized, unreadable or dangling one is refused; a link is followed and its file checked")
+
+
 def check_no_file() -> None:
     """[RT3] no file, no folder or no folder given: no routing, and the config folder is $BROWSER_MANAGE_CONFIG_DIR, else XDG's."""
     empty = folder(None)
@@ -153,5 +207,21 @@ def check_no_file() -> None:
     print("PASS [RT3] without a file there is no routing; the config folder's place")
 
 
+def check_config_dir_guarded() -> None:
+    """[F2] no tool writes page bytes into $BROWSER_MANAGE_CONFIG_DIR (a downloaded routing.toml would route the user's links)."""
+    d = os.path.join(kit.SERVER, "no-such-config")
+    before = os.environ.get("BROWSER_MANAGE_CONFIG_DIR")
+    os.environ["BROWSER_MANAGE_CONFIG_DIR"] = d
+    try:
+        assert "$BROWSER_MANAGE_CONFIG_DIR" in (path_policy_error(os.path.join(d, "routing.toml"), kit.RUN) or "")
+    finally:
+        if before is None:
+            del os.environ["BROWSER_MANAGE_CONFIG_DIR"]
+        else:
+            os.environ["BROWSER_MANAGE_CONFIG_DIR"] = before
+    print("PASS [F2] $BROWSER_MANAGE_CONFIG_DIR is off limits to caller-given paths")
+
+
 if __name__ == "__main__":
-    kit.checks(check_rules, check_normalize, check_browser_spellings, check_bad_files, check_no_file)
+    kit.checks(check_rules, check_normalize, check_browser_spellings, check_hostile_urls, check_bad_files, check_whose_file, check_no_file,
+               check_config_dir_guarded)

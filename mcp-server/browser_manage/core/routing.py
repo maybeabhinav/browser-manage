@@ -18,16 +18,28 @@ _SCHEME_NETLOC = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*://)([^/?#]*)(.*)$", re.S
 # A browser reads https:host, https:/host and https:\\\host as a scheme, :// and the host for these schemes, and a
 # backslash before the query as a slash
 _SPECIAL = re.compile(r"^(https?|wss?|ftp):[/\\]*", re.I)
+_VIEW_SOURCE = re.compile(r"^(view-source:)+", re.I)
 _DEFAULT_PORTS = {"https": "443", "http": "80", "wss": "443", "ws": "80", "ftp": "21"}
 _URL_BOUNDARIES = ("/", "?", "#")
 _TAIL = re.compile(r"[?#]")
+# A browser drops these anywhere in a URL, and the C0 controls and spaces around it
+_DROPPED = str.maketrans("", "", "\t\n\r")
+_AROUND = "".join(map(chr, range(0x21)))
 # A browser reads these path segments as . and ..
 _ENCODED_DOTS = {"%2e", ".%2e", "%2e.", "%2e%2e"}
 _HOST_RULE = re.compile(r"^(\*\.)?[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$")
 _PATTERN_RULE = re.compile(r"^[^/]+://[^/?#]+")
+# No URL with one of these in its host opens
+_BAD_HOST = re.compile(r"[\x00-\x20\x7f#%/<>?@\\^|]")
 _HOST_DOTS = re.compile("[.\u3002\uff0e\uff61]")
+# Letters today's browsers keep (their own domains) where Python's older IDNA codec makes ss of the first, and so on
+_KEPT_LETTERS = re.compile("[\u00df\u03c2\u200c\u200d]")
+# Invisible ones both drop (a soft hyphen, joiners, variation selectors), which the punycode codec alone would keep
+_INVISIBLE = re.compile("[\u00ad\u034f\u180b-\u180d\u2060\ufe00-\ufe0f\ufeff]")
 # host[:port], the host in brackets when it is an IPv6 address
 _HOST_PORT = re.compile(r"(\[[^\]]*\]|[^:]*)(?::(\d*))?")
+# Longer than any host name: not worth the IDNA codec's time
+_HOST_MAX = 1024
 
 
 @dataclass(frozen=True)
@@ -107,18 +119,20 @@ def parse_routing(data: Mapping[str, Any]) -> Routing:
 
 def _ascii_label(label: str) -> str:
     """One label of a host name as DNS has it (xn--... for a non-ASCII one)."""
+    if _KEPT_LETTERS.search(label):
+        return "xn--" + label.encode("punycode").decode("ascii")
     return label.encode("idna").decode("ascii")
 
 
 def _ascii_host(host: str) -> str:
     """The host as a browser sees it: percent-decoded, compatibility forms folded, IDNA, lower case, no final dot."""
-    host = unicodedata.normalize("NFKC", unquote(host)).lower()
-    if not host.isascii():
+    host = _INVISIBLE.sub("", unicodedata.normalize("NFKC", unquote(host)).lower())
+    if not host.isascii() and len(host) <= _HOST_MAX:
         try:
             host = ".".join(_ascii_label(p) if p else "" for p in _HOST_DOTS.split(host))
         except UnicodeError:
             pass
-    return host.rstrip(".")
+    return "" if _BAD_HOST.search(host) else host.rstrip(".")
 
 
 def _remove_dot_segments(path: str) -> str:
@@ -137,8 +151,8 @@ def _remove_dot_segments(path: str) -> str:
 
 
 def _as_browser_reads(url: str) -> str:
-    """The URL's text with what a browser drops or rewrites before parsing it (blanks, slashes)."""
-    url = url.strip()
+    """The URL's text with what a browser drops or rewrites before parsing it (blanks, view-source:, slashes)."""
+    url = _VIEW_SOURCE.sub("", url.translate(_DROPPED).strip(_AROUND))
     if m := _SPECIAL.match(url):
         rest = url[m.end():]
         tail = _TAIL.search(rest)
@@ -203,7 +217,12 @@ def _matches(rule: Rule, url: str, host: str) -> bool:
         return _host_matches(rule.value, host)
     if rule.kind == "pattern":
         return _pattern_matches(rule.value, url, host)
-    return _prefix_matches(rule.value, url)
+    # user:password@ doesn't change the page: a rule written without it covers the URL with it
+    scheme, sep, rest = url.partition("://")
+    netloc = _SCHEME_NETLOC.match(url)
+    userinfo = netloc.group(2).rpartition("@")[0] if netloc else ""
+    bare = scheme + sep + rest[len(userinfo) + 1:] if userinfo else url
+    return _prefix_matches(rule.value, url) or _prefix_matches(rule.value, bare)
 
 
 def route_url(url: object, routing: Routing) -> Route:
