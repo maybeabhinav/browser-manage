@@ -29,7 +29,8 @@ def main():
             firefox = json.load(f)
         for key in ("manifest_version", "name", "version", "description", "action", "host_permissions"):
             assert firefox[key] == chromium[key], key
-        assert set(chromium["permissions"]) - set(firefox["permissions"]) == {"debugger", "favicon"}, firefox["permissions"]
+        # Pinned whole: a permission added to manifest.json must be looked at here (does Firefox have it?) before it ships
+        assert firefox["permissions"] == ["tabs", "tabGroups", "nativeMessaging", "storage", "alarms", "scripting"], firefox["permissions"]
         assert firefox["background"] == {"scripts": ["src/worker.js"], "type": "module"}, firefox["background"]
         assert firefox["browser_specific_settings"]["gecko"]["id"] == "tab-manager@browser-manage", firefox
         assert "minimum_chrome_version" not in firefox
