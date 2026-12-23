@@ -67,8 +67,7 @@ gecko_id="$(browsers 'print(browsers.GECKO_EXTENSION_ID)')"
 # write_new FILE: stdin as a new FILE. A link planted at its name must not redirect the write: remove it (never what it
 # points to), then create the file anew (noclobber: anything there again by then is refused, not followed)
 write_new() {
-    rm -f "$1"
-    (set -C; cat > "$1")
+    rm -f "$1" && (set -C; cat > "$1")
 }
 
 # Says what an existing manifest did differently: started host.py directly, or let another extension id in
@@ -88,17 +87,22 @@ PY
 }
 
 installed=0
+failed=0
+# A browser whose manifest can't be written is reported and counted; the others are still installed
 install_manifest() {
     local dir="$1" label="$2" allowed_key="$3" allowed_value="$4" file="$1/$HOST_NAME.json"
-    mkdir -p "$dir"
     note_replaced "$file" "$label" "$allowed_value"
     # json.dumps escapes the path
-    "$PYTHON" -I -c 'import json, sys
+    if mkdir -p "$dir" && "$PYTHON" -I -c 'import json, sys
 print(json.dumps({"name": sys.argv[1], "description": "Tab Manager Native Messaging Host", "path": sys.argv[2],
                   "type": "stdio", sys.argv[3]: [sys.argv[4]]}, indent=2))' \
-        "$HOST_NAME" "$LAUNCHER" "$allowed_key" "$allowed_value" | write_new "$file"
-    echo "Installed for $label: $file"
-    installed=$((installed + 1))
+        "$HOST_NAME" "$LAUNCHER" "$allowed_key" "$allowed_value" | write_new "$file"; then
+        echo "Installed for $label: $file"
+        installed=$((installed + 1))
+    else
+        echo "Could not install for $label: $file" >&2
+        failed=$((failed + 1))
+    fi
 }
 
 echo
@@ -133,8 +137,12 @@ if [ -n "$gecko_dir" ]; then
 fi
 
 echo
-if [ "$installed" -eq 0 ]; then
+if [ $((installed + failed)) -eq 0 ]; then
     echo "No supported browser found (looked for: $(cut -f2 <<< "$dirs" | tr '\n' ' '))" >&2
+    exit 1
+fi
+if [ "$failed" -gt 0 ]; then
+    echo "$failed not installed (above): make those folders writable, then run install.sh again" >&2
     exit 1
 fi
 echo "Done. Next:"

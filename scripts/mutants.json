@@ -1331,7 +1331,7 @@
    "id": "M77",
    "row": "install.sh: a planted link at a file's name is written through",
    "file": "native-host/install.sh",
-   "find": "    rm -f \"$1\"\n    (set -C; cat > \"$1\")",
+   "find": "    rm -f \"$1\" && (set -C; cat > \"$1\")",
    "replace": "    cat > \"$1\"",
    "target": "py",
    "tests": [

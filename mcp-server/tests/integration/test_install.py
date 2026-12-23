@@ -208,6 +208,27 @@ def check_earlier_manifest(tmp):
     print("PASS [IN4] install.sh says when it replaces a manifest that started host.py directly or had another id")
 
 
+def check_one_bad_browser(tmp):
+    """[IN1] A browser whose manifest can't be written is reported and passed over; the others are installed; exit 1."""
+    for n, spoil in enumerate(("folder in the way", "dangling link", "unwritable")):
+        box = Box(os.path.join(tmp, str(n)))
+        chrome, edge = box.browser(CHROME), box.browser(EDGE)
+        hosts = os.path.dirname(chrome)
+        if spoil == "folder in the way":
+            os.makedirs(chrome)
+        elif spoil == "dangling link":
+            os.symlink(os.path.join(tmp, "nowhere", "x"), hosts)
+        else:
+            os.makedirs(hosts, mode=0o500)
+        if spoil == "unwritable" and os.access(hosts, os.W_OK):
+            continue  # root writes anywhere
+        r = box.install()
+        assert r.returncode == 1 and f"Could not install for chrome: {chrome}" in r.stderr, (spoil, r.stdout, r.stderr)
+        assert load(edge)["name"] == "com.tabmanager.host", spoil
+        assert f"Installed for chrome: {chrome}" not in r.stdout and "No supported browser" not in r.stderr, (spoil, r.stdout)
+    print("PASS [IN1] a browser whose manifest can't be written is reported, the others are installed, exit 1")
+
+
 def check_firefox_and_override(tmp):
     """Firefox's folder gets the add-on's own manifest; the override names browsers, and none at all is an error."""
     box = Box(tmp)
@@ -232,7 +253,7 @@ def check_firefox_and_override(tmp):
 def main():
     """Run every check, each in a folder of its own."""
     for check in (check_every_browser, check_given_id, check_planted_links, check_odd_paths, check_python, check_pin_gone,
-                  check_earlier_manifest, check_firefox_and_override):
+                  check_earlier_manifest, check_one_bad_browser, check_firefox_and_override):
         # realpath: macOS's temp dir is behind a link, and the paths written are compared as text
         with tempfile.TemporaryDirectory() as tmp:
             check(os.path.realpath(tmp))
