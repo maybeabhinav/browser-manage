@@ -16,6 +16,8 @@ from .contract import RULES
 # shared log, and the per-profile sockets (tab-manager-<browser>-<profile>.sock)
 REGISTRY_NAME = "tab-manager-registry.json"
 LOCK_SUFFIX = ".lock"
+# The names of every profile a host registered lately, connected or not (its entries: a registry entry's fields)
+NAMES_NAME = "tab-manager-names.json"
 LOG_NAME = "tab-manager-host.log"
 SOCK_PREFIX = "tab-manager-"
 SOCK_SUFFIX = ".sock"
@@ -25,10 +27,12 @@ SOCK_FALLBACK_ROOT = "/tmp"
 # A socket file name keeps at most this many characters of the profile id
 SOCK_PROFILE_MAX = 32
 # The types a registry entry's fields must have (a missing one is fine, last_seen excepted); NoneType: JSON null.
-# ext_version/protocol are what identify adds (D2); an old extension's entry has neither
+# ext_version/protocol are what identify adds (D2); an old extension's entry has neither. browser_name: the browser's
+# own name for the profile, once found; folder: the profile's, in the names file only
 ENTRY_TYPES: dict[str, type | tuple[type, ...]] = {
     "browser": str, "profile": str, "name": (str, type(None)), "sock": (str, type(None)), "pid": int,
     "last_seen": (int, float), "ext_version": str, "protocol": int,
+    "browser_name": (str, type(None)), "folder": (str, type(None)),
 }
 _NAME_DROP = re.compile(RULES["profileName"]["drop"])
 _NAME_MAX = RULES["profileName"]["maxLength"]
@@ -60,6 +64,11 @@ def private_dir(path: str) -> str:
 def registry_path(run_dir: str) -> str:
     """The registry file in a run dir."""
     return os.path.join(run_dir, REGISTRY_NAME)
+
+
+def names_path(run_dir: str) -> str:
+    """The remembered profiles' names in a run dir."""
+    return os.path.join(run_dir, NAMES_NAME)
 
 
 def log_path(run_dir: str) -> str:

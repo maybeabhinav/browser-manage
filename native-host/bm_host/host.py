@@ -16,17 +16,22 @@ from typing import Any, cast
 from bm_shared import runtime, wire
 from bm_shared.contract import HEARTBEAT_S, MAX_TO_EXTENSION_BYTES
 
+from .browser_name import BrowserName
+from .browsers import user_data_dirs
 from .clients import ClientHub
 from .link import UNRELAYED, ExtensionLink
 from .listener import Listener
 from .log import Log, shown
 from .pending import Pending
-from .registry import RegistryFile
+from .profile_dir import extension_id
+from .registry import NamesFile, RegistryFile
 
 # What the selector's key data says a registered fd is (clients: clients.CLIENT)
-STDIN, LISTENER = "stdin", "listener"
+STDIN, LISTENER, BROWSER_NAME = "stdin", "listener", "browser-name"
 # The heartbeat's message id; the extension's answer to it (a pong) refreshes the registry's last_seen
 PING_ID = "ping"
+# The names file is written when a name changes, and this often so a connected profile's entry never expires
+REMEMBER_EVERY_S = 24 * 3600
 REQUEST_TOO_LARGE = ("request too large: native messaging carries at most 1MB per message to the extension (send less "
                      "code or smaller files)")
 
@@ -45,6 +50,9 @@ class Host:
         # Where a socket goes when its path in run_dir would be too long (runtime.socket_path)
         self.fallback_root = runtime.SOCK_FALLBACK_ROOT
         self.registry = RegistryFile(runtime.registry_path(run_dir))
+        self.known = NamesFile(self.registry, runtime.names_path(run_dir))
+        # What the names file last got from this host, and when
+        self.remembered: tuple[tuple[str | None, ...], float] | None = None
         self.listener = Listener()
         self.pending: Pending[socket.socket] = Pending(now=mono, pid=self.pid)
         self.clients = ClientHub(self.sel, log, self.forward, self._client_gone)
@@ -52,6 +60,8 @@ class Host:
         self.identity: tuple[str, str] | None = None
         # The name the user gave this profile in the popup ("work"); MCP callers can pass it as --profile
         self.name: str | None = None
+        # The browser's own name for the profile; main() gives it our extension's id, without which nothing is read
+        self.browser_name = BrowserName()
         # What identify said about the extension (D2); an old extension says neither, and its entry lacks them
         self.ext_version: str | None = None
         self.protocol: int | None = None
@@ -71,6 +81,8 @@ class Host:
         elif mid == PING_ID:
             # A pong: only a real round trip proves the extension is alive
             self.register()
+            if self.identity is not None:
+                self.browser_name.look(self.identity)
         else:
             waiting = self.pending.pop(mid)
             if waiting is None:
@@ -110,6 +122,8 @@ class Host:
             return
         self.identity = (browser, profile)
         self.log.line(f"Identity set: {browser}/{profile}")
+        self.browser_name.look(self.identity)
+        self.recall()
         self.register()
 
     def listen(self, path: str) -> None:
@@ -135,7 +149,29 @@ class Host:
             entry["ext_version"] = self.ext_version
         if self.protocol is not None:
             entry["protocol"] = self.protocol
+        if self.browser_name.name is not None:
+            entry["browser_name"] = self.browser_name.name
         return entry
+
+    def recall(self) -> None:
+        """Start from the browser's name an earlier host found: a call naming the profile right now finds it."""
+        assert self.identity is not None
+        with contextlib.suppress(OSError):
+            old = self.known.entries().get(runtime.entry_key(*self.identity))
+            if old is not None:
+                self.browser_name.recall(old.get("browser_name"), old.get("folder"))
+
+    def remember(self) -> None:
+        """Write this profile's names to the names file when one changed, or once a day; OSError when it can't."""
+        assert self.identity is not None
+        names = (*self.identity, self.name, self.browser_name.name, self.browser_name.folder)
+        now = self.now()
+        if self.remembered is not None and self.remembered[0] == names and now - self.remembered[1] < REMEMBER_EVERY_S:
+            return
+        self.known.remember(runtime.entry_key(*self.identity), {
+            "browser": self.identity[0], "profile": self.identity[1], "name": self.name,
+            "browser_name": self.browser_name.name, "folder": self.browser_name.folder, "last_seen": now})
+        self.remembered = (names, now)
 
     def register(self) -> None:
         """Write this profile's entry once identified; a failed write is logged, never fatal (the next pong retries)."""
@@ -143,6 +179,7 @@ class Host:
             return
         try:
             self.registry.put(runtime.entry_key(*self.identity), self.entry())
+            self.remember()
         except OSError as e:
             # Disk full or the dir went away: connected clients keep being served
             self.log.line(f"Registry update failed: {e}")
@@ -183,6 +220,9 @@ class Host:
             elif key.data == LISTENER:
                 if self.listener.sock is not None:
                     self.clients.accept(self.listener.sock)
+            elif key.data == BROWSER_NAME:
+                if self.browser_name.take():
+                    self.register()
             else:
                 self.client_ready(cast(socket.socket, key.fileobj), events)
 
@@ -225,6 +265,7 @@ class Host:
         """The event loop over the extension's stdin and the socket, waking at least once per heartbeat."""
         os.set_blocking(self.link.fileno(), False)
         self.sel.register(self.link.fileno(), selectors.EVENT_READ, STDIN)
+        self.sel.register(self.browser_name.fileno(), selectors.EVENT_READ, BROWSER_NAME)
         last = (self.now(), self.mono())
         while True:
             self.step(self.until_heartbeat(last))
@@ -259,6 +300,7 @@ def main() -> None:
     log.tighten()
     log.line(f"=== Host started (protocol {wire.PROTOCOL}) ===")
     host = Host(run_dir, ExtensionLink(sys.stdin.fileno(), sys.stdout.buffer, log), log)
+    host.browser_name = BrowserName(extension_id(sys.argv[1:]), user_data_dirs)
     atexit.register(host.cleanup)
     try:
         host.run()

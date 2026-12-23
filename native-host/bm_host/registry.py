@@ -12,6 +12,9 @@ from typing import Any
 
 from bm_shared import runtime
 
+# A profile no host has registered for this long is forgotten
+NAMES_TTL_S = 30 * 24 * 3600
+
 
 class RegistryFile:
     """The registry file: {key: entry}, one per connected profile (runtime.decode_entry says which are well-formed)."""
@@ -19,15 +22,16 @@ class RegistryFile:
     def __init__(self, path: str) -> None:
         """The registry at path; its lock is path + '.lock' beside it."""
         self.path = path
+        self.lock_path = path + runtime.LOCK_SUFFIX
 
     def edit(self, fn: Callable[[dict[str, Any]], None]) -> None:
         """Read-modify-write under an exclusive lock (one host per profile runs concurrently); OSError when it fails."""
-        with open(self.path + runtime.LOCK_SUFFIX, "w") as lock:
+        with open(self.lock_path, "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             registry = self.read()
             fn(registry)
             # A temp file renamed over the registry, so readers (clients read without the lock) never see half a file
-            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(self.path) or ".", prefix=runtime.REGISTRY_NAME + ".",
+            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(self.path) or ".", prefix=os.path.basename(self.path) + ".",
                                        suffix=".tmp")
             try:
                 with os.fdopen(fd, "w") as f:
@@ -66,3 +70,26 @@ class RegistryFile:
             if isinstance(entry, dict) and entry.get("pid") == pid:
                 registry.pop(key, None)
         self.edit(drop)
+
+
+class NamesFile(RegistryFile):
+    """The names file: {key: entry} of every profile registered lately, so a name means one, online or not (H15)."""
+
+    def __init__(self, registry: RegistryFile, path: str) -> None:
+        """The names at path, changed under the registry's lock."""
+        super().__init__(path)
+        self.lock_path = registry.lock_path
+
+    def remember(self, key: str, entry: dict[str, Any]) -> None:
+        """Write one profile's names (none left: forget it), dropping expired entries and its folder's earlier ids."""
+        def put(names: dict[str, Any]) -> None:
+            for k, v in list(names.items()):
+                old = runtime.decode_entry(v)
+                # The folder under another key: the extension was removed and added again, which gave it a new id
+                if old is None or entry["last_seen"] - old["last_seen"] > NAMES_TTL_S or \
+                        (entry["folder"] and old.get("folder") == entry["folder"]):
+                    del names[k]
+            names.pop(key, None)
+            if entry["name"] or entry["browser_name"]:
+                names[key] = entry
+        self.edit(put)
