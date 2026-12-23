@@ -60,7 +60,8 @@ browser-manage/
 ├── extension/                 # MV3 extension, no build step: src/worker.js (L5) → dispatch.js/registry.js (L4) →
 │                              #   features/ (L3) → services/ (L2) → platform/ (L1, the only chrome.* users) → core/ (L0, pure);
 │                              #   src/gen/ GENERATED; page-src/ in-page functions; popup/; test/{harness,unit,component,chrome,smoke,golden}
-├── native-host/               # host.py + bm_host/ (3.9-safe: the macOS system Python runs it), bm_shared/ GENERATED copies
+├── native-host/               # host.py + bm_host/ (3.9-safe: the macOS system Python runs it), bm_shared/ GENERATED copies;
+│                              #   install.sh (every browser in bm_host/browsers.py; writes run-host.sh)
 ├── mcp-server/                # server.py/bm.py shims → browser_manage/: app, cli, tools/, analysis/, files/, transport/,
 │                              #   core/, shared/ (3.9-safe, copied to the host), gen/; tests/{unit,component,integration,golden}
 └── scripts/                   # test.sh (every check, by target), gen/ (generators), lint/ (pinned ESLint + tsc, checks),
