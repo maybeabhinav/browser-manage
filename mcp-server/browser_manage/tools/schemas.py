@@ -10,7 +10,7 @@ from browser_manage.shared.contract import ACTION_TIMEOUT_MS, ACTION_TIMEOUT_MS_
 PROFILE_PROP = {
     "profile": {
         "type": "string",
-        "description": "Required: profile name or key",
+        "description": "Required: name or key",
     }
 }
 # List-of-tab-IDs schema shared by tab tools (ids or handle names)
