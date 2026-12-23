@@ -1364,8 +1364,8 @@
    "id": "M80",
    "row": "install.sh: the path goes into the launcher unquoted",
    "file": "native-host/install.sh",
-   "find": "shlex.join(sys.argv[1:])",
-   "replace": "' '.join(sys.argv[1:])",
+   "find": "map(shlex.quote, sys.argv[1:])",
+   "replace": "sys.argv[1:]",
    "target": "py",
    "tests": [
     "mcp-server/tests/integration/test_install.py"

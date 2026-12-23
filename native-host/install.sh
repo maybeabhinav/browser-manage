@@ -25,14 +25,11 @@ fi
 # The interpreter must outlive this shell: the browser starts the host with a minimal environment, long after any venv or
 # toolchain shim is gone. Checked before anything is written. (-I: the folder this runs from can't stand in for a module)
 PYTHON="$(python3 -I - <<'PY'
-import re, sys
+import sys
 if sys.prefix != sys.base_prefix:
     sys.exit("install.sh: run it outside the virtualenv, so the host is pinned to a system python3")
 if sys.version_info < (3, 9):
     sys.exit("install.sh: host.py needs Python 3.9+, found " + sys.version.split()[0])
-if re.search(r"/[^/]*\d+\.\d+[^/]*/", sys.executable):
-    print("install.sh: warning: " + sys.executable + " sits in a version-named directory; a toolchain upgrade can "
-          "remove it (then run install.sh again)", file=sys.stderr)
 print(sys.executable)
 PY
 )"
@@ -109,8 +106,17 @@ echo "Installing native messaging host (interpreter: $PYTHON)..."
 chmod +x "$HOST_PATH"
 # Rewritten on every run: the interpreter may have changed
 "$PYTHON" -I -c 'import shlex, sys
-print("#!/bin/sh\n# Written by install.sh: starts the host with the Python found then\nexec " + shlex.join(sys.argv[1:]) + " \"$@\"")' \
-    "$PYTHON" "$HOST_PATH" | write_new "$LAUNCHER"
+python, host = map(shlex.quote, sys.argv[1:])
+print(f"""#!/bin/sh
+# Written by install.sh: starts the host with the Python found then, or, once that one is gone (a toolchain upgrade),
+# with another that is new enough
+for python in {python} /usr/bin/python3 "$(command -v python3)"; do
+    [ -x "$python" ] || continue
+    "$python" -I -c "import sys; sys.exit(sys.version_info < (3, 9))" </dev/null 2>/dev/null || continue
+    exec "$python" {host} "$@"
+done
+echo "run-host.sh: no Python 3.9 or newer found: run install.sh again" >&2
+exit 1""")' "$PYTHON" "$HOST_PATH" | write_new "$LAUNCHER"
 chmod +x "$LAUNCHER"
 
 while IFS=$'\t' read -r browser user_data; do
