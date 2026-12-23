@@ -8,7 +8,7 @@ the tag matches the manifest and the version has a section here).
 
 - `install.sh` registers the host with every browser it finds (Chrome, Chromium, Brave, Edge and their channels, Firefox,
   Mullvad Browser; macOS and Linux) and works the extension's id out itself; an id can still be given, as an argument (it
-  no longer asks for one). The manifest starts a generated `run-host.sh` with the Python found at install time. Nobody has
+  no longer asks for one, and one piped to its stdin is ignored). The manifest starts a generated `run-host.sh` with the Python found at install time. Nobody has
   to reinstall: a manifest that starts `host.py` directly keeps working.
 - A Brave profile is `brave-<id>` now (it registered as `chrome-<id>`): change the key where a config or script names it.
   Edge and Chrome profiles keep their keys (but for an Edge with a custom user agent, `edge-<id>` now), and popup names
