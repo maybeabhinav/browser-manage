@@ -4,7 +4,7 @@
 // one clamp. Invariants U1–U2; PF1, the browser's name from its user agent (one rule for the worker and the popup).
 import assert from 'node:assert';
 import { RULES } from '../../src/gen/contract.js';
-import { browserName, isBrowserPage, domainOf, currentUrl, targetUrl } from '../../src/core/urls.js';
+import { detectBrowser, isBrowserPage, isGeckoPage, domainOf, currentUrl, targetUrl } from '../../src/core/urls.js';
 import { clampNumber } from '../../src/core/numbers.js';
 import { check, finish } from './core-kit.mjs';
 
@@ -17,10 +17,32 @@ const SAMPLES = [
   'http://localhost:8080/', 'file:///tmp/x.html', 'data:text/html,hi', 'https://google.com/chrome://x', 'https://about.com/',
 ];
 
-await check('[PF1] [R7-S-4] browserName: an Edg/ token is edge, any other user agent (or none) chrome', () => {
-  const EDGE = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.2903.70';
-  const CHROME = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-  assert.deepStrictEqual([EDGE, CHROME, ''].map(browserName), ['edge', 'chrome', 'chrome']);
+const CHROME = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36';
+await check('[PF1] [R7-S-4] detectBrowser: an Edg/ token or brand is edge, any other user agent (or none) chrome', () => {
+  assert.deepStrictEqual([`${CHROME} Edg/154.0.0.0`, CHROME, ''].map(ua => detectBrowser(ua)), ['edge', 'chrome', 'chrome']);
+  assert.strictEqual(detectBrowser(CHROME, ['Chromium', 'Microsoft Edge']), 'edge');
+  assert.strictEqual(detectBrowser(CHROME, ['Chromium', 'Google Chrome']), 'chrome');
+  assert.strictEqual(detectBrowser('Mozilla/5.0 Edge/18.0 (old EdgeHTML, no slash token)'), 'chrome', "only 'Edg/' marks Chromium Edge");
+});
+
+await check('[PF1] detectBrowser: Brave by its brand or navigator.brave, never by a token in the user agent', () => {
+  assert.strictEqual(detectBrowser(CHROME, ['Chromium', 'Brave', 'Not A(Brand']), 'brave');
+  assert.strictEqual(detectBrowser(CHROME, [], true), 'brave');
+  assert.strictEqual(detectBrowser(`${CHROME} Brave/154`, []), 'chrome');
+});
+
+await check('[PF1] detectBrowser: the Firefox family by the name the browser gives itself', () => {
+  const names = ['Firefox', 'Mullvad Browser', 'MullvadBrowser', 'Tor Browser', 'LibreWolf'];
+  assert.deepStrictEqual(names.map(n => detectBrowser('Mozilla/5.0 Gecko/20100101 Firefox/140.0', [], false, n)),
+    ['firefox', 'mullvad', 'mullvad', 'tor', 'firefox']);
+});
+
+await check('[U1] Firefox\'s add-on store and account pages are Gecko pages, not browser pages everywhere; resource: is one', () => {
+  for (const u of ['https://addons.mozilla.org/en-US/firefox/', 'https://accounts-static.cdn.mozilla.net/x']) {
+    assert.ok(isGeckoPage(u) && !isBrowserPage(u), u);
+  }
+  assert.strictEqual(isGeckoPage('https://addons.mozilla.org.example.com/'), false);
+  assert.strictEqual(isBrowserPage('resource://gre/x'), true);
 });
 
 await check('[U1] about:blank is not a browser page; the web stores are', () => {

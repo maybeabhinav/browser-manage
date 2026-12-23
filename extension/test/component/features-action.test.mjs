@@ -6,7 +6,7 @@
 // and text on a hidden tab; the DOM path where the debugger is missing or blocked) with BASE's `mode` strings verbatim.
 // AC3 (component half; WS3's Chrome parity sweep checks the page effect): on the DOM path every field the contract says
 // the channel honours (sub_actions.json honors.dom) reaches the page's domAction. AC5: sub-actions the DOM path can't do
-// (honors.dom null: reload, paint, visible, dialog) stay refused without a debugger, reload with unsupported: true (D12
+// (honors.dom null: paint, visible, dialog) stay refused without a debugger; reload goes through chrome.tabs there (D12
 // not taken). AC4 is dispatch-focus.test.mjs's. Debugger variants are worlds of their own, so those cases each run in a
 // child process (test/harness/golden.mjs runInChild, the module the golden replay uses).
 import assert from 'node:assert';
@@ -215,15 +215,19 @@ await check('[R6-ST-E1] every contract sub-action has its run (input: a driver, 
   assert.throws(() => checkRuns(SUB_ACTIONS, noReload, DRIVERS), /reload has no RUNS entry/);
 });
 
-const debuggerOnly = Object.keys(SUB_ACTIONS).filter(s => SUB_ACTIONS[s].honors.dom === null);
-const ONLY_SAMPLES = { reload: { hard: true }, paint: { ms: 120 }, visible: { ms: 1000 }, dialog: { accept: true } };
+const debuggerOnly = Object.keys(SUB_ACTIONS).filter(s => SUB_ACTIONS[s].honors.dom === null && s !== 'reload');
+const ONLY_SAMPLES = { paint: { ms: 120 }, visible: { ms: 1000 }, dialog: { accept: true } };
 
-await check('[AC5] reload without a debugger stays unsupported (D12 not taken): BASE\'s text, no tabs.reload', async () => {
-  const none = steps(worldOf('none', { active: true }), [{ action: 'reload', hard: true }, { action: 'reload' }]);
-  for (const r of none.results) {
-    assert.strictEqual(text(r), text({ error: "reload needs the debugger, which this browser doesn't have", unsupported: true }));
-  }
-  assert.deepStrictEqual(none.calls, []);
+await check('[AC5] reload in a browser without a debugger reloads the tab (hard: past the cache) and answers as the '
+  + 'debugger path does; a blocked debugger still refuses it', async () => {
+  const both = ['none', 'present'].map(d => steps(worldOf(d, { active: true }), [{ action: 'reload', hard: true }, { action: 'reload' }]));
+  const [none, present] = both;
+  assert.deepStrictEqual(none.calls.map(e => [e.api, ...e.args]),
+    [['tabs.reload', 5, { bypassCache: true }], ['tabs.reload', 5, { bypassCache: false }]]);
+  none.results.forEach((r, i) => {
+    assert.ok(r.ok === true && r.ready === 'complete', text(r));
+    assert.deepStrictEqual(Object.keys(r), Object.keys(present.results[i]), 'another shape than the debugger path');
+  });
   const foreign = steps(worldOf('foreign', { active: true }), [{ action: 'reload' }]);
   assert.strictEqual(text(foreign.results[0]),
     text({ error: "reload needs the debugger, which is blocked by another extension's frame in this tab" }));
@@ -232,7 +236,7 @@ await check('[AC5] reload without a debugger stays unsupported (D12 not taken): 
 
 await check(`[AC5] every sub-action the DOM path can't do (${debuggerOnly.join(', ')}) is refused unsupported without a debugger`,
   async () => {
-    assert.ok(debuggerOnly.includes('reload'), 'reload has honors.dom null in the contract');
+    assert.ok(debuggerOnly.includes('dialog'), 'dialog has honors.dom null in the contract');
     const { results, calls } = steps(worldOf('none', { active: true }),
       debuggerOnly.map(sub => ({ action: sub, ...(ONLY_SAMPLES[sub] ?? {}) })));
     results.forEach((r, i) => {

@@ -2,9 +2,11 @@
 // browser_action's tab-level sub-actions (activate, navigate, back/forward) and reload, each followed by the wait for
 // the load it started (services/navigation.js afterNavigation).
 import { fail, isFailure, messageOf } from '../../core/errors.js';
-import { getDialog, onDebuggerEvent, sendDebuggerCommand, withDebugger } from '../../platform/cdp.js';
+import { HAS_DEBUGGER, getDialog, onDebuggerEvent, sendDebuggerCommand, withDebugger } from '../../platform/cdp.js';
 import { runInPageMaybe } from '../../platform/scripting.js';
-import { focusTab, goHistory as historyStep, navigateTab as loadUrl } from '../../platform/tabs.js';
+import {
+  focusTab, goHistory as historyStep, navigateTab as loadUrl, reloadTab as browserReload,
+} from '../../platform/tabs.js';
 import { answerDialog } from '../../services/dialog.js';
 import { afterNavigation } from '../../services/navigation.js';
 import { historyGo } from '../../gen/page.js';
@@ -75,13 +77,17 @@ function reloadPage(tabId, q, accepted) {
 }
 
 /**
- * reload, through CDP (AC5: without a debugger it stays unsupported). A beforeunload "Reload site?" prompt is accepted,
- * the one this reload raises and one left open by an earlier location.reload(): the caller asked for the reload. Other
- * dialogs are left to action=dialog.
+ * reload, through CDP. A beforeunload "Reload site?" prompt is accepted, the one this reload raises and one left open
+ * by an earlier location.reload(): the caller asked for the reload. Other dialogs are left to action=dialog. A browser
+ * without a debugger reloads the tab itself (AC5); a tab that only blocks the debugger stays refused.
  * @param {number} tabId
  * @param {Query} q
  */
 export async function reloadTab(tabId, q) {
+  if (!HAS_DEBUGGER) {
+    await browserReload(tabId, { bypassCache: !!q.hard });
+    return afterNavigation(tabId, q);
+  }
   const accepted = { yes: false };
   const off = onDebuggerEvent(({ tabId: t }, method, params) => {
     if (t !== tabId || method !== 'Page.javascriptDialogOpening' || params.type !== 'beforeunload') return;

@@ -923,7 +923,7 @@ SUB_ACTIONS: Final[dict[str, dict[str, Any]]] = {
         "focus": False,
         "honors": {"cdp": ["hard"], "dom": None},
         "domLimits": {
-            "*": "reload runs through the debugger: without one it is refused with unsupported: true (D12)",
+            "*": "reload runs through the debugger; a browser without one uses chrome.tabs.reload (hard included, D12), and a tab another extension's frame blocks is refused",
         },
     },
     "dialog": {
@@ -1043,7 +1043,7 @@ LIMITS: Final[dict[str, dict[str, float]]] = {
 }
 RULES: Final[Rules] = {
     "browserPage": {
-        "pattern": "^(chrome|edge|devtools|view-source|chrome-untrusted|about):|^https://(chromewebstore\\.google\\.com|chrome\\.google\\.com/webstore|microsoftedge\\.microsoft\\.com/addons)",
+        "pattern": "^(chrome|edge|devtools|view-source|chrome-untrusted|about|resource):|^https://(chromewebstore\\.google\\.com|chrome\\.google\\.com/webstore|microsoftedge\\.microsoft\\.com/addons)",
         "except": ["about:blank"],
         "doc": "pages the browser keeps every extension out of (its own pages and the web stores); in-page actions refuse them",
     },

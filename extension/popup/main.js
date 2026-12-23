@@ -163,8 +163,8 @@ async function loadMemory() {
 async function init() {
   try {
     // The profile badge first: it still shows when the tab listing fails
-    const { profileId, profileName } = await api.profileInfo();
-    $('profile-badge').textContent = profileBadge(navigator.userAgent, profileId);
+    const { browser, profileId, profileName } = await api.profileInfo();
+    $('profile-badge').textContent = profileBadge(browser, profileId);
     $('profile-name').value = profileName || '';
     await loadTabs();
     renderStats();

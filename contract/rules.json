@@ -1,6 +1,6 @@
 {
   "browserPage": {
-    "pattern": "^(chrome|edge|devtools|view-source|chrome-untrusted|about):|^https://(chromewebstore\\.google\\.com|chrome\\.google\\.com/webstore|microsoftedge\\.microsoft\\.com/addons)",
+    "pattern": "^(chrome|edge|devtools|view-source|chrome-untrusted|about|resource):|^https://(chromewebstore\\.google\\.com|chrome\\.google\\.com/webstore|microsoftedge\\.microsoft\\.com/addons)",
     "except": ["about:blank"],
     "doc": "pages the browser keeps every extension out of (its own pages and the web stores); in-page actions refuse them"
   },
