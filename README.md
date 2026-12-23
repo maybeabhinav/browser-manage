@@ -104,7 +104,7 @@ cd native-host
 ./install.sh            # extension id computed from ../extension's path
 ./install.sh <ext-id>   # or the id chrome://extensions shows
 ```
-This registers the native messaging host for every browser found on the machine: Chrome, Chromium, Brave and Edge with their beta, dev and nightly channels, and Firefox and Mullvad Browser (macOS and Linux; the list is `native-host/bm_host/browsers.py`). An unpacked extension's id comes from its folder's path, so the browser must load it from that same folder (`EXTENSION_DIR=/other/path ./install.sh` for another one). For a browser that keeps its profiles elsewhere, `BROWSER_MANAGE_USER_DATA_DIRS=brave=/path/to/user-data` replaces the list.
+This registers the native messaging host for every browser found on the machine: Chrome, Chromium, Brave and Edge with their beta, dev and nightly channels, and Firefox and Mullvad Browser (macOS and Linux; the list is `native-host/bm_host/browsers.py`). An unpacked extension's id comes from its folder's path, so the browser must load it from that same folder (`EXTENSION_DIR=/other/path ./install.sh` for another one). Each run registers one id: run without an id, install.sh replaces one you gave before, and says so (`NOTE: the ... manifest was for ...`); give the id again to keep it. For a browser that keeps its profiles elsewhere, `BROWSER_MANAGE_USER_DATA_DIRS=brave=/path/to/user-data` replaces the list.
 
 The manifest starts `native-host/run-host.sh`, which install.sh writes: it runs `host.py` with the `python3` found at install time (3.9 or newer, outside any virtualenv), since a browser started from the Dock or an app menu has a minimal PATH. When that Python goes away (a Homebrew upgrade), it takes `/usr/bin/python3` or the one on PATH, if 3.9 or newer. A manifest from before 4.1.0, which starts `host.py` directly with the `python3` the browser finds, keeps working: there is no need to reinstall. host.py needs only the standard library and runs on Python 3.9+ (CI runs it under 3.9 on Linux and under `/usr/bin/python3` on macOS).
 
@@ -120,6 +120,8 @@ The same sources run in Firefox 140+ (tab groups and the built-in data consent n
 4. In `about:addons` > Tab Manager for LLM, set **Run in Private Windows** to Allow (Mullvad is always private) and, under **Permissions and data**, allow access to all websites.
 
 The profile registers as `firefox-<id>` or `mullvad-<id>`. There is no `chrome.debugger` there: input is synthetic DOM events, scripts run through `scripting.executeScript`, screenshots show the visible viewport (`tabs.captureTab`, background tabs too) and reload is the browser's own. Console and network capture, viewport emulation, visible mode, paint, dialogs and per-tab memory answer `unsupported`.
+
+Open: Firefox keeps extensions out of more Mozilla sites than the two the extension knows (`addons.mozilla.org`, `accounts-static.cdn.mozilla.net`); on another one a call fails with Firefox's own error, not the "browser page" one.
 
 ### 3. Configure MCP Server
 Add to Claude settings:
