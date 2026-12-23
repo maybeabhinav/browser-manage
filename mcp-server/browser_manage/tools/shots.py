@@ -83,7 +83,7 @@ def _record_frame(ctx: ToolContext, req: ShotRequest, shot: ScreenshotReply) -> 
     """Append the screenshot to a live recording of the tab, if there is one."""
     try:
         if ctx.recordings.records_tab(req.tab_id):
-            ctx.recordings.add_frame(record_key(ctx.ext, req.profile, req.tab_id), shot, req.label, req.at, ctx.files)
+            ctx.recordings.add_frame(record_key(req.profile, req.tab_id), shot, req.label, req.at, ctx.files)
     except Exception:  # noqa: BLE001 - a failing recorder must not cost the caller the screenshot it already has
         traceback.print_exc(file=sys.stderr)
 

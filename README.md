@@ -388,6 +388,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/unit/test_golden_rows.py` | py | [R8-P-1] scripts/check_golden_rows.py: a changed golden needs a CHANGES.md row. |
 | `mcp-server/tests/unit/test_host.py` | py, py39 | The native host's classes in-process (ExtensionLink, ClientHub, Pending, RegistryFile, Listener, Log, Host), stdlib only: runs on Python 3.9. |
 | `mcp-server/tests/unit/test_host_browsers.py` | py, py39 | bm_host/browsers.py: each platform's browser table, its override, the Firefox-family manifest dir; stdlib only, runs on Python 3.9. |
+| `mcp-server/tests/unit/test_host_names.py` | py, py39 | The browser's own profile name, found by the native host: leveldb, profile_dir, BrowserName, NamesFile and the Host that uses them, stdlib only: runs on Python 3.9. |
 | `mcp-server/tests/unit/test_layers.py` | py | The server package's layers (architecture.md §1.5) and its layout rules (X1, X2, the one clamp), from each module's AST. |
 | `mcp-server/tests/unit/test_mutate.py` | py | [R6-TP-T5] scripts/mutate.py --only-touched: which curated mutants a change touches. |
 | `mcp-server/tests/unit/test_mutate_run.py` | py | [R8-T-2] scripts/mutate.py's verdicts and exit codes. |

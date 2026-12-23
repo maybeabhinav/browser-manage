@@ -25,10 +25,13 @@ SERVER = os.path.dirname(TESTS)
 ROOT = os.path.dirname(SERVER)
 NATIVE = os.path.join(ROOT, "native-host")
 sys.path.insert(0, SERVER)
+sys.path.insert(0, os.path.join(SERVER, "tests", "unit"))
 
+from browser_manage.core.clock import SystemClock  # noqa: E402
 from browser_manage.core.reply import ExtFailure, Ok  # noqa: E402
 from browser_manage.shared import contract as C  # noqa: E402
 from browser_manage.transport.client import ExtensionClient  # noqa: E402
+from test_host_names import Browser  # noqa: E402
 
 HOST = os.environ.get("BM_HOST") or os.path.join(NATIVE, "host.py")
 HOST_PYTHON = os.environ.get("BM_HOST_PYTHON") or os.environ.get("HOST_PYTHON") or sys.executable
@@ -36,6 +39,7 @@ REGISTRY_NAME, LOG_NAME = "tab-manager-registry.json", "tab-manager-host.log"
 TOO_LARGE = "request too large: native messaging carries at most 1MB per message to the extension (send less code or smaller files)"
 # Ceilings for waits on real processes: far above what each takes (milliseconds), far below a hang
 SETTLE_S = 10
+EXTENSION_ID = "abcdefghijklmnopabcdefghijklmnop"
 BIG = 3_000_000
 DIRS: list[str] = []
 atexit.register(lambda: [shutil.rmtree(d, ignore_errors=True) for d in DIRS])
@@ -85,11 +89,13 @@ class Ext:
     """The browser's end of one host: it starts host.py, identifies, and answers each request by its action."""
 
     def __init__(self, run: str, profile: str = "p", name: str | None = "work", version: str | None = "4.0.0",
-                 protocol: int | None = 1, read: bool = True, identify: bool = True, tag: str = "") -> None:
-        """Start the host with TAB_MANAGER_DIR=run."""
+                 protocol: int | None = 1, read: bool = True, identify: bool = True, tag: str = "", browsers: str | None = None) -> None:
+        """Start the host with TAB_MANAGER_DIR=run; browsers: the user data dir it may look in (default: a missing one)."""
         self.run, self.tag = run, tag
-        self.proc = subprocess.Popen([HOST_PYTHON, HOST, "chrome-extension://abcdefghijklmnopabcdefghijklmnop/"], stdin=subprocess.PIPE,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, "TAB_MANAGER_DIR": run})
+        self.proc = subprocess.Popen([HOST_PYTHON, HOST, f"chrome-extension://{EXTENSION_ID}/"], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={**os.environ, "TAB_MANAGER_DIR": run,
+                                          # Never the real browsers' folders
+                                          "BROWSER_MANAGE_USER_DATA_DIRS": browsers or os.path.join(run, "no-browser")})
         self.lock = threading.Lock()
         self.frames: list[tuple[int, Any]] = []
         self.held: dict[str, dict[str, Any]] = {}
@@ -646,6 +652,27 @@ def check_bad_run_dir() -> None:
     print("PASS host main: a symlinked or non-directory run dir exits 1 naming it on stderr, nothing written")
 
 
+def check_browser_name() -> None:
+    """[H13] [H15] the browser's own name for the profile reaches the registry without a pong, and a call can use it, whatever its case."""
+    run, browser = run_dir("n"), Browser({"Profile 1": "Emergent"})
+    DIRS.append(browser.udd)
+    browser.make("Profile 1", "p", ext_id=EXTENSION_ID)
+    ext = Ext(run, name=None, browsers=browser.udd)
+    try:
+        started(ext)
+        assert wait_for(lambda: registry(run)["e-p"].get("browser_name") == "Emergent"), registry(run)
+        client = ExtensionClient(clock=SystemClock(), run_dir=run)
+        assert client.call("getTabs", {"n": 1}, profile="emergent") == Ok({"n": 1})
+        assert client.call("getTabs", {"n": 1}, profile="e/Emergent") == Ok({"n": 1})
+        got = client.call("getTabs", {}, profile="Profile 1")
+        assert isinstance(got, ExtFailure) and got.message == "Profile 'Profile 1' not found. Active: ['Emergent (e-p)']", got
+        assert os.stat(os.path.join(run, "tab-manager-names.json")).st_mode & 0o777 == 0o600
+    finally:
+        ext.close()
+        exited(ext)
+    print("PASS [H13] [H15] real host: the browser's name is found beside the loop, registered at once and usable; the folder name isn't")
+
+
 def main() -> None:
     """Run every check against one long-lived pair of hosts, then the ones that need their own host; list the failures."""
     failed = []
@@ -660,7 +687,7 @@ def main() -> None:
         except Exception:
             failed.append(check.__name__)
             print(f"FAIL {check.__name__}\n{traceback.format_exc()}")
-    for solo in (check_exact_cap, check_epipe, check_corrupt_length, check_bad_run_dir):
+    for solo in (check_exact_cap, check_epipe, check_corrupt_length, check_bad_run_dir, check_browser_name):
         try:
             solo()
         except Exception:

@@ -15,6 +15,7 @@ from typing import Any
 
 import jsonschema
 
+from browser_manage.core.profiles import match
 from browser_manage.core.reply import ExtFailure, Ok, ProfileInfo, Reply, from_wire
 from browser_manage.gen.contract_types import PAYLOAD_SCHEMAS
 from browser_manage.shared.contract import ACTIONS
@@ -148,6 +149,10 @@ class FakeExtension:
     def profiles(self) -> list[ProfileInfo]:
         """The scripted connected profiles."""
         return list(self.profile_list)
+
+    def named(self, profile: str) -> list[ProfileInfo]:
+        """The scripted profiles `profile` names."""
+        return match(profile, self.profile_list)
 
     @property
     def call_log(self) -> list[tuple[str, dict[str, Any], float]]:

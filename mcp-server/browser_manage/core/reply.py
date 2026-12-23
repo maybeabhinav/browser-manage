@@ -12,7 +12,7 @@ from browser_manage.shared.contract import ActionName
 
 
 class ProfileInfo(TypedDict, total=False):
-    """A connected profile as the registry lists it (host.py writes it; ext_version/protocol are the D2 additions)."""
+    """A connected profile as the registry lists it (the host writes it; folder: only in the names file)."""
 
     browser: str
     profile: str
@@ -22,6 +22,8 @@ class ProfileInfo(TypedDict, total=False):
     last_seen: float
     ext_version: str
     protocol: int
+    browser_name: str | None
+    folder: str | None
 
 
 @dataclass(frozen=True)
@@ -63,4 +65,8 @@ class ExtensionPort(Protocol):
 
     def profiles(self) -> list[ProfileInfo]:
         """The profiles whose extension is connected now (stale registry entries left out)."""
+        ...
+
+    def named(self, profile: str) -> list[ProfileInfo]:
+        """The profiles `profile` names (core.profiles.match): one connected one, none, or several."""
         ...
