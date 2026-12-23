@@ -161,7 +161,7 @@ def check_python(tmp):
 
 
 def check_earlier_manifest(tmp):
-    """A manifest from before is replaced, and what changes is said: it started host.py directly."""
+    """A manifest from before is replaced, and what changes is said: it started host.py directly, it had another id."""
     box = Box(tmp)
     manifest = box.browser(CHROME)
     os.makedirs(os.path.dirname(manifest))
@@ -169,9 +169,10 @@ def check_earlier_manifest(tmp):
         json.dump({"path": "/old/native-host/host.py", "allowed_origins": [f"chrome-extension://{EXT_ID}/"]}, f)
     r = box.install()
     assert r.returncode == 0 and "started host.py directly" in r.stdout, (r.stdout, r.stderr)
+    assert f"manifest was for chrome-extension://{EXT_ID}/" in r.stdout, r.stdout
     again = box.install()
-    assert "Replacing" not in again.stdout, again.stdout
-    print("PASS [IN4] install.sh says when it replaces a manifest that started host.py directly")
+    assert "Replacing" not in again.stdout and "NOTE" not in again.stdout, again.stdout
+    print("PASS [IN4] install.sh says when it replaces a manifest that started host.py directly or had another id")
 
 
 def check_firefox_and_override(tmp):

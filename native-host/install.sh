@@ -74,15 +74,19 @@ write_new() {
     (set -C; cat > "$1")
 }
 
-# Says when an existing manifest started host.py directly
+# Says what an existing manifest did differently: started host.py directly, or let another extension id in
 note_replaced() {
-    "$PYTHON" -I - "$1" "$2" <<'PY' 2>/dev/null || true
+    "$PYTHON" -I - "$1" "$2" "$3" <<'PY' 2>/dev/null || true
 import json, sys
-file, label = sys.argv[1:]
+file, label, allowed = sys.argv[1:]
 with open(file, encoding="utf-8") as f:
     old = json.load(f)
 if old.get("path", "").endswith("/host.py"):
     print(f"Replacing the {label} manifest that started host.py directly; it now starts it through run-host.sh")
+others = [o for o in old.get("allowed_origins", []) if o != allowed]
+if others:
+    print(f"NOTE: the {label} manifest was for {', '.join(others)}, now {allowed}. If the browser's extensions page shows "
+          "the old id, run install.sh <that id>")
 PY
 }
 
@@ -90,7 +94,7 @@ installed=0
 install_manifest() {
     local dir="$1" label="$2" allowed_key="$3" allowed_value="$4" file="$1/$HOST_NAME.json"
     mkdir -p "$dir"
-    note_replaced "$file" "$label"
+    note_replaced "$file" "$label" "$allowed_value"
     # json.dumps escapes the path
     "$PYTHON" -I -c 'import json, sys
 print(json.dumps({"name": sys.argv[1], "description": "Tab Manager Native Messaging Host", "path": sys.argv[2],
