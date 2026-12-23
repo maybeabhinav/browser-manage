@@ -32,7 +32,21 @@ const CASE_TIMEOUT_MS = 20000;
 // The extension golden cases CHANGES.md lets differ (owner-approved rows), and the form each must take instead. A row
 // this test doesn't know, or a form here CHANGES.md doesn't list, fails: the table is the one list of allowed changes
 const CHANGES_MD = join(ROOT, 'mcp-server/tests/golden/CHANGES.md');
+const oneCall = got => (got.calls.length === 1 ? [] : [`more than the reload: ${JSON.stringify(got.calls)}`]);
+// D12: a browser without a debugger reloads the tab itself, and answers as the debugger path does
+const reloaded = (r, call, hard, ready) => [
+  ...(r?.ok === true && r.action === 'reload' && r.ready === ready ? [] : [`not a reload's answer: ${JSON.stringify(r)}`]),
+  ...(JSON.stringify([call?.api, call?.args]) === JSON.stringify(['tabs.reload', [5, { bypassCache: hard }]]) ? []
+    : [`not the tab's reload: ${JSON.stringify(call)}`]),
+];
 const NEW_FORM = {
+  'action: reload [none]': got => [...reloaded(got.result, got.calls[0], true, 'complete'), ...oneCall(got)],
+  'action: reload wait none [none]': got => [...reloaded(got.result, got.calls[0], false, 'loading'), ...oneCall(got)],
+  'action: alert then reload [none]': (got, c) => [
+    ...reloaded(got.then[0], got.calls.at(-1), false, 'complete'),
+    ...compare({ ...c, timing: undefined, expect: { ...c.expect, then: undefined } },
+      { ...got, calls: got.calls.slice(0, -1), then: undefined }),
+  ],
   // Spec §2.1 PF: naming the profile is the human's call; from native it is refused, and nothing is written or sent
   'setProfileName: from native (BASE accepted it)': got => [
     ...(isWireFailure(got.result) ? [] : [`not a refusal: ${JSON.stringify(got.result)}`]),

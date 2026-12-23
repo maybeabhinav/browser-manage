@@ -1,21 +1,30 @@
 // @ts-check
 // URL rules: which pages the browser keeps extensions out of, a URL's domain, and the one place a tab's url and
-// pendingUrl are weighed against each other; and which browser this is (the worker's identify and the popup's badge
-// both read it here). Pure.
+// pendingUrl are weighed against each other; and which browser this is, from what platform/runtime.js reads. Pure.
 import { RULES } from '../gen/contract.js';
 
 /** @typedef {{ url?: string, pendingUrl?: string }} TabUrls */
 
 const BROWSER_PAGE_RE = new RegExp(RULES.browserPage.pattern);
-// User-agent tokens that name a browser other than Chrome (PF1); anything else is chrome
-const BROWSER_TOKENS = Object.freeze([['Edg/', 'edge']]);
-const DEFAULT_BROWSER = 'chrome';
+// Pages Firefox keeps extensions out of as well: its add-on store and account pages
+const GECKO_PAGE_RE = /^https:\/\/(addons\.mozilla\.org|accounts-static\.cdn\.mozilla\.net)(?:[/:?#]|$)/;
+// Firefox-family browsers told apart by the name they give themselves; any other is firefox
+const GECKO_BROWSERS = ['mullvad', 'tor'];
 
 /**
- * The browser's name from a user-agent string (PF1).
- * @param {string} ua
+ * Which browser runs this extension (PF1). Brave's user agent says Chrome, but its UA client hints carry a 'Brave'
+ * brand (a secure context, which an extension is) and it exposes navigator.brave in workers too.
+ * @param {string} ua the user agent
+ * @param {string[]} [brands] navigator.userAgentData's brand names
+ * @param {boolean} [brave] navigator.brave.isBrave()'s answer
+ * @param {string} [gecko] the name a Firefox-family browser gives itself (runtime.getBrowserInfo), '' in any other
  */
-export const browserName = ua => BROWSER_TOKENS.find(([token]) => ua.includes(token))?.[1] ?? DEFAULT_BROWSER;
+export function detectBrowser(ua, brands = [], brave = false, gecko = '') {
+  if (gecko) return GECKO_BROWSERS.find(b => gecko.toLowerCase().includes(b)) ?? 'firefox';
+  if (brave || brands.includes('Brave')) return 'brave';
+  if (brands.includes('Microsoft Edge') || ua.includes('Edg/')) return 'edge';
+  return 'chrome';
+}
 
 /**
  * A page the browser keeps every extension out of (no debugger, no scripts): its own pages and the web stores.
@@ -23,6 +32,12 @@ export const browserName = ua => BROWSER_TOKENS.find(([token]) => ua.includes(to
  * @param {string | null | undefined} url
  */
 export const isBrowserPage = url => !!url && !RULES.browserPage.except.includes(url) && BROWSER_PAGE_RE.test(url);
+
+/**
+ * A web page only a Firefox-family browser keeps extensions out of (any other lets them in).
+ * @param {string} url
+ */
+export const isGeckoPage = url => GECKO_PAGE_RE.test(url);
 
 /**
  * Hostname without a leading "www." (only there: "foowww.bar.com" keeps its letters); '' when it isn't a URL.

@@ -76,8 +76,8 @@ await check('[R7-J-md3] a worker start keeps the checkpoint alarm an earlier wor
 });
 
 const CHILD = fileURLToPath(new URL('./dispatch-identify-child.mjs', import.meta.url));
-function identifyUnder(ua, w = {}) {
-  const out = spawnSync(process.execPath, [CHILD, ua, JSON.stringify(w)], { encoding: 'utf8', timeout: 60_000 });
+function identifyUnder(ua, w = {}, says = {}) {
+  const out = spawnSync(process.execPath, [CHILD, ua, JSON.stringify(w), JSON.stringify(says)], { encoding: 'utf8', timeout: 60_000 });
   const last = (out.stdout || '').trim().split('\n').pop();
   try { return JSON.parse(last); } catch { throw new Error(`child failed: ${(out.stderr || '').trim().split('\n').slice(-3).join(' | ')}`); }
 }
@@ -93,6 +93,14 @@ await check('[PF1] the browser name comes from the user agent: an Edg/ token is 
     assert.strictEqual(messages[0].payload.browser, browser, ua);
   }
 });
+
+await check('[PF1] Brave and the Firefox family are told by what the browser says of itself; a check that fails leaves the others',
+  async () => {
+    const says = [[{ brands: ['Chromium', 'Brave'] }, 'brave'], [{ brave: true }, 'brave'], [{ brave: false }, 'chrome'],
+      [{ brave: 'throws', brands: ['Chromium', 'Google Chrome'] }, 'chrome'], [{ gecko: 'Firefox' }, 'firefox'],
+      [{ gecko: 'Mullvad Browser' }, 'mullvad']];
+    for (const [s, browser] of says) assert.strictEqual(identifyUnder(CHROME, {}, s).messages[0].payload.browser, browser, text(s));
+  });
 
 await check('[PF1] a stored profile id and name are what identify sends; the id is not rewritten', async () => {
   const { messages, storage } = identifyUnder(EDGE, { storage: { local: { profileId: 'abcd1234', profileName: 'work' } } });

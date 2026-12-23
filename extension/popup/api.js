@@ -6,6 +6,7 @@
 // views.js) or DOM (main.js).
 import { SCRIPT_ALLOWLIST_DEFAULT } from '../src/core/allowlist.js';
 import { STORAGE_KEYS } from '../src/core/storage-keys.js';
+import { browserBrand } from '../src/platform/runtime.js';
 import { key, keys } from '../src/platform/store.js';
 import { focusTab } from '../src/platform/tabs.js';
 
@@ -42,12 +43,12 @@ export async function call(action, payload) {
 }
 
 /**
- * This profile's id and name as the worker stored them (null when unset).
- * @returns {Promise<{ profileId: string | null, profileName: string | null }>}
+ * This browser's name, and this profile's id and name as the worker stored them (null when unset).
+ * @returns {Promise<{ browser: string, profileId: string | null, profileName: string | null }>}
  */
 export async function profileInfo() {
   const data = /** @type {{ profileId?: string, profileName?: string }} */ (await identity.get());
-  return { profileId: data.profileId || null, profileName: data.profileName || null };
+  return { browser: await browserBrand(), profileId: data.profileId || null, profileName: data.profileName || null };
 }
 
 /**

@@ -119,8 +119,12 @@ export const navigateTab = (tabId, url) => chrome.tabs.update(tabId, { url });
  */
 export const setAutoDiscardable = (tabId, autoDiscardable) => chrome.tabs.update(tabId, { autoDiscardable });
 
-/** @param {number} tabId */
-export const reloadTab = tabId => chrome.tabs.reload(tabId);
+/**
+ * @param {number} tabId
+ * @param {chrome.tabs.ReloadProperties} [props]
+ */
+export const reloadTab = (tabId, props) =>
+  (props ? chrome.tabs.reload(tabId, props) : chrome.tabs.reload(tabId));
 
 /** @param {number | number[]} tabIds */
 export const removeTabs = tabIds => editTabs(() => chrome.tabs.remove(/** @type {any} */ (tabIds)));
@@ -138,6 +142,20 @@ export const goHistory = (tabId, step) => (step < 0 ? chrome.tabs.goBack(tabId) 
  * @returns {Promise<string>}
  */
 export const captureVisibleTab = (windowId, opts) => chrome.tabs.captureVisibleTab(windowId, opts);
+
+/**
+ * What the tab shows, in the background too: tabs.captureTab, which only the Firefox family has (canCaptureTab). A
+ * capture its own pixel ratio makes too big is tried once more at 1.
+ * @param {number} tabId
+ * @param {chrome.extensionTypes.ImageDetails} opts
+ * @returns {Promise<string>}
+ */
+export function captureTab(tabId, opts) {
+  const tabs = /** @type {any} */ (chrome.tabs);
+  // swallow: the second try's own error is the one thrown
+  return tabs.captureTab(tabId, opts).catch(() => tabs.captureTab(tabId, { ...opts, scale: 1 }));
+}
+export const canCaptureTab = () => typeof (/** @type {any} */ (chrome.tabs).captureTab) === 'function';
 
 /** @param {number} windowId */
 export const getWindow = windowId => chrome.windows.get(windowId);

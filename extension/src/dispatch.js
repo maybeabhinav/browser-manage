@@ -9,7 +9,8 @@ import {
   classify, fail, goneFields, isFailure, isStrictFailures, toFailure, toWire, withFields,
 } from './core/errors.js';
 import { focusBlocked, inPageCall, wantsFocus } from './core/traits.js';
-import { currentUrl, isBrowserPage } from './core/urls.js';
+import { currentUrl, isBrowserPage, isGeckoPage } from './core/urls.js';
+import { HAS_DEBUGGER } from './platform/cdp.js';
 import { getTab } from './platform/tabs.js';
 import { ensureLoadedFor } from './services/loader.js';
 import { ACTIONS } from './registry.js';
@@ -31,7 +32,8 @@ const URL_QUOTE = 80;
 async function browserPageError(action, payload) {
   if (!inPageCall(action, payload)) return null;
   const url = currentUrl(await getTab(/** @type {number} */ (payload.tabId)));
-  if (!isBrowserPage(url)) return null;
+  // Only the Firefox family has no debugger API
+  if (!isBrowserPage(url) && (HAS_DEBUGGER || !isGeckoPage(url))) return null;
   return fail(`${url.slice(0, URL_QUOTE)} is a browser page: browsers let no extension read, screenshot or click their `
     + 'own pages (settings, new tab, web store). Ask the user to do it there, set it by browser policy, or navigate '
     + 'the tab elsewhere.', { browserPage: true });

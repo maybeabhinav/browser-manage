@@ -372,7 +372,7 @@ export function createFakeChrome(world = {}) {
       for (const id of [].concat(ids)) { if (!state.tabs.has(id)) throw noTab(id); }
       for (const id of [].concat(ids)) removeTab(id);
     }),
-    reload: id => call('tabs.reload', [id], async () => {
+    reload: (id, props) => call('tabs.reload', props ? [id, props] : [id], async () => {
       const t = getTab(id);
       t.discarded = false;
       t.status = 'complete';
@@ -399,6 +399,8 @@ export function createFakeChrome(world = {}) {
     }),
     ungroup: ids => call('tabs.ungroup', [ids], async () => { for (const id of [].concat(ids)) getTab(id).groupId = -1; }),
     captureVisibleTab: (windowId, opts) => call('tabs.captureVisibleTab', [windowId, opts], async () => `data:image/jpeg;base64,${TINY_JPEG}`),
+    // Only the Firefox family has it: world.captureTab, a function (tabId, opts) => data: URL (it may throw)
+    ...(world.captureTab ? { captureTab: (id, opts) => call('tabs.captureTab', [id, opts], async () => world.captureTab(id, opts)) } : {}),
     onCreated: events.tabsCreated, onUpdated: events.tabsUpdated, onRemoved: events.tabsRemoved, onActivated: events.tabsActivated,
     onReplaced: events.tabsReplaced,
   };

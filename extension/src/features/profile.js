@@ -3,9 +3,9 @@
 // in the popup (setProfileName, popup-only: naming the profile is the user's call, never an agent's).
 import { RULES } from '../gen/contract.js';
 import { STORAGE_KEYS } from '../core/storage-keys.js';
-import { browserName } from '../core/urls.js';
 import { keys } from '../platform/store.js';
 import { postRename } from '../platform/native.js';
+import { browserBrand } from '../platform/runtime.js';
 
 // chrome.runtime.id is the same in every profile for an unpacked extension: a profile gets an id of its own, this long
 const PROFILE_ID_CHARS = 8;
@@ -19,7 +19,7 @@ const identity = keys([STORAGE_KEYS.profileId, STORAGE_KEYS.profileName]);
  * @returns {Promise<{ browser: string, profile: string, name: string | null }>}
  */
 export async function identify() {
-  const browser = browserName(globalThis.navigator?.userAgent ?? '');
+  const browser = await browserBrand();
   /** @type {{ profileId?: string, profileName?: string | null }} */
   const stored = await identity.get();
   let profileId = stored.profileId;

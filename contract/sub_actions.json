@@ -49,7 +49,7 @@
   "reload": {
     "input": false, "tabLevel": false, "navigation": true, "reported": true, "focus": false,
     "honors": {"cdp": ["hard"], "dom": null},
-    "domLimits": {"*": "reload runs through the debugger: without one it is refused with unsupported: true (D12)"}
+    "domLimits": {"*": "reload runs through the debugger; a browser without one uses chrome.tabs.reload (hard included, D12), and a tab another extension's frame blocks is refused"}
   },
   "dialog": {
     "input": false, "tabLevel": false, "navigation": false, "reported": true, "focus": false,

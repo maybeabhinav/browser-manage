@@ -12,7 +12,7 @@ import {
 import { MIB, clampNumber } from '../core/numbers.js';
 import { evalIsolated, evalValue, pageCall, withDebugger } from '../platform/cdp.js';
 import { runInPageMaybe } from '../platform/scripting.js';
-import { captureVisibleTab, getWindow, requireTab } from '../platform/tabs.js';
+import { canCaptureTab, captureTab, captureVisibleTab, getWindow, requireTab } from '../platform/tabs.js';
 import { tellingDrops } from '../services/foreign-frames.js';
 import { flaglessCapture, pumpFrameAt } from '../services/paint.js';
 import { getViewportOverride, setViewport as emulate } from '../services/viewport.js';
@@ -410,13 +410,17 @@ function fullPageTile(content, tileY, dpr = 1) {
 
 /**
  * Debugger refused (or missing, refusal says which): capture what the window shows. Only works for the visible active
- * tab, viewport only.
+ * tab, viewport only; a browser with tabs.captureTab (Firefox) captures a background tab too.
  * @param {number} tabId
  * @param {Shot} shot
  * @param {unknown} refusal
  */
 async function captureVisibleWindow(tabId, shot, refusal) {
+  const opts = /** @type {chrome.extensionTypes.ImageDetails} */ ({ format: shot.format, ...shot.q });
   const tab = await requireTab(tabId);
+  if (canCaptureTab()) {
+    return undebugged(tabId, shot, 'captureTab', await withTimeout(captureTab(tabId, opts), CDP_MS, 'captureTab'));
+  }
   const win = await getWindow(tab.windowId);
   if (!tab.active || win.state === 'minimized') {
     const missing = refusal instanceof DebuggerUnavailableError && refusal.reason === 'missing';
@@ -424,14 +428,24 @@ async function captureVisibleWindow(tabId, shot, refusal) {
       + "must be visible; bringing it to front takes focus of the user's window and needs browser_action "
       + 'action=activate with allow_focus=true.', missing ? { unsupported: true } : {});
   }
-  const opts = /** @type {chrome.extensionTypes.ImageDetails} */ ({ format: shot.format, ...shot.q });
   const url = await withTimeout(captureVisibleTab(tab.windowId, opts), CDP_MS, 'captureVisibleTab');
+  return undebugged(tabId, shot, 'captureVisibleTab', url);
+}
+
+/**
+ * The answer for an image taken without the debugger: the viewport only, whatever was asked for.
+ * @param {number} tabId
+ * @param {Shot} shot
+ * @param {string} api what took it
+ * @param {string} url the image as a data: URL
+ */
+async function undebugged(tabId, shot, api, url) {
   // swallow: dpr is a nicety here. (Inline, not from page-src: the extension goldens record this call as the unnamed
   // function it is, and a page-src one has a name)
   const dpr = await runInPageMaybe(tabId, () => devicePixelRatio).catch(() => undefined);
   const unsupported = shot.fullPage ? ' (full_page unsupported here, viewport only)'
     : shot.crop ? ' (crop unsupported here, whole viewport)' : '';
-  const mode = `captureVisibleTab${unsupported}`;
+  const mode = `${api}${unsupported}`;
   return { data: url.split(',')[1], format: shot.format, fullPage: false, dpr, mode };
 }
 
