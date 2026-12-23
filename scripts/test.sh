@@ -178,7 +178,7 @@ if want lint; then
   check run scripts/lint/node_modules/.bin/tsc --noEmit -p scripts/lint/tsconfig.json
   check run scripts/lint/node_modules/.bin/tsc --noEmit -p scripts/lint/tsconfig.gen.json
   # Pinned through PyPI's shellcheck-py, so it runs locally too (not only on CI's preinstalled one)
-  check run uvx --from "shellcheck-py==$SHELLCHECK_PY_VERSION" shellcheck native-host/install.sh scripts/test.sh scripts/gen/all \
+  check run uvx --from "shellcheck-py==$SHELLCHECK_PY_VERSION" shellcheck native-host/install.sh extension/build-firefox.sh scripts/test.sh scripts/gen/all \
     scripts/e2e/e2e.sh
   # The workflows are valid Actions YAML: a release.yml that doesn't parse runs no checks and publishes nothing
   check run uvx --from "actionlint-py==$ACTIONLINT_PY_VERSION" actionlint -shellcheck= -pyflakes= .github/workflows/*.yml
