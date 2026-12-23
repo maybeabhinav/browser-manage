@@ -1,6 +1,6 @@
 # Browser Tab Manager - MCP Server + Extension
 
-Control browser tabs across Chrome and Edge profiles from terminal/CLI via MCP.
+Control browser tabs across Chrome, Edge and Brave profiles (Firefox and Mullvad Browser: experimental) from terminal/CLI via MCP.
 
 ## Architecture
 
@@ -89,19 +89,37 @@ All extension-based tools take `--profile`: the name you gave the profile in the
 ## Setup
 
 ### 1. Install Extension
-1. Open `edge://extensions` or `chrome://extensions`
+1. Open `edge://extensions`, `chrome://extensions` or `brave://extensions`
 2. Enable "Developer mode"
 3. Click "Load unpacked" → select `extension/` folder
 4. Repeat for each browser profile you want to manage
 
+Developer mode is per profile. A profile with it off disables the unpacked extension on the next reload (`browser_reload_extension` included), and that profile drops out of `browser_list_profiles` until you turn it back on.
+
+`--load-extension=/path/to/browser-manage/extension` in the launch flags of Brave or Chromium (on Linux e.g. `~/.config/brave-flags.conf`) loads it in every profile at start instead. Google Chrome 137 and later ignores that flag; load unpacked there.
+
 ### 2. Install Native Host
 ```bash
 cd native-host
-./install.sh
+./install.sh            # extension id computed from ../extension's path
+./install.sh <ext-id>   # or the id chrome://extensions shows
 ```
-This registers the native messaging host for Chrome and Edge (macOS paths under `~/Library/Application Support`; it asks for the extension ID).
+This registers the native messaging host for every browser found on the machine: Chrome, Chromium, Brave and Edge with their beta, dev and nightly channels, and Firefox and Mullvad Browser (macOS and Linux; the list is `native-host/bm_host/browsers.py`). An unpacked extension's id comes from its folder's path, so the browser must load it from that same folder (`EXTENSION_DIR=/other/path ./install.sh` for another one). For a browser that keeps its profiles elsewhere, `BROWSER_MANAGE_USER_DATA_DIRS=brave=/path/to/user-data` replaces the list.
 
-The browser runs `native-host/host.py` directly through its first line, `#!/usr/bin/env python3`, with a minimal PATH (`/usr/bin:/bin:/usr/sbin:/sbin`), so on a Mac that is usually `/usr/bin/python3`, the system Python 3.9 from the Xcode command line tools. install.sh warns when that finds no Python 3.9+; then install the tools (`xcode-select --install`) or put a full interpreter path on that line. host.py needs only the standard library and runs on Python 3.9+ (CI runs it under 3.9 on Linux and under `/usr/bin/python3` on macOS).
+The manifest starts `native-host/run-host.sh`, which install.sh writes: it runs `host.py` with the `python3` found at install time (3.9 or newer, outside any virtualenv), since a browser started from the Dock or an app menu has a minimal PATH. Run install.sh again when that Python goes away. A manifest from before 4.1.0, which starts `host.py` directly with the `python3` the browser finds, keeps working: there is no need to reinstall. host.py needs only the standard library and runs on Python 3.9+ (CI runs it under 3.9 on Linux and under `/usr/bin/python3` on macOS).
+
+### 2b. Firefox and Mullvad Browser (experimental)
+The same sources run in Firefox 140+ (tab groups and the built-in data consent need it), with a manifest made from `extension/manifest.json`:
+
+1. `extension/build-firefox.sh` stages the add-on in `dist/firefox/` (`--xpi` also packs it).
+2. `native-host/install.sh` writes the host manifest where both browsers look for it.
+3. Install the add-on, one of:
+   - **Temporary:** `about:debugging#/runtime/this-firefox` > **Load Temporary Add-on** > `dist/firefox/manifest.json`. Gone after a restart.
+   - **Unsigned (Mullvad, ESR, Developer Edition, Nightly):** close the browser, add `user_pref("xpinstall.signatures.required", false);` to the profile's `user.js`, and write a file named `tab-manager@browser-manage` into the profile's `extensions/` folder whose only content is the absolute path of `dist/firefox/`. It loads on every start.
+   - **Signed (release Firefox):** `build-firefox.sh --sign`, with the AMO API credentials of the account that owns the add-on id (`WEB_EXT_API_KEY`, `WEB_EXT_API_SECRET`).
+4. In `about:addons` > Tab Manager for LLM, set **Run in Private Windows** to Allow (Mullvad is always private) and, under **Permissions and data**, allow access to all websites.
+
+The profile registers as `firefox-<id>` or `mullvad-<id>`. There is no `chrome.debugger` there: input is synthetic DOM events, scripts run through `scripting.executeScript`, screenshots show the visible viewport (`tabs.captureTab`, background tabs too) and reload is the browser's own. Console and network capture, viewport emulation, visible mode, paint, dialogs and per-tab memory answer `unsupported`.
 
 ### 3. Configure MCP Server
 Add to Claude settings:
@@ -147,7 +165,7 @@ Tabs are flagged as memory hogs via two methods:
 browser-manage/
 ├── contract/                  # the facts both sides use, written once: actions.json (each action's traits, payload,
 │                              #   reply and budget), sub_actions.json (browser_action's), limits.json, rules.json
-├── extension/                 # Edge/Chrome extension (MV3, module service worker); no build step
+├── extension/                 # the extension (MV3, module service worker); no build step
 │   ├── manifest.json          # the only place the version lives (pyproject reads it from here)
 │   ├── src/worker.js          # L5 entry: the native port, popup messages, alarms
 │   ├── src/dispatch.js        # L4 the guards from the contract's traits, then the handler; never rejects
@@ -162,14 +180,16 @@ browser-manage/
 │   ├── src/gen/               # GENERATED, checked in: contract.js (scripts/gen/contract.mjs), page.js (scripts/gen/page.mjs)
 │   ├── page-src/              # in-page functions (serialized into tabs) by caller; lib/: their helpers, written once;
 │   │                          #   server/: the ones the MCP server runs in a page (Google Sheets)
+│   ├── build-firefox.sh       # the Firefox add-on into dist/, its manifest made from manifest.json
 │   ├── popup/                 # popup.html; api.js (its only chrome.* use), state.js, views.js (escaping html tag), main.js
 │   └── test/                  # harness/ (FakeChrome, virtual clock, golden replay), unit/, component/, chrome/, smoke/,
 │                              #   golden/ (extension answers recorded on 3.5.0)
 ├── native-host/
 │   ├── host.py                # native messaging <-> Unix socket; Python 3.9-safe (the macOS system Python runs it)
-│   ├── bm_host/               # its classes, one per module: link, clients, pending, registry, listener, log, host
+│   ├── bm_host/               # its classes, one per module: link, clients, pending, registry, listener, log, host;
+│   │                          #   browsers.py: where each browser keeps its profiles (install.sh reads it too)
 │   ├── bm_shared/             # GENERATED copies of mcp-server/browser_manage/shared/ (run dir, wire codecs, contract)
-│   └── install.sh             # registers the host for Chrome and Edge (macOS)
+│   └── install.sh             # registers the host with every browser found; writes run-host.sh (not checked in)
 ├── mcp-server/
 │   ├── server.py, bm.py       # entry shims: browser_manage.app (the MCP server), browser_manage.cli (bm, the owner's CLI)
 │   ├── browser_manage/
@@ -220,8 +240,8 @@ mcp-call browser-manage browser_get_tabs_ext --profile=work | python3 -m json.to
 
 Needs [uv](https://docs.astral.sh/uv/), Node 22.13 or newer (npm/npx included; CI runs the browserless tests on 22.13 and
 everything on 24), and Google Chrome for the headless-Chrome tests (found at the macOS path or as
-`google-chrome`/`chromium` on PATH; `CHROME=/path` overrides). The product itself is macOS-only (install.sh writes the
-macOS NativeMessagingHosts paths); the tests also run on Linux.
+`google-chrome`/`chromium` on PATH; `CHROME=/path` overrides). The product runs on macOS and Linux; the owner's
+platform, and what CI's browser tests cover most, is macOS.
 
 ```bash
 scripts/test.sh            # everything: lint, js, chrome, smoke, py, and py39 when a Python 3.9 is found
@@ -277,6 +297,9 @@ under `tsc --strict`, ruff and `mypy --strict`. Generated files and tests are no
 The mutants (`scripts/mutants.json`, `scripts/mutate.py`) are the behaviours a review once found unpinned: each entry
 breaks one on purpose and names the tests that must fail. `mutate.py` works in a throwaway copy of the tree, runs each
 named test once unmutated first, and exits 1 when a mutant survives.
+
+`extension/test/firefox/firefox.smoke.mjs` (the add-on in a real headless Firefox, through geckodriver) runs only in CI's
+`firefox-smoke` job, which never fails a run: Firefox support is experimental and Firefox isn't needed to develop.
 
 The live e2e (`scripts/e2e/e2e.sh`, its pages in `scripts/e2e/site/`) drives the installed server against the owner's
 browser, one background tab in the personal profile: manual, run once per release by whoever merges, never by CI.

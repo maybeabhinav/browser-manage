@@ -15,7 +15,8 @@ table in `docs/rewrite-notes.md`, "6. Decisions for the owner"; §5–6 below li
 **Contract (unchanged):** the 24 listed + 12 hidden tools (`browser_smart_cleanup`, `_get_stale_tabs`, `_get_tab_activity`,
 `_get_memory`, `_get_predictions`, `_get_decision_log`, `_get_domain_stats`, `_record_cleanup`, `_close_duplicates`,
 `_script_info`, `_batch`, `_record`), their names, arguments, result texts/shapes/key order, error texts and `isError`;
-the launch command (`uv run --directory mcp-server server.py`), `install.sh`'s host name and paths, the run dir layout.
+the launch command (`uv run --directory mcp-server server.py`), `install.sh`'s host name and paths, the run dir layout
+(since 4.1.0 install.sh covers more browsers and its manifest starts `run-host.sh`; one that starts `host.py` still works).
 The `id` alias and the hidden tools (all but `browser_record`) are promised to go in v5.0 (D1).
 **Limits:** no new runtime dependency; server Python 3.10+; host (and what it imports) Python 3.9 (`/usr/bin/python3`);
 `minimum_chrome_version` stays 103 (so no JSON module imports in the worker).
@@ -137,10 +138,11 @@ only `core/clock.py` touches
 
 ### 1.6 Host (`native-host/`)
 `host.py` (shebang entry, 3.9) + `bm_host/` (one class per module: `link`,
-`clients`, `pending`, `registry`, `listener`, `log`, `host`) + `bm_shared/` (generated copies).
+`clients`, `pending`, `registry`, `listener`, `log`, `host`; `browsers`, the table of where browsers live) + `bm_shared/` (generated copies).
 Classes, each unit-testable under 3.9: `ExtensionLink` (frames),
 `ClientHub` (socket clients, outboxes), `Pending` (ids + TTL), `RegistryFile` (locked RMW, atomic replace), `Listener`
-(0600 socket, long-path fallback), `Log` (rotation, no page data), `Host` (routing, heartbeat). `install.sh` unchanged in behaviour.
+(0600 socket, long-path fallback), `Log` (rotation, no page data), `Host` (routing, heartbeat). `install.sh` registers the host
+with every browser of `bm_host/browsers.py` found here (IN1–IN4, §2.2).
 
 ---
 
@@ -155,7 +157,7 @@ Invariant IDs (`C3`, `TR2`…) are test obligations: each gets at least one test
 |---|---|---|
 | `core/errors.js` (main.js goneTab/catch, cdp.js refusal texts) | `fail(message, fields?)` → frozen branded `Failure`; `isFailure`; `toWire(x)` → `{error, ...fields}` or data; classes `TimeoutError` (and `ScriptTimeoutError`, a caller's script out of its own time), `DebuggerUnavailableError{reason: 'missing'\|'foreign-frame'}`, `PageScriptError`; `classify(err, action)` → `Failure` | E1–E4 (below) |
 | `core/async.js` (util.js) | `sleep`, `withTimeout(p, ms, label)`, `serialByKey()`, `serialQueue()`, `mapLimit(items, n, fn)` | **A1** timer cleared when `p` settles. **A2** per-key FIFO; a rejection doesn't stop the next. **A3** `mapLimit` never exceeds n in flight, keeps order |
-| `core/numbers.js`, `core/urls.js` (util.js, 13 url-precedence sites) | `clampNumber`; the units and number rules several modules (and the popup) share, each written once: `MIB`, `MS_PER_MINUTE`, `MS_PER_HOUR`, `TENTHS`, `HTTP_ERROR`; `isBrowserPage` (contract pattern), `domainOf`, `currentUrl(tab)` = url‖pendingUrl, `targetUrl(tab)` = pendingUrl‖url, `browserName(ua)` (identify's and the popup's badge's) | **U1** `about:blank` is not a browser page; web-store hosts are. **U2** `domainOf` strips only a leading `www.`. **PF1** browser name from a UA-token table (Edg/ → edge, else chrome) |
+| `core/numbers.js`, `core/urls.js` (util.js, 13 url-precedence sites) | `clampNumber`; the units and number rules several modules (and the popup) share, each written once: `MIB`, `MS_PER_MINUTE`, `MS_PER_HOUR`, `TENTHS`, `HTTP_ERROR`; `isBrowserPage` (contract pattern), `domainOf`, `currentUrl(tab)` = url‖pendingUrl, `targetUrl(tab)` = pendingUrl‖url, `isGeckoPage` (pages only Firefox keeps extensions out of; dispatch asks where there is no debugger), `detectBrowser(ua, brands, brave, gecko)` | **U1** `about:blank` is not a browser page; web-store hosts are. **U2** `domainOf` strips only a leading `www.`. **PF1** browser name: the Firefox family by the name it gives itself, Brave by its brand or `navigator.brave`, Edge by its brand or `Edg/`, else chrome (Edge's and Chrome's registry keys never change) |
 | `core/keys.js` (keys.js + r5) | key tables, `keyEvent`, `charEvent`, `selectAllEvent` | **K1** `Control+A` adds no Shift; **K2** bare modifiers send DOM key/code/vk and their own bit; **K3** unknown key/modifier throws the BASE text |
 | `core/classifier.js` (shared.js, preview.js:128-150, analysis.py:151-195) | hog list, `tabFeatures`, `centroid`, `distance`, `coldStart(decisions)`, `disposeProbability` | **CL1** popup and server use the same cold-start rule and threshold (both from `rules.json`); **CL2** `features.fixture.json` gives equal vectors in JS and Python |
 | `core/allowlist.js` (script.js:43) | `hostAllowed(host, list)` | **AL1** exact or `.`-suffix match only; **AL2** a non-list allows nothing; **AL3** `'*'` allows all |
@@ -176,10 +178,10 @@ The invariants of the rows marked (below), one a line:
 |---|---|---|
 | `platform/cdp.js` (cdp.js) | `withDebugger(tabId, fn, {keep, allowDialog, onDrop})`, `pin/unpin(tabId, owner)`, `getDialog/clearDialog`, `onDebuggerEvent/onDetach`, `sendDebuggerCommand`, `evalValue`, `pageCall`, `HAS_DEBUGGER`, `onLeftoverCleanup` | C1–C11 (below) |
 | `platform/scripting.js` (cdp.js inPage/inEveryFrame) | `runInPage(tabId, fn, args, {ms, world})`, `runInFrames`; `ISOLATED` (the options of a page function that only reads the page: the extension's isolated world, where the page's own globals can't change what it sees, within `CDP_MS`) | **S1** an empty injection result → `PageScriptError('page returned nothing (not scriptable)')`; **S2** bounded → `TimeoutError` |
-| `platform/tabs.js` (util.js, tabs.js, handles.js, main.js chrome.tabs/windows/tabGroups) | `getTab` (null when gone), `queryTabs`, `editTabs` (drag retry), `isPainting`, `waitForComplete`, `focusTab` (the only call that sets active/focused), group ops | T1–T4 (below) |
+| `platform/tabs.js` (util.js, tabs.js, handles.js, main.js chrome.tabs/windows/tabGroups) | `getTab` (null when gone), `queryTabs`, `editTabs` (drag retry), `isPainting`, `waitForComplete`, `focusTab` (the only call that sets active/focused), group ops, `captureTab`/`canCaptureTab` (Firefox only) | T1–T4 (below) |
 | `platform/store.js` (handles.js, tracking.js, script.js storage code) | `key(name, {area, fallback, validate})` → `{get, update(fn), set}`; `bootId()` (storage.session) | **ST1** concurrent `update`s on one key lose nothing. **ST2** a failed write rejects `update` and leaves the cached value as it was; a write caches a key only when no change to it was reported while storage took it (another page may have written it: the next read asks storage). **ST3** a value failing `validate` reads as `fallback` |
 | `platform/native.js` (main.js port code) | `startNative(onCall, identify)`, `postRename(name)`, `sizedReply(id, result, max)` | N1–N5 (below) |
-| `platform/runtime.js` (main.js reloadExtension) | `reloadExtensionSoon(ms)` | the one owner of `chrome.runtime.reload` |
+| `platform/runtime.js` (main.js reloadExtension) | `browserBrand()` (detectBrowser on this context's navigator: identify's and the popup badge's one source), `reloadExtensionSoon(ms)` | the one owner of `chrome.runtime.reload` |
 
 The invariants of the rows marked (below), one a line:
 
@@ -259,7 +261,7 @@ The invariants of the rows marked (below), one a line:
 | `features/handles.js` | `tabHandle`, `resolveTab`, row `handle` | **HD1** boot id: ids from another browser session are re-found by URL; **HD2** default match drops a trailing slash; **HD3** re-pointing keeps a custom match that covers the new URL; **HD4** ≤ 100 handles, LRU. A name is read as an own key only (`constructor`, a valid name, is no handle until made) |
 | `features/tabs.js` | listing, open/close/group, memory | **TB1** memory scan ≤ 4 attaches at once, `keep: false`, skips unloaded/discarded/browser pages, no `onDrop`; **TB2** gone ids in close are `alreadyClosed`, not an error |
 | `features/tracking/{state,listeners,reports}.js` | activity, stale, decisions, domains, cleanup record, checkpoint | TK1–TK4 (below) |
-| `features/profile.js` (main.js getBrowserInfo/setProfileName) | identity, `setProfileName` (popup-only) | identify's browser name from `core/urls.js` `browserName` (PF1) |
+| `features/profile.js` (main.js getBrowserInfo/setProfileName) | identity, `setProfileName` (popup-only) | identify's browser name from `platform/runtime.js` `browserBrand` (PF1) |
 | `features/runtime.js` (main.js ping/reloadExtension) | `ping`, `reloadExtension` | the reload acks first, then reloads through `platform/runtime.js` |
 
 The invariants of the rows marked (below), one a line:
@@ -269,7 +271,8 @@ The invariants of the rows marked (below), one a line:
 - **AC2** channel choice table unchanged (cdp / cdp hidden / dom hidden / dom unavailable; modes verbatim)
 - **AC3** every field in `honors[channel]` changes the page the same way on every channel (parity sweep)
 - **AC4** the focus gate comes from the sub-action trait, at BASE's point (after validation)
-- **AC5** `reload` without a debugger stays `unsupported` (D12)
+- **AC5** `reload` in a browser without a debugger goes through `chrome.tabs.reload` and answers as the debugger path does
+  (D12, taken in 4.1.0); a tab where another extension's frame blocks the debugger stays refused
 
 `features/capture.js`:
 - **CP1** oversized captures refused before Chrome (one call captures one tile; tiles ≤ `MAX_TILES` is the server's
@@ -383,6 +386,15 @@ The invariants of the rows marked (below), one a line:
   could not be relayed: …`, `retryable: false`
 - **H4** an outgoing message > 1 MiB is refused per request with BASE's text
 - **H5** EPIPE exits 0
+
+`install.sh` (tested on a copy with a throwaway HOME) and `extension/build-firefox.sh`:
+- **IN1** a manifest for every browser of `bm_host/browsers.py` whose user data dir exists, none created for another; the
+  id is the unpacked folder's unless one is given, and a given one that isn't an id writes nothing
+- **IN2** files are made anew, never through a planted link; the path is JSON-escaped in the manifest and shell-quoted in
+  `run-host.sh`, and one with a control character is refused
+- **IN3** `run-host.sh` pins the Python found, which must be 3.9+ and no virtualenv's
+- **IN4** replacing a manifest that started `host.py` directly, or had another id, is said; a second run changes nothing
+- **IN5** the Firefox manifest is made from `extension/manifest.json` (one version number)
 
 `bm_shared/runtime.py` (`runtime_dir`, `private_dir`, socket path rule) and `bm_shared/wire.py` (frame and line codecs) are shared with
 the server (§1.2). Host `main()`: umask 077, private run dir or exit 1 with stderr, log tightened to 0600.
@@ -512,7 +524,7 @@ atomic, never through symlinks, never over executables, quarantined on macOS; th
 path, read or write. In-page code only from page-src via `pageCall`/`js_call` (JSON-encoded arguments; no string-built JS
 anywhere: the sheets snippets become page-src functions, D7). Script allowlist: popup-only writes; corrupt = allow nothing.
 Native messaging caps (1 MiB to the extension, 64 MiB from it) refused before sending on both sides. `install.sh` validates the
-extension id and escapes the host path. `gh` is called with an argv list. Contract test **SE1**: no native-reachable action writes
+extension id, escapes the host path and follows no planted link (IN1, IN2). `gh` is called with an argv list. Contract test **SE1**: no native-reachable action writes
 `scriptAllowlist`; **SE2**: no `Runtime.evaluate`/`executeScript` argument built from a template literal outside `pageCall`.
 SE2 has one exception: run_script's caller code is wrapped in an async function with a template literal, as BASE
 did (`services/evaluate.js` `asFunctionBody`); the string is the caller's own code, no data is spliced into it.
@@ -570,6 +582,7 @@ the Python side BLE001/S110 check it.
 | integration | `mcp-server/tests/integration/` | host.py as a subprocess with a fake extension on its stdio + the real transport; `server.py` over stdio | `py`, `py39` (host) |
 | real browser | `extension/test/chrome/` | headless Chrome; `chrome-bridge.mjs` runs worker modules with `chrome.debugger` bridged to the real CDP; fixture pages; under `PAGE_COVERAGE=1` page-src's coverage in the pages (`test/harness/page-coverage.mjs`) | `chrome` |
 | smoke | `extension/test/smoke/extension.smoke.mjs` | Chrome for Testing + the unpacked extension (or `EXT_DIR` = the release zip) + real host.py + `transport.client`: ping, getTabs and a page action (`action` click, `getPageText`) on a 127.0.0.1 fixture | `smoke` |
+| Firefox smoke | `extension/test/firefox/firefox.smoke.mjs` | the runner image's Firefox and geckodriver + the packed add-on + the host install.sh registers | CI job `firefox-smoke` only (not required, `continue-on-error`) |
 | live e2e | `scripts/e2e/` (`e2e.sh` + `site/`) | the owner's personal profile, background tab, manual | once per release (docs/releasing.md) |
 
 `scripts/test.sh` runs each layer by glob; py39 runs `tests/unit/test_{host,shared}*.py` in-process under 3.9 and
@@ -697,10 +710,15 @@ mutants (M19, M20) on every push; the release workflow runs every mutant before 
 | M70 | page: a text target's climb reads `parentElement` off the element, where a form's field of that name shadows it | M71 | page: a real click measures its point while a smooth page still scrolls |
 | M72 | page: a crop measures its box while a smooth pane still scrolls | M73 | page: a capture's scroll restore follows the page's smooth scrolling |
 | M74 | page: the DOM click or scroll follows the page's smooth scrolling | M75 | page: a capture saves no scroll position inside a shadow root |
-| M76 | viewport: a failed clear leaves touch emulation on | | |
+| M76 | viewport: a failed clear leaves touch emulation on | M77 | install.sh: a planted link at a file's name is written through |
+| M78 | install.sh: a virtualenv's Python is pinned | M79 | install.sh: an id that isn't one is taken |
+| M80 | install.sh: the path goes into the launcher unquoted | M81 | urls: Brave registers as chrome |
+| M82 | action: a reload without a debugger ignores `hard` | M83 | capture: `tabs.captureTab` is never used |
+| M84 | dispatch: Firefox's add-on store counts as a page extensions may read | | |
 
 `scripts/mutants.json` holds each row's entries (`M3a`, `M3b`…: several mutations of one row) and the mutants removed as
-equivalent, with the reason. A new mutant takes the next free number (M77); IDs never reuse an invariant's (C1, C2…).
+equivalent, with the reason. A new mutant takes the next free number (M100: M85–M99 are
+kept for the other 4.1.0 ports); IDs never reuse an invariant's (C1, C2…).
 Round 7's extension mutants are named after the rescore item each guards (`R7J1` for J-1, `R7M6` for md6, …).
 A mutant that survives blocks the merge; an equivalent mutant is removed from the list with a one-line reason.
 
@@ -716,4 +734,4 @@ decisions D1–D14 are in `docs/rewrite-notes.md`, "Design history". The decisio
 D1 (version 4.0.0), D2 (wire: unchanged framing plus `version`/`protocol` in identify), D4 (the server as the
 `browser_manage` package: sync handlers on an injected `ToolContext`), D5 (JSDoc types checked by tsc), D7 (Sheets'
 snippets as page-src functions), D8 (`bm.py` kept as `cli.py`, aliases from `BROWSER_MANAGE_ALIASES`), D10 (the
-mutation gate), D11 (the skew hint), D12 (`reload` without a debugger stays `unsupported`), D14 (the coverage floors).
+mutation gate), D11 (the skew hint), D12 (`reload` without a debugger: `chrome.tabs.reload`, taken in 4.1.0 where the browser has none), D14 (the coverage floors).

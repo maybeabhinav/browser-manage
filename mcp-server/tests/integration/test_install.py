@@ -84,7 +84,7 @@ def unpacked_id(path):
 
 
 def check_every_browser(tmp):
-    """A manifest for each browser present, with the unpacked extension's id; none for one that isn't there."""
+    """[IN1] A manifest for each browser present, with the unpacked extension's id; none for one that isn't there."""
     box = Box(tmp)
     chrome, brave = box.browser(CHROME), box.browser(BRAVE)
     r = box.install()
@@ -112,7 +112,7 @@ def check_given_id(tmp):
 
 
 def check_planted_links(tmp):
-    """A link planted at the manifest's or the launcher's name is replaced, never written through."""
+    """[IN2] A link planted at the manifest's or the launcher's name is replaced, never written through."""
     box = Box(tmp)
     manifest, launcher = box.browser(CHROME), os.path.join(box.native, "run-host.sh")
     os.makedirs(os.path.dirname(manifest))
@@ -152,7 +152,7 @@ def check_odd_paths(tmp):
 
 
 def check_python(tmp):
-    """The launcher pins the Python found; one older than 3.9 or a virtualenv's is refused before anything is written."""
+    """[IN3] The launcher pins the Python found; one older than 3.9 or a virtualenv's is refused before anything is written."""
     box = Box(tmp)
     box.browser(CHROME)
     fake = "import sys; sys.version_info = (3, 8, 0); sys.version = '3.8.0 (fake)'; exec(sys.stdin.read())"
@@ -167,7 +167,7 @@ def check_python(tmp):
 
 
 def check_earlier_manifest(tmp):
-    """A manifest from before is replaced, and what changes is said: it started host.py directly, it had another id."""
+    """[IN4] A manifest from before is replaced, and what changes is said: it started host.py directly, it had another id."""
     box = Box(tmp)
     manifest = box.browser(CHROME)
     os.makedirs(os.path.dirname(manifest))

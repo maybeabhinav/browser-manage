@@ -1326,6 +1326,94 @@
    "tests": [
     "extension/test/component/services-visible.test.mjs"
    ]
+  },
+  {
+   "id": "M77",
+   "row": "install.sh: a planted link at a file's name is written through",
+   "file": "native-host/install.sh",
+   "find": "    rm -f \"$1\"\n    (set -C; cat > \"$1\")",
+   "replace": "    cat > \"$1\"",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/integration/test_install.py"
+   ]
+  },
+  {
+   "id": "M78",
+   "row": "install.sh: a virtualenv's Python is pinned",
+   "file": "native-host/install.sh",
+   "find": "if sys.prefix != sys.base_prefix:",
+   "replace": "if False:",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/integration/test_install.py"
+   ]
+  },
+  {
+   "id": "M79",
+   "row": "install.sh: an id that isn't one is taken",
+   "file": "native-host/install.sh",
+   "find": "^[a-p]{32}$",
+   "replace": "^[a-p]{32}",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/integration/test_install.py"
+   ]
+  },
+  {
+   "id": "M80",
+   "row": "install.sh: the path goes into the launcher unquoted",
+   "file": "native-host/install.sh",
+   "find": "shlex.join(sys.argv[1:])",
+   "replace": "' '.join(sys.argv[1:])",
+   "target": "py",
+   "tests": [
+    "mcp-server/tests/integration/test_install.py"
+   ]
+  },
+  {
+   "id": "M81",
+   "row": "urls: Brave registers as chrome",
+   "file": "extension/src/core/urls.js",
+   "find": "if (brave || brands.includes('Brave')) return 'brave';",
+   "replace": "",
+   "target": "js",
+   "tests": [
+    "extension/test/unit/core-urls.test.mjs"
+   ]
+  },
+  {
+   "id": "M82",
+   "row": "action: a reload without a debugger ignores hard",
+   "file": "extension/src/features/action/navigation.js",
+   "find": "{ bypassCache: !!q.hard }",
+   "replace": "{ bypassCache: false }",
+   "target": "js",
+   "tests": [
+    "extension/test/component/features-action.test.mjs"
+   ]
+  },
+  {
+   "id": "M83",
+   "row": "capture: tabs.captureTab is never used",
+   "file": "extension/src/features/capture.js",
+   "find": "if (canCaptureTab()) {",
+   "replace": "if (false) {",
+   "target": "js",
+   "tests": [
+    "extension/test/component/dispatch-firefox.test.mjs"
+   ]
+  },
+  {
+   "id": "M84",
+   "row": "dispatch: Firefox's add-on store counts as a page extensions may read",
+   "file": "extension/src/dispatch.js",
+   "find": "(HAS_DEBUGGER || !isGeckoPage(url))",
+   "replace": "true",
+   "target": "js",
+   "tests": [
+    "extension/test/component/dispatch-firefox.test.mjs"
+   ]
   }
  ],
  "removed": [

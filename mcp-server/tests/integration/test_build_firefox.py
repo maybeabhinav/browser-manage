@@ -17,7 +17,7 @@ def build(repo, *args):
 
 
 def main():
-    """Stage and pack a copy of the repo's extension; compare the manifests."""
+    """[IN5] Stage and pack a copy of the repo's extension; compare the manifests."""
     with tempfile.TemporaryDirectory() as tmp:
         for part in ("extension", "native-host"):
             shutil.copytree(os.path.join(REPO, part), os.path.join(tmp, part), ignore=shutil.ignore_patterns("test", "__pycache__"))

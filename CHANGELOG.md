@@ -6,6 +6,15 @@ the tag matches the manifest and the version has a section here).
 
 ## Unreleased
 
+- `install.sh` registers the host with every browser it finds (Chrome, Chromium, Brave, Edge and their channels, Firefox,
+  Mullvad Browser; macOS and Linux) and works the extension's id out itself; an id can still be given, as an argument (it
+  no longer asks for one). The manifest starts a generated `run-host.sh` with the Python found at install time. Nobody has
+  to reinstall: a manifest that starts `host.py` directly keeps working.
+- A Brave profile is `brave-<id>` now (it registered as `chrome-<id>`): change the key where a config or script names it.
+  Edge and Chrome profiles keep their keys, and popup names keep working.
+- Firefox 140+ and Mullvad Browser, experimental: `extension/build-firefox.sh` makes the add-on. Without the debugger API
+  there, reload and screenshots use the browser's own calls (background tabs included), and what needs the debugger answers
+  `unsupported`.
 - Tests: a headless Chrome the browser tests start is killed, with its throwaway dir, when its test process is killed
   outright (SIGKILL runs no exit handler): a detached reaper per Chrome watches the test's pid. Two leaked Chromes had
   run for 13 h, each with a search item in the macOS menu bar.
