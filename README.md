@@ -84,7 +84,7 @@ File paths the caller gives (`out_path` of `browser_run_script` / `browser_read_
 
 Failed calls come back as MCP errors (`isError`): the `Error: ...` text first, then any extra fields the extension or transport reported (`retryable`, `extension_alive`, `frozen`, `unsupported`...) as a JSON line.
 
-All extension-based tools take `--profile`: the name you gave the profile in the popup (e.g. `--profile=work`, set it in the field next to the profile badge), else the name the browser's own profile menu shows (`--profile=Work`, or `--profile=edge/Work` when two browsers have one; not the profile's folder name), or its ID (`edge-54f24d93`). A name means the same profile while its browser is closed: the call then says not found, it never goes to another profile of that name. Leaving it out fails at once with the list of connected profiles.
+All extension-based tools take `--profile`: the name you gave the profile in the popup (e.g. `--profile=work`, set it in the field next to the profile badge), else the name the browser's own profile menu shows (`--profile=Work`, or `--profile=edge/Work` when two browsers have one; not the profile's folder name), or its ID (`edge-54f24d93`). A name means the same profile while its browser is closed: the call then says not found, it never goes to another profile of that name. A deleted profile keeps its name for 30 days; use the ID if you give the name to another one. Leaving it out fails at once with the list of connected profiles.
 
 ## Setup
 
@@ -208,7 +208,7 @@ browser-manage/
 │   │   ├── shared/            # 3.9-safe run dir + wire codecs (copied to the host), GENERATED contract.py (the data)
 │   │   └── gen/               # GENERATED, server only: contract_types.py (the typed boundary), page_fns.py
 │   │                          #   (page-src/server/ functions as strings, called with js_call)
-│   └── tests/                 # fakes.py (FakeExtension, FakeClock), unit/, component/, integration/, golden/ (tool
+│   └── tests/                 # fakes.py (FakeExtension, FakeClock), host_proc.py (starts a host, never on the live run dir), unit/, component/, integration/, golden/ (tool
 │                              #   results recorded on 3.5.0, CHANGES.md: the approved differences)
 ├── scripts/
 │   ├── test.sh                # every check, by target; CI runs the same targets
@@ -390,6 +390,7 @@ browser, one background tab in the personal profile: manual, run once per releas
 | `mcp-server/tests/unit/test_host.py` | py, py39 | The native host's classes in-process (ExtensionLink, ClientHub, Pending, RegistryFile, Listener, Log, Host), stdlib only: runs on Python 3.9. |
 | `mcp-server/tests/unit/test_host_browsers.py` | py, py39 | bm_host/browsers.py: each platform's browser table, its override, the Firefox-family manifest dir; stdlib only, runs on Python 3.9. |
 | `mcp-server/tests/unit/test_host_names.py` | py, py39 | The browser's own profile name, found by the native host: leveldb, profile_dir, BrowserName, NamesFile and the Host that uses them, stdlib only: runs on Python 3.9. |
+| `mcp-server/tests/unit/test_host_proc.py` | py, py39 | tests/host_proc.py: a host a test or probe starts never sees the live run dir or the real browsers' folders; stdlib only, runs on Python 3.9. |
 | `mcp-server/tests/unit/test_layers.py` | py | The server package's layers (architecture.md §1.5) and its layout rules (X1, X2, the one clamp), from each module's AST. |
 | `mcp-server/tests/unit/test_mutate.py` | py | [R6-TP-T5] scripts/mutate.py --only-touched: which curated mutants a change touches. |
 | `mcp-server/tests/unit/test_mutate_run.py` | py | [R8-T-2] scripts/mutate.py's verdicts and exit codes. |

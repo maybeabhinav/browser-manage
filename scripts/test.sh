@@ -269,6 +269,8 @@ py_scratch() {
   fi
   export TMPDIR="${py_home_root:-$tmp_root/py}"
   export TAB_MANAGER_DIR="${TAB_MANAGER_DIR:-$(mktemp -d "$TMPDIR/tm.XXXXXX")}"
+  # A host some test starts without tests/host_proc.py still finds no real browser's folders
+  export BROWSER_MANAGE_USER_DATA_DIRS="$TMPDIR/no-browser"
 }
 if want py; then
   py_scratch
