@@ -55,7 +55,7 @@ class Box:
         clean = {k: v for k, v in os.environ.items()
                  if k not in ("XDG_CONFIG_HOME", "BROWSER_MANAGE_USER_DATA_DIRS", "EXTENSION_DIR", "VIRTUAL_ENV")}
         return subprocess.run(["bash", os.path.join(self.native, "install.sh"), *args], stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True, timeout=60,
+                              capture_output=True, text=True, timeout=60, cwd=self.repo,
                               env={**clean, "HOME": self.home, "PATH": f"{self.bin}:/usr/bin:/bin", **env})
 
     def written(self):
@@ -96,6 +96,16 @@ def check_every_browser(tmp):
     assert not os.path.exists(os.path.join(box.home, CONFIG, EDGE)), "a browser that isn't there got a folder"
     assert os.access(launcher, os.X_OK) and os.access(os.path.join(box.native, "host.py"), os.X_OK)
     print("PASS [IN1] install.sh writes a manifest for every browser present, with the unpacked extension's id")
+
+
+def check_relative_folder(tmp):
+    """[IN1] A relative EXTENSION_DIR gives that folder's id, also with CDPATH exported (cd prints the folder then)."""
+    box = Box(tmp)
+    chrome = box.browser(CHROME)
+    r = box.install(EXTENSION_DIR="extension", CDPATH=box.repo)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert load(chrome)["allowed_origins"] == [f"chrome-extension://{unpacked_id(box.extension)}/"], r.stdout
+    print("PASS [IN1] install.sh computes a relative folder's id with CDPATH exported")
 
 
 def check_given_id(tmp):
@@ -252,7 +262,7 @@ def check_firefox_and_override(tmp):
 
 def main():
     """Run every check, each in a folder of its own."""
-    for check in (check_every_browser, check_given_id, check_planted_links, check_odd_paths, check_python, check_pin_gone,
+    for check in (check_every_browser, check_relative_folder, check_given_id, check_planted_links, check_odd_paths, check_python, check_pin_gone,
                   check_earlier_manifest, check_one_bad_browser, check_firefox_and_override):
         # realpath: macOS's temp dir is behind a link, and the paths written are compared as text
         with tempfile.TemporaryDirectory() as tmp:
