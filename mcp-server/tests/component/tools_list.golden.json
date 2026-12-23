@@ -25,7 +25,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -63,7 +63,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -81,7 +81,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -99,7 +99,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -123,7 +123,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -175,7 +175,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -239,7 +239,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -290,7 +290,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -319,7 +319,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -356,7 +356,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -379,7 +379,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -394,7 +394,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -409,7 +409,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -429,7 +429,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -444,7 +444,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -459,7 +459,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -474,7 +474,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -525,7 +525,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -540,7 +540,7 @@
    "properties": {
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false
@@ -581,7 +581,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -609,7 +609,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -657,7 +657,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -708,7 +708,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -775,7 +775,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -829,7 +829,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -908,7 +908,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -949,7 +949,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -1103,7 +1103,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -1145,7 +1145,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -1189,7 +1189,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -1239,7 +1239,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -1279,7 +1279,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -1327,7 +1327,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
@@ -1364,7 +1364,7 @@
     },
     "profile": {
      "type": "string",
-     "description": "Required: profile name or key"
+     "description": "Required: name or key"
     }
    },
    "additionalProperties": false,
