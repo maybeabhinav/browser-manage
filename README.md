@@ -109,6 +109,8 @@ This registers the native messaging host for every browser found on the machine:
 The manifest starts `native-host/run-host.sh`, which install.sh writes: it runs `host.py` with the `python3` found at install time (3.9 or newer, outside any virtualenv), since a browser started from the Dock or an app menu has a minimal PATH. When that Python goes away (a Homebrew upgrade), it takes `/usr/bin/python3` or the one on PATH, if 3.9 or newer. A manifest from before 4.1.0, which starts `host.py` directly with the `python3` the browser finds, keeps working: there is no need to reinstall. host.py needs only the standard library and runs on Python 3.9+ (CI runs it under 3.9 on Linux and under `/usr/bin/python3` on macOS).
 
 ### 2b. Firefox and Mullvad Browser (experimental)
+Tested in CI, in headless Firefox on Linux with the add-on installed temporarily: click, page text, a screenshot of the active tab and reload, through the host install.sh registers. Not tested in a real browser: Mullvad Browser, Firefox on macOS, a permanent install (signed or unsigned), private windows, and screenshots of background tabs.
+
 The same sources run in Firefox 140+ (tab groups and the built-in data consent need it), with a manifest made from `extension/manifest.json`:
 
 1. `extension/build-firefox.sh` stages the add-on in `dist/firefox/` (`--xpi` also packs it).
